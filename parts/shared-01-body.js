@@ -134,7 +134,7 @@ const SF = {};
     m: { name: 'Man M', sex: 'Man', size: 'Medium', std: 'EN 13402: chest 100', height: 176, chest: 100, waist: 88, hip: 102, shoulder: 45, inseam: 81, arm: 62, ...shape({ bustDist: 20, underRatio: 95, seat: 1.8 }) },
     wl: { name: 'Woman 3XL', sex: 'Woman', size: 'Large', std: 'EN 13402: bust 140', height: 168, chest: 140, waist: 124, hip: 142, shoulder: 43, inseam: 76, arm: 59, ...shape({ bust: 5.5, bustDist: 22, bustSpread: 125, bustLow: 7.5, underRatio: 90, seat: 3.6, seatLow: 7.5 }) },
     // Figures after well-known people, from published measurements (in cm). `std` says where each set comes from and how much of it is
-    // published; what is not published is filled in from the standard figure of that height and marked as such there and in the README.
+    // published; what is not published is filled in from the standard figure of that height and marked as such there and in the documentation.
     arnold: { name: 'Arnold Schwarzenegger', sex: 'Man', size: 'Arnold Schwarzenegger', person: true, std: 'competition-era measurements: height 188, chest 145, waist 86, upper arm 56, thigh 72, calf 51; the rest as supplied', height: 188, chest: 145, waist: 86, hip: 102, shoulder: 60, inseam: 87, arm: 66,
       ...shape({ bustDist: 26, underRatio: 80, seat: 2.2, head: 102 }), backLen: 47, waistKnee: 58, kneeAnkle: 46, neckG: 50, upperArmG: 56, forearmG: 45, wristG: 19, thighG: 72, kneeG: 43, calfG: 51, ankleG: 25, kChest: 0.6, kWaist: 0.8, kHip: 0.75 },
     dabe: { name: 'Jeff Dabe', sex: 'Man', size: 'Jeff Dabe', person: true, std: 'published: height 175, forearm 49 round; hands and the rest of the figure are estimates', height: 175, chest: 106, waist: 94, hip: 103, shoulder: 46.5, inseam: 80, arm: 61.5,
