@@ -7,6 +7,7 @@ title: Sew Fantasy
 exclude:
   - "*.md"
   - docs
+  - server
   - Gemfile
   - Gemfile.lock
   - vendor

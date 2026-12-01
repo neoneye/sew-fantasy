@@ -196,7 +196,7 @@ function setStage(s, now) {
   if (!now && garment && !tween) camMem[viewOf(prev)] = { pos: camera.position.toArray(), target: controls.target.toArray(), g: S.garment };
   if (prev === 5 && s !== 5 && !now && garment) camMem.figure = { pos: pcam.position.toArray(), target: pcontrols.target.toArray() };   // the preview is the figure's view: turned on Customize, it stays turned
   S.stage = s; document.body.dataset.stage = s;
-  for (const b of $('steps').children) b.className = +b.dataset.s === s || ((s === 6 || s === 8) && +b.dataset.s === 7) || (s === 5 && +b.dataset.s === 4) ? 'on' : '';   // Sew is a subtab of Finished, Customize of Cloth
+  for (const b of $('steps').children) b.className = +b.dataset.s === s || ((s === 6 || s === 8 || s === 10) && +b.dataset.s === 7) || (s === 5 && +b.dataset.s === 4) ? 'on' : '';   // Sew is a subtab of Finished, Customize of Cloth
   for (const b of [...$('subt').children, ...$('subtC').children]) b.className = +b.dataset.s === s && (s !== 4 || !!b.dataset.cat === !!S.cat) ? 'on' : '';
   if (s !== 5 && S.sel) select(null);
   if (s === 6) { S.playing = !STILL && !Q.has('op'); uiPlay(); }
@@ -211,6 +211,7 @@ function setStage(s, now) {
   }
   if (s !== 7 && s !== 9 && s >= 5) turnG.rotation.y = 0;
   if (s === 8) showDoc();
+  if (s === 10) showPicture();
 }
 function setOp(i, t) { S.op = clamp(i, 0, garment.ops.length - 1); S.opT = t; S.wait = 0; targets(); syncMachine(); uiOps(); if (S.stage === 6) flyTo(camForOp(S.op)); }
 

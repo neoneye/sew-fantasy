@@ -10,7 +10,7 @@
   </header>
   <div id="panel">
     <div class="seg" id="subtC"><button data-s="4">Lab</button><button data-s="4" data-cat="1" title="Every garment by what it is and what it is made of">Categories</button><button data-s="5">Customize</button></div>
-    <div class="seg" id="subt"><button data-s="7">Finished</button><button data-s="6">Sew</button><button data-s="8">Export</button></div>
+    <div class="seg" id="subt"><button data-s="7">Finished</button><button data-s="6">Sew</button><button data-s="8">Export</button><button data-s="10" id="picTab" hidden>Picture</button></div>
     <div class="stage s9">
       <div class="card"><h2>Studio backdrop</h2><div class="seg" id="bdStyles"></div><div id="bdP"></div></div>
     </div>
@@ -88,6 +88,18 @@
         <div class="row"><button id="exPrint">Print</button><button id="exHtml">Save as HTML</button><button id="exMd">Save as Markdown</button><button id="exJson">Save as JSON</button></div>
       </div>
     </div>
+    <div class="stage s10">
+      <div class="card"><h2>Picture</h2>
+        <p>The views below are sent to an image model through OpenRouter, which makes a picture of somebody in this outfit. Each picture costs a few cents on your own OpenRouter account.</p>
+        <label class="fld"><span>Model</span><select id="picModel"></select></label>
+        <label class="fld"><span>Shape, width : height</span><select id="picAspect"></select></label>
+        <div class="row"><button id="picGo" disabled>Generate picture</button><button id="picSave" hidden>Save picture</button></div>
+        <p id="picSay" role="status"></p>
+      </div>
+      <div class="card"><h2>Scene</h2><div class="seg" id="picScenes"></div><textarea id="picScene" rows="5" maxlength="4000" aria-label="The scene, in your own words"></textarea></div>
+      <div class="card"><h2>Views to send</h2><div id="picViews"></div></div>
+      <div class="card"><h2>Told about the outfit</h2><p id="picOutfit"></p></div>
+    </div>
     <div class="stage s7">
       <div class="card"><h2>Finished garment</h2>
         <p id="summary"></p>
@@ -102,6 +114,12 @@
   </div>
   <div id="main">
     <div id="doc"></div>
+    <div id="pic">
+      <h2>To be sent</h2><div id="picSent"></div>
+      <h2>Picture</h2><p id="picNone">Nothing made yet.</p><img id="picBig" alt="" hidden><p id="picCap"></p>
+      <details id="picPromptBox" hidden><summary>What the model was told</summary><p id="picPrompt"></p></details>
+      <div id="picStrip"></div>
+    </div>
     <div class="pane" id="vpane"><canvas id="view"></canvas><div id="labels"></div><div id="preview" title="The garment on the figure. Drag to orbit, scroll to zoom."></div>
       <div id="hint">Drag to orbit · scroll to zoom · right-drag to pan · F fullscreen</div></div>
     <div class="pane" id="mpane"><canvas id="mview"></canvas><div id="nomachine"></div>

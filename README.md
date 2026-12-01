@@ -1320,6 +1320,7 @@ them into one self-contained page when it builds the site. The parts, in the ord
 | `parts/ui-08-loop.js` | resizing, pose animation, the frame loop |
 | `parts/ui-09a-export-image.js` | picture export |
 | `parts/ui-09b-document.js` | the making-up document (HTML, Markdown, JSON) |
+| `parts/ui-09c-picture.js` | generated pictures, with the local server |
 | `parts/ui-10-start.js` | start-up and URL parameters |
 
 The `shared-*` files together are one `<script>`, and the `ui-*` files together are one `<script type="module">`. A part
@@ -1337,6 +1338,52 @@ To see the page:
 No part may contain `{{` or `{%`: Jekyll reads them as Liquid and the site stops building. `assemble.mjs` and the tests
 refuse such a part.
 
+## Generated pictures, with the local server
+
+Finished → Picture makes a picture of somebody wearing what the mannequin wears. It sends one to five views of the
+mannequin, what the outfit is made of, and a scene in your own words to an image model at
+[OpenRouter](https://openrouter.ai), and shows what comes back. It needs your own OpenRouter key, and each picture costs
+a few cents. The tab is only there when the page is served by the Flask server in `server/`; on GitHub Pages the page has
+no server and sends nothing.
+
+1. Put your key in a file named `.env` (it is not in git, and the key never reaches the browser):
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Install what the server needs, once:
+
+   ```bash
+   python3 -m venv .venv
+   ```
+
+   ```bash
+   .venv/bin/pip install -r server/requirements.txt
+   ```
+
+3. Start it, and open http://127.0.0.1:5050 :
+
+   ```bash
+   .venv/bin/python server/app.py
+   ```
+
+The server joins the parts itself, so this is also a way to work on the page: save a part and reload. The call goes
+through LlamaIndex (`llama-index-llms-openrouter`) and OpenRouter's chat interface, so the models offered are those that
+take pictures in and answer with text and pictures; the image-only models use another interface. Pictures are kept in
+`server/pictures/` with the text the model was given and what each cost. A failed call is not tried again by itself.
+
+The server listens on this machine only and takes requests only from its own page. It is not made to be put on the web:
+it has no accounts, and anyone who could reach it could spend your credit.
+
+`.venv/bin/python server/test_app.py` tests it against a pretend OpenRouter; nothing is sent and nothing is paid.
+
+| File | What is in it |
+|---|---|
+| `server/app.py` | the page, the addresses under `/api`, and who may call them |
+| `server/pictures.py` | the models, what a model is told, the call through LlamaIndex |
+| `parts/ui-09c-picture.js` | the Picture tab |
+
 ## Tests and review hooks
 
 `node test.mjs` joins the parts and runs the checks embedded in the page, on up to
@@ -1346,7 +1393,7 @@ sliders, every garment at default and extreme sizes, the seam walk (joined edges
 must match in flat length), the marker, stitch thread paths and tile wrap.
 
 URL parameters for screenshots: `?still` renders one settled frame, `&bare`
-hides the panel, `&stage=1..6` (1 Studio, 2 Model, 3 Pose, 4 Shoes, 5 Cloth, 6 Finished; `&tab=categories` opens Cloth's Categories subtab, `&tab=customize` its Customize subtab and `&tab=sew` Finished's Sew subtab, `&tab=export` its Export subtab), `&g=jeans|shorts|jeanshorts|hotshorts|metalshorts|goldshorts|rainbowshorts|bikeshorts|leggings|scrunchleggings|meshleggings|shinyleggings|snakeleggings|zebraleggings|flarepants|leatherjacket|bikerjacket|riderjacket|zipjacket|riderpants|snakejacket|pufferjacket|puffercoat|chaindress|leathershorts|rashsuit|cutoutsuit|catsuitred|catsuitbeige|goldsuit|hazmat|bluedress|golddress|longdress|racersuit|halterbody|tailoredsuit|sequinsuit|hololeggings|zipbody|sidedress|glossdress|goldslip|pinkslip|harlequindress|chainskirt|leatherskirt|pinkskirt|dotskirt|silverskirt|tutu|skaterred|cutdress|keyholemini|drapehalter|wingcorset|bomber|satinshirt|tennisskirt|tubetop|vesttop|snapshirt|croptop|stripebikini|blueshorts|halterdress|metalsuit|bluebikini|whitebottom|holosuit|chainsuit|redmonokini|pinkvinyl|thedress|fishnets|lacestockings|snakesuit|lasersuit|catswim|goldlace|olivering|blackcutouts|leopardblock|tricolor|blackshoulder|crosshalter|ladderhalter|brownhalter|sheervbody|crossdress|pinkgloss|bronzebody|flowerromper|greytee|cardigan|overalls|sheerhalter|tierdress|bardotdress|redunitard|yokeunitard|goldkeyhole|sportromper|vestswim|seamtee|meshtop|coatvinyl|coatbutton|coatgoth|coatdouble|raincoat|prisonorange|convictstripe|tickstripesuit|stripedress|crewnavy|crewgrey|uniformbelt|uniformcoat|cargopants|widesweats|plungedress|sequindress|zipkeyhole|openback|meshzip|oilracer|pythongold|zipgold|zipsilver|crosslace|meshinset|sequinbody|redfoilbody|lacehalter|pinkromper|colorbands|hourglass|sequinchains|plaidromper|neonholo|cherrysuit|ringduo|nightsnake|bluewrap|shirt|dress|swimsuit|bikini`,
+hides the panel, `&stage=1..6` (1 Studio, 2 Model, 3 Pose, 4 Shoes, 5 Cloth, 6 Finished; `&tab=categories` opens Cloth's Categories subtab, `&tab=customize` its Customize subtab and `&tab=sew` Finished's Sew subtab, `&tab=picture` its Picture subtab (with the local server), `&tab=export` its Export subtab), `&g=jeans|shorts|jeanshorts|hotshorts|metalshorts|goldshorts|rainbowshorts|bikeshorts|leggings|scrunchleggings|meshleggings|shinyleggings|snakeleggings|zebraleggings|flarepants|leatherjacket|bikerjacket|riderjacket|zipjacket|riderpants|snakejacket|pufferjacket|puffercoat|chaindress|leathershorts|rashsuit|cutoutsuit|catsuitred|catsuitbeige|goldsuit|hazmat|bluedress|golddress|longdress|racersuit|halterbody|tailoredsuit|sequinsuit|hololeggings|zipbody|sidedress|glossdress|goldslip|pinkslip|harlequindress|chainskirt|leatherskirt|pinkskirt|dotskirt|silverskirt|tutu|skaterred|cutdress|keyholemini|drapehalter|wingcorset|bomber|satinshirt|tennisskirt|tubetop|vesttop|snapshirt|croptop|stripebikini|blueshorts|halterdress|metalsuit|bluebikini|whitebottom|holosuit|chainsuit|redmonokini|pinkvinyl|thedress|fishnets|lacestockings|snakesuit|lasersuit|catswim|goldlace|olivering|blackcutouts|leopardblock|tricolor|blackshoulder|crosshalter|ladderhalter|brownhalter|sheervbody|crossdress|pinkgloss|bronzebody|flowerromper|greytee|cardigan|overalls|sheerhalter|tierdress|bardotdress|redunitard|yokeunitard|goldkeyhole|sportromper|vestswim|seamtee|meshtop|coatvinyl|coatbutton|coatgoth|coatdouble|raincoat|prisonorange|convictstripe|tickstripesuit|stripedress|crewnavy|crewgrey|uniformbelt|uniformcoat|cargopants|widesweats|plungedress|sequindress|zipkeyhole|openback|meshzip|oilracer|pythongold|zipgold|zipsilver|crosslace|meshinset|sequinbody|redfoilbody|lacehalter|pinkromper|colorbands|hourglass|sequinchains|plaidromper|neonholo|cherrysuit|ringduo|nightsnake|bluewrap|shirt|dress|swimsuit|bikini`,
 `&form=w|m|wl|ml`, `&xray`, `&mode=stand`, `&op=N&t=0..1` (operation and progress), `&cyc=6.55` (machine
 cycle), `&az=&el=&zoom=&ty=` (camera), `&cloth=&print=&colour=RRGGBB`, `&sel=`
 (selected piece). `window.__sf` exposes the state and a `tick/render` pair.

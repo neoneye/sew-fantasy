@@ -27,3 +27,9 @@ _site/
 Gemfile.lock
 vendor/bundle/
 .bundle/
+
+# The server's own files
+.venv/
+__pycache__/
+server/pictures/
+!.env.example

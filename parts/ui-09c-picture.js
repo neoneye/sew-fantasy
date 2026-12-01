@@ -1,0 +1,94 @@
+// -------- Finished → Picture: a generated picture of somebody in the outfit. Only there when the page is served by the
+// Flask server in server/, which marks the page; everything else works without it.
+const PIC_VIEWS = [['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['screen', 'As on the screen', null]];
+const PIC_SCENES = {
+  'Studio photo': 'A fashion photograph in a photo studio with a plain light grey background and soft light. Full figure.',
+  'Street': 'A photograph on a city street on a bright overcast day, the background a little out of focus. Full figure.',
+  'Runway': 'A photograph of a fashion show: the person walks down the runway towards the camera, the audience in the dark on both sides.',
+  'Beach': 'A photograph on a beach late in the afternoon, the low sun from the side and the sea behind. Full figure.',
+  'Night': 'A photograph at night under neon signs, wet asphalt reflecting the colours. Full figure.',
+  'Oil painting': 'An oil painting in the manner of a formal 19th century portrait, full length, in a dim interior.',
+  'Dream': 'A surreal dream: the person floats above an endless chequered plain, and huge spools of thread drift in a pink sky.',
+};
+const PIC = { views: new Set(['front', 'back']), shots: {}, shotKey: '', made: [], on: -1, busy: 0, timer: 0, status: null };
+
+// What the figure wears, in words, for what a picture leaves open: which cloth it is, and the shoes.
+function outfitText() {
+  const groups = new Map(); for (const p of garment.pieces) if (p.spec.kind !== 'zip') { const f = fabOf(p.id), k = fabKey(f); if (!groups.has(k)) groups.set(k, { f, n: [] }); groups.get(k).n.push(p.name); }
+  const all = [...groups.values()].sort((a, b) => b.n.length - a.n.length);
+  const cloth = ({ f, n }) => { const C = SF.CLOTHS[f.cloth], P = SF.PRINTS[f.print], names = [...new Set(n.map(x => x.replace(/,? (left|right)$/, '').replace(/, /g, ' ').toLowerCase()))]; return `${(C ? C.name : f.cloth).toLowerCase()}, ${P ? P.name.toLowerCase() : f.print}, colour ${f.colour}${all.length > 1 ? ` (${names.slice(0, 5).join(', ')}${names.length > 5 ? ' and more' : ''})` : ''}`; };
+  const hair = SF.HAIR_STYLES[S.hair.style], shoe = SHOES[S.shoe];
+  return `${SF.GARMENTS[S.garment].name}. Cloth: ${all.slice(0, 8).map(cloth).join('; ')}. Shoes: ${shoe && S.shoe !== 'none' ? shoe.name.toLowerCase() : 'none, barefoot'}. Hair: ${hair && S.hair.style !== 'none' ? hair.name.toLowerCase() : 'none shown; choose hair that suits the outfit'}.`;
+}
+
+// The views that are sent: the whole figure, never the dress form on its stand or the x-ray.
+function picShot(id, W = 768, H = 1024) {
+  const keep = [S.mode, S.xray], swap = S.mode === 'stand' || S.xray;
+  try {
+    if (swap) { S.mode = 'figure'; S.xray = false; needBody = true; }
+    settle(); if (swap) render();
+    return id === 'screen' ? viewURL('image/jpeg', 1600) : exportURL(W, H, 'image/jpeg', PIC_VIEWS.find(v => v[0] === id)[2]);
+  } finally { if (swap) { [S.mode, S.xray] = keep; needBody = true; settle(); } }
+}
+function picShots() {
+  const key = galKey() + JSON.stringify([S.hair, S.headTurn, S.headNod, S.hands, S.skin, S.backdrop, camera.position.toArray(), controls.target.toArray()]);
+  if (PIC.shotKey !== key) PIC.shots = {}; PIC.shotKey = key;
+  for (const [id] of PIC_VIEWS) if (PIC.views.has(id) && !PIC.shots[id]) PIC.shots[id] = picShot(id);
+}
+
+function initPicture() {
+  if (!SERVER) return;
+  $('picTab').hidden = false;
+  for (const [id, name] of PIC_VIEWS) { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'ck'; c.type = 'checkbox'; c.checked = PIC.views.has(id); c.onchange = () => { if (c.checked) PIC.views.add(id); else PIC.views.delete(id); showPicture(); }; l.append(c, name); $('picViews').append(l); }
+  for (const [name, text] of Object.entries(PIC_SCENES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { $('picScene').value = text; picPaint(); }; $('picScenes').append(b); }
+  $('picScene').value = PIC_SCENES['Studio photo']; $('picScene').oninput = picPaint;
+  $('picGo').onclick = picGo;
+  $('picSave').onclick = () => { const m = PIC.made[PIC.on]; if (!m) return; const a = document.createElement('a'); a.href = 'pictures/' + m.file; a.download = `sew-fantasy-${m.file}`; document.body.appendChild(a); a.click(); a.remove(); };
+  picLoad();
+}
+async function picLoad() {
+  try {
+    const st = await (await fetch('api/status')).json(); PIC.status = st;
+    const fill = (el, list) => { el.innerHTML = ''; for (const [v, t] of list) { const o = document.createElement('option'); o.value = v; o.textContent = t; el.append(o); } };
+    fill($('picModel'), st.models.map(m => [m.id, m.name])); fill($('picAspect'), st.aspects.map(a => [a, a]));
+    PIC.made = await (await fetch('api/pictures')).json(); if (PIC.on < 0 && PIC.made.length) PIC.on = 0;
+  } catch (e) { PIC.status = null; picSay('The server does not answer. Is server/app.py still running?', true); }
+  picPaint();
+}
+function picSay(text, bad) { $('picSay').textContent = text; $('picSay').className = bad ? 'bad' : ''; }
+function showPicture() {
+  if (!garment || !SERVER) return;
+  try { picShots(); } catch (e) { picSay('The views of the figure could not be drawn.', true); }
+  $('picOutfit').textContent = outfitText();
+  picPaint();
+  if (!PIC.warm) { PIC.warm = true; setTimeout(() => { PIC.shotKey = ''; if (S.stage === 10) showPicture(); }, 900); }   // once more, in case the page was still starting up
+}
+function picPaint() {
+  const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0]));
+  $('picSent').innerHTML = ''; for (const [id, name] of ids) if (PIC.shots[id]) { const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption'); im.src = PIC.shots[id]; im.alt = name; c.textContent = name; f.append(im, c); $('picSent').append(f); }
+  for (const b of $('picScenes').children) b.className = PIC_SCENES[b.textContent] === $('picScene').value ? 'on' : '';
+  const ready = PIC.status && PIC.status.key && ids.length && !PIC.busy; $('picGo').disabled = !ready;
+  $('picGo').textContent = PIC.busy ? 'Waiting for the picture…' : 'Generate picture';
+  if (PIC.status && !PIC.status.key) picSay('There is no OpenRouter key yet. Copy .env.example to .env, put your key in it and start the server again.', true);
+  else if (PIC.status && !ids.length) picSay('Choose at least one view.', true);
+  else if (/^Choose at least/.test($('picSay').textContent)) picSay('');
+  const m = PIC.made[PIC.on]; $('picSave').hidden = !m; $('picNone').hidden = !!m; $('picBig').hidden = !m;
+  if (m) { const src = 'pictures/' + m.file; if ($('picBig').getAttribute('src') !== src) $('picBig').src = src; }
+  $('picBig').alt = m ? `Generated picture: ${m.title}` : '';
+  $('picCap').textContent = m ? [m.title, m.model, m.made, `${m.seconds} s`, typeof m.cost === 'number' ? `$${m.cost.toFixed(3)}` : ''].filter(Boolean).join(' · ') : '';
+  $('picPrompt').textContent = m ? m.prompt : ''; $('picPromptBox').hidden = !m;
+  const strip = $('picStrip'); strip.innerHTML = '';
+  if (PIC.made.length > 1) PIC.made.forEach((q, i) => { const b = document.createElement('button'), im = new Image(); im.src = 'pictures/' + q.file; im.loading = 'lazy'; im.alt = q.title; b.title = `${q.title}, ${q.made}`; b.className = i === PIC.on ? 'on' : ''; b.onclick = () => { PIC.on = i; picPaint(); $('pic').scrollTop = 0; }; b.append(im); strip.append(b); });
+}
+async function picGo() {
+  if (PIC.busy) return;
+  picShots(); const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])).map(v => v[0]), t0 = performance.now();
+  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), scene: $('picScene').value, model: $('picModel').value, aspect: $('picAspect').value };
+  PIC.busy = 1; picPaint(); const tell = () => picSay(`The model is at work: ${Math.round((performance.now() - t0) / 1000)} s`); tell(); PIC.timer = setInterval(tell, 1000);
+  try {
+    const r = await fetch('api/pictures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) }), d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || `The server answered with an error (${r.status}).`);
+    PIC.made.unshift(d); PIC.on = 0; picSay('');
+  } catch (e) { picSay(e instanceof TypeError ? 'The server does not answer. Is server/app.py still running?' : e.message, true); }
+  finally { clearInterval(PIC.timer); PIC.busy = 0; picPaint(); }
+}

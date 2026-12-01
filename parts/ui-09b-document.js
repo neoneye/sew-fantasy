@@ -292,11 +292,11 @@ function docFile(print) {
 function saveText(name, text, type) { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type })); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
 // Save image: the view exactly as it is on screen, from where the camera stands now and with the figure turned as it
 // is, drawn again at a larger size on the bare canvas (no panel, labels or hint are part of it).
-function viewURL() {
-  const pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2()), k = Math.min(4, Math.max(1, 2400 / Math.max(size.x, size.y)));
+function viewURL(type = 'image/png', max = 2400) {
+  const pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2()), k = Math.min(4, Math.max(1, max / Math.max(size.x, size.y)));
   renderer.setPixelRatio(1); renderer.setSize(Math.round(size.x * k), Math.round(size.y * k), false);
   controls.update(); turnG.updateMatrixWorld(); renderer.render(scene, camera);
-  const url = canvas.toDataURL('image/png');
+  const url = canvas.toDataURL(type, 0.9);
   renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false);
   return url;
 }
