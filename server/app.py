@@ -59,7 +59,7 @@ def create_app(folder=None):
 
     @app.get("/api/status")
     def status():
-        return jsonify(key=bool(pictures.api_key()), models=pictures.models(), aspects=pictures.ASPECTS)
+        return jsonify(key=bool(pictures.api_key()), models=pictures.models())
 
     @app.get("/api/pictures")
     def earlier():
@@ -91,17 +91,18 @@ def create_app(folder=None):
             return jsonify(error=f"Between 1 and {MAX_VIEWS} views of the mannequin are needed."), 400
         if not all(isinstance(t, str) and len(t) <= 4000 for t in texts.values()):
             return jsonify(error="The text is too long."), 400
-        if aspect not in pictures.ASPECTS:
-            return jsonify(error="Unknown aspect ratio."), 400
-        if model not in [m["id"] for m in pictures.models()]:
+        known = next((m for m in pictures.models() if m["id"] == model), None)
+        if not known:
             return jsonify(error="Unknown model."), 400
+        if aspect not in known["aspects"]:
+            return jsonify(error="This model does not make pictures of that shape."), 400
         try:
             images = [pictures.decode_data_url(v.get("image")) for v in views]
         except (ValueError, TypeError) as e:
             return jsonify(error=f"A view of the mannequin could not be read: {e}."), 400
         prompt = pictures.build_prompt([v["view"] for v in views], texts["outfit"].strip(), texts["scene"].strip(), aspect)
         try:
-            r = pictures.generate(images, prompt, model, aspect)
+            r = pictures.generate(images, prompt, model, aspect, known["kind"])
         except pictures.PictureError as e:
             return jsonify(error=str(e)), e.status
         # kept on disk: it has been paid for

@@ -31,7 +31,7 @@
   #picBig { display: block; max-width: 100%; max-height: 78vh; border-radius: 8px; border: 1px solid var(--line); } #picBig[hidden] { display: none; }
   #picPrompt { white-space: pre-wrap; max-width: 80ch; } #pic summary { cursor: pointer; color: var(--dim); }
   #picStrip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; } #picStrip button { padding: 2px; } #picStrip img { display: block; height: 92px; border-radius: 4px; }
-  .card #picSay { margin: 8px 0 0; } .card #picSay:empty { display: none; } .card #picSay.bad { color: #f0a08c; }
+  .card #picCost { margin: 8px 0 0; color: #d5d7dc; } .card #picSay { margin: 8px 0 0; } .card #picSay:empty { display: none; } .card #picSay.bad { color: #f0a08c; }
   label.fld { display: block; margin-top: 7px; color: #d5d7dc; } label.fld select { margin-top: 3px; }
   textarea { width: 100%; margin-top: 8px; resize: vertical; background: #262a33; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; font: inherit; padding: 6px 8px; }
   label.sl { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-top: 7px; color: #d5d7dc; }

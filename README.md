@@ -1342,8 +1342,8 @@ refuse such a part.
 
 Finished → Picture makes a picture of somebody wearing what the mannequin wears. It sends one to five views of the
 mannequin, what the outfit is made of, and a scene in your own words to an image model at
-[OpenRouter](https://openrouter.ai), and shows what comes back. It needs your own OpenRouter key, and each picture costs
-a few cents. The tab is only there when the page is served by the Flask server in `server/`; on GitHub Pages the page has
+[OpenRouter](https://openrouter.ai), and shows what comes back. It needs your own OpenRouter key. The cheapest model is
+chosen first, at about a cent a picture, and the page says what the picture will cost before it is made. The tab is only there when the page is served by the Flask server in `server/`; on GitHub Pages the page has
 no server and sends nothing.
 
 1. Put your key in a file named `.env` (it is not in git, and the key never reaches the browser):
@@ -1369,8 +1369,9 @@ no server and sends nothing.
    ```
 
 The server joins the parts itself, so this is also a way to work on the page: save a part and reload. The call goes
-through LlamaIndex (`llama-index-llms-openrouter`) and OpenRouter's chat interface, so the models offered are those that
-take pictures in and answer with text and pictures; the image-only models use another interface. Pictures are kept in
+through LlamaIndex (`llama-index-llms-openrouter`). The models with a fixed price (the list `CHEAP` in `server/pictures.py`) only make
+pictures and sit behind OpenRouter's image interface, which LlamaIndex does not speak; a small subclass of its OpenRouter
+class does that part. The others are chat models that put a picture in their answer. Pictures are kept in
 `server/pictures/` with the text the model was given and what each cost. A failed call is not tried again by itself.
 
 The server listens on this machine only and takes requests only from its own page. It is not made to be put on the web:

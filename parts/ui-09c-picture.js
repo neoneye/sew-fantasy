@@ -46,11 +46,16 @@ function initPicture() {
   $('picSave').onclick = () => { const m = PIC.made[PIC.on]; if (!m) return; const a = document.createElement('a'); a.href = 'pictures/' + m.file; a.download = `sew-fantasy-${m.file}`; document.body.appendChild(a); a.click(); a.remove(); };
   picLoad();
 }
+const picModel = () => PIC.status && PIC.status.models.find(m => m.id === $('picModel').value);
 async function picLoad() {
   try {
     const st = await (await fetch('api/status')).json(); PIC.status = st;
     const fill = (el, list) => { el.innerHTML = ''; for (const [v, t] of list) { const o = document.createElement('option'); o.value = v; o.textContent = t; el.append(o); } };
-    fill($('picModel'), st.models.map(m => [m.id, m.name])); fill($('picAspect'), st.aspects.map(a => [a, a]));
+    const M = $('picModel'); M.innerHTML = '';
+    for (const [kind, label] of [['images', 'Fixed price for each picture'], ['chat', 'Paid by the token']]) { const g = document.createElement('optgroup'); g.label = label; for (const m of st.models.filter(q => q.kind === kind)) { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; g.append(o); } if (g.children.length) M.append(g); }
+    if (st.models.length) M.value = st.models[0].id;
+    M.onchange = () => { const a = $('picAspect').value, m = picModel(); fill($('picAspect'), m ? m.aspects.map(x => [x, x]) : []); if (m && m.aspects.includes(a)) $('picAspect').value = a; picPaint(); };
+    M.onchange();
     PIC.made = await (await fetch('api/pictures')).json(); if (PIC.on < 0 && PIC.made.length) PIC.on = 0;
   } catch (e) { PIC.status = null; picSay('The server does not answer. Is server/app.py still running?', true); }
   picPaint();
@@ -69,6 +74,8 @@ function picPaint() {
   for (const b of $('picScenes').children) b.className = PIC_SCENES[b.textContent] === $('picScene').value ? 'on' : '';
   const ready = PIC.status && PIC.status.key && ids.length && !PIC.busy; $('picGo').disabled = !ready;
   $('picGo').textContent = PIC.busy ? 'Waiting for the picture…' : 'Generate picture';
+  const pm = picModel(), cents = pm && pm.price ? 100 * (pm.price.out + pm.price.view * ids.length) : 0;
+  $('picCost').textContent = !pm ? '' : pm.price ? `About ${cents < 10 ? cents.toFixed(1) : Math.round(cents)} US cents for the picture${pm.price.view ? `, of which ${(100 * pm.price.view).toFixed(0)} for each view sent` : ''}.` : pm.kind === 'chat' ? 'The price depends on the answer: about 4 to 13 US cents, sometimes more.' : 'See openrouter.ai for this model\u2019s price.';
   if (PIC.status && !PIC.status.key) picSay('There is no OpenRouter key yet. Copy .env.example to .env, put your key in it and start the server again.', true);
   else if (PIC.status && !ids.length) picSay('Choose at least one view.', true);
   else if (/^Choose at least/.test($('picSay').textContent)) picSay('');

@@ -5,13 +5,18 @@ import os
 import re
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 API_BASE = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "google/gemini-nano-banana-2.1"
-# Used when the list at OpenRouter cannot be fetched.
-KNOWN = [DEFAULT_MODEL, "google/gemini-3.1-flash-image", "google/gemini-3-pro-image", "google/gemini-2.5-flash-image",
-         "openai/gpt-5.4-image-2", "openai/gpt-5-image"]
 ASPECTS = ["3:4", "2:3", "9:16", "1:1", "4:3", "16:9"]
+# The models offered first, the cheapest on top: what one picture costs in dollars (out) and what each view sent with it
+# costs (view). Prices and shapes are looked up at OpenRouter; these stand in when it cannot be reached.
+CHEAP = [
+    {"id": "black-forest-labs/flux-3-image-klein", "name": "Flux 3 Image Klein", "price": {"out": 0.009, "view": 0}, "aspects": ASPECTS},
+    {"id": "bytedance-seed/seedream-5-0-flash", "name": "Seedream 5.0 Flash", "price": {"out": 0.018, "view": 0}, "aspects": ASPECTS},
+    {"id": "qwen/qwen-image-2.1-turbo", "name": "Qwen Image 2.1 Turbo", "price": {"out": 0.0184, "view": 0}, "aspects": ASPECTS},
+    {"id": "krea/k3-edit", "name": "Krea K3 Edit", "price": {"out": 0.03, "view": 0.02}, "aspects": ["2:3", "9:16", "1:1", "4:3", "16:9"]},
+]
 VIEWS = {"front": "the front", "quarter": "the front, turned a little", "side": "the side", "back": "the back",
          "screen": "the angle chosen on the screen"}
 KINDS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
@@ -48,48 +53,85 @@ def decode_data_url(url, limit=8_000_000):
     return m[1], raw
 
 
-# ---- the models: those that take pictures and answer with text and pictures in a chat, which is what LlamaIndex speaks.
-# (The image-only models are behind another interface at OpenRouter.)
+# ---- the models, of two kinds. "images": they only make pictures, behind OpenRouter's image interface. "chat": they take
+# part in a chat and can put pictures in their answer; they are paid by the token, and most cost more.
 _models = {"at": 0.0, "list": None}
 
 
+def _get(path):
+    with urllib.request.urlopen(api_base() + path, timeout=10) as r:
+        return json.load(r)["data"] if not path.endswith("/endpoints") else json.load(r)["endpoints"]
+
+
+def _price(model):
+    """The dearest endpoint's price for one picture of 1K, and for each view sent; None if it is paid in another way."""
+    found = []
+    for e in _get(f"/images/models/{model}/endpoints"):
+        out, view = {}, {}
+        for p in e["pricing"]:
+            if p["unit"] == "image" and p["billable"] in ("output_image", "input_image"):
+                (out if p["billable"] == "output_image" else view)[p.get("variant") or ""] = float(p["cost_usd"])
+        pick = lambda d: d.get("1k", d.get(""))
+        if pick(out) is not None:
+            found.append({"out": pick(out), "view": pick(view) or 0})
+    return max(found, key=lambda p: p["out"] + p["view"]) if found else None
+
+
+def _look_up():
+    images = {m["id"]: m for m in _get("/images/models") if "input_references" in m.get("supported_parameters", {})}
+    extra = os.environ.get("OPENROUTER_MODEL")
+    cheap = [m for m in CHEAP if m["id"] in images]
+    if extra in images and extra not in [m["id"] for m in cheap] and "text" not in images[extra]["architecture"]["output_modalities"]:
+        cheap.append({"id": extra, "name": images[extra].get("name") or extra, "price": None, "aspects": ASPECTS})
+    with ThreadPoolExecutor(8) as pool:
+        prices = list(pool.map(lambda m: _try(_price, m["id"], m["price"]), cheap))
+    out = []
+    for m, price in zip(cheap, prices):
+        shapes = (images[m["id"]]["supported_parameters"].get("aspect_ratio") or {}).get("values")
+        aspects = [a for a in ASPECTS if a in shapes] if shapes else []
+        out.append({**m, "kind": "images", "price": price, "aspects": aspects or m["aspects"]})
+    for m in _get("/models"):
+        a = m.get("architecture") or {}
+        if "image" in a.get("input_modalities", []) and {"image", "text"} <= set(a.get("output_modalities", [])) and not m["id"].startswith("openrouter/"):
+            out.append({"id": m["id"], "name": m.get("name") or m["id"], "kind": "chat", "price": None, "aspects": ASPECTS})
+    if not out:
+        raise ValueError("no image models listed")
+    return out
+
+
+def _try(f, arg, otherwise):
+    try:
+        return f(arg)
+    except (OSError, ValueError, KeyError, TypeError):
+        return otherwise
+
+
 def models():
-    """[{id, name}], the default first. Fetched from OpenRouter at most once an hour."""
-    default = os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL
+    """[{id, name, kind, price, aspects}], the one to start with first. Looked up at OpenRouter at most once an hour."""
     if _models["list"] is None or time.time() - _models["at"] > 3600:
         try:
-            with urllib.request.urlopen(api_base() + "/models", timeout=10) as r:
-                data = json.load(r)["data"]
-            found = []
-            for m in data:
-                a = m.get("architecture") or {}
-                if "image" in a.get("input_modalities", []) and {"image", "text"} <= set(a.get("output_modalities", [])) \
-                        and not m["id"].startswith("openrouter/"):
-                    found.append({"id": m["id"], "name": m.get("name") or m["id"]})
-            if not found:
-                raise ValueError("no image models listed")
-            _models.update(at=time.time(), list=found)
+            _models.update(at=time.time(), list=_look_up())
         except (OSError, ValueError, KeyError, TypeError):
             # try again in a minute
-            _models.update(at=time.time() - 3540, list=_models["list"] or [{"id": k, "name": k} for k in KNOWN])
-    return sorted(_models["list"], key=lambda m: m["id"] != default)
+            _models.update(at=time.time() - 3540, list=_models["list"] or [{**m, "kind": "images"} for m in CHEAP])
+    start = os.environ.get("OPENROUTER_MODEL")
+    return sorted(_models["list"], key=lambda m: m["id"] != start)
 
 
 # ---- what the model is told
 def build_prompt(views, outfit, scene, aspect):
     sides = "; ".join(f"picture {i + 1} from {VIEWS[v]}" for i, v in enumerate(views))
     one = len(views) == 1
-    return f"""{'The attached picture shows a mannequin' if one else 'The attached pictures show one and the same mannequin'} wearing an outfit ({sides}).
-Make one picture, with the aspect ratio {aspect}, of a person wearing exactly this outfit.
+    return f"""Make one picture, with the aspect ratio {aspect}, of a person wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
 
-Keep from the mannequin: the proportions of the body, the pose{'' if one else ' (as in picture 1)'}, the hair if it has any, the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
-Do not keep: the mannequin's own material and its plain face, the joints of its limbs, and the disc it stands on. Give the person natural skin, a natural face and natural hands.
-The person is an adult and is invented: do not make the face resemble any real person.
-Do not add clothes, jewellery, bags, text or logos that are not shown, with one exception: where the outfit leaves the breasts or the lower body bare, as jeans without a top do, add a plain top or plain underwear in white.
+The scene: {scene or 'a plain studio, photographed in soft light'}
 
 The outfit: {outfit or 'as shown'}
 
-The scene: {scene or 'a plain studio, photographed in soft light'}"""
+Keep from the mannequin: the proportions of the body, the pose{'' if one else ' (as in picture 1)'}, the hair if it has any, the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
+Do not keep: the mannequin's own material and its plain face, the joints of its limbs, and the disc it stands on. Give the person natural skin, a natural face and natural hands. Show one person, once.
+The person is an adult and is invented: do not make the face resemble any real person.
+Do not add clothes, jewellery, bags, text or logos that are not shown, with one exception: where the outfit leaves the breasts or the lower body bare, as jeans without a top do, add a plain top or plain underwear in white."""
 
 
 # ---- the call
@@ -97,7 +139,33 @@ def _field(obj, name):
     return obj.get(name) if isinstance(obj, dict) else getattr(obj, name, None)
 
 
-def generate(images, prompt, model, aspect):
+def _image_llm():
+    """LlamaIndex's OpenRouter speaks chat only. This one does the same for the models behind the image interface: a chat
+    message with text and pictures goes in, and the answer is a message with a picture in it."""
+    from llama_index.core.base.llms.types import ChatResponse
+    from llama_index.core.llms import ChatMessage, ImageBlock, MessageRole, TextBlock
+    from llama_index.llms.openrouter import OpenRouter
+
+    class OpenRouterImages(OpenRouter):
+        def _chat(self, messages, **kwargs):
+            blocks = [b for m in messages for b in m.blocks]
+            refs = [f"data:{b.image_mimetype};base64,{b.resolve_image(as_base64=True).read().decode()}" for b in blocks if isinstance(b, ImageBlock)]
+            body = {"model": self.model, "prompt": "\n".join(b.text for b in blocks if isinstance(b, TextBlock)),
+                    "input_references": [{"type": "image_url", "image_url": {"url": u}} for u in refs], **self.additional_kwargs.get("extra_body", {})}
+            raw = self._get_client().post("/images", cast_to=object, body=body)
+            pics = []
+            for d in raw.get("data") or []:
+                try:
+                    mime, data = decode_data_url(f"data:{d.get('media_type') or 'image/png'};base64,{d['b64_json']}", limit=40_000_000)
+                    pics.append(ImageBlock(image=data, image_mimetype=mime))
+                except (ValueError, TypeError, KeyError):
+                    continue
+            return ChatResponse(message=ChatMessage(role=MessageRole.ASSISTANT, blocks=pics), raw=raw)
+
+    return OpenRouterImages
+
+
+def generate(images, prompt, model, aspect, kind="chat"):
     """images: [(mime type, bytes)]. Returns {mime, data, text, cost, seconds}; raises PictureError."""
     key = api_key()
     if not key:
@@ -106,12 +174,14 @@ def generate(images, prompt, model, aspect):
     from llama_index.core.llms import ChatMessage, ImageBlock, MessageRole, TextBlock
     from llama_index.llms.openrouter import OpenRouter
 
-    llm = OpenRouter(
+    chat = {"modalities": ["image", "text"], "image_config": {"aspect_ratio": aspect}, "usage": {"include": True}}
+    llm = (OpenRouter if kind == "chat" else _image_llm())(
         model=model, api_key=key, api_base=api_base(),
         max_tokens=16384,   # the default of 256 would cut the picture off
         context_window=32768, temperature=1.0, timeout=300,
         max_retries=0,   # a second try would be a second picture to pay for
-        additional_kwargs={"extra_body": {"modalities": ["image", "text"], "image_config": {"aspect_ratio": aspect}, "usage": {"include": True}}},
+        # 1K is the size the price shown is for; larger ones cost more
+        additional_kwargs={"extra_body": chat if kind == "chat" else {"aspect_ratio": aspect, "resolution": "1K"}},
     )
     blocks = [TextBlock(text=prompt), *(ImageBlock(image=raw, image_mimetype=mime) for mime, raw in images)]
     t0 = time.time()
@@ -131,6 +201,11 @@ def generate(images, prompt, model, aspect):
         raise PictureError(f"The call to OpenRouter failed ({type(e).__name__}).", 502)
     seconds = time.time() - t0
 
+    cost = _field(_field(answer.raw, "usage"), "cost")
+    if kind != "chat":
+        for b in answer.message.blocks:
+            return {"mime": b.image_mimetype, "data": b.resolve_image().read(), "text": "", "cost": cost, "seconds": round(seconds, 1)}
+        raise PictureError("The model answered without a picture.", 502)
     # LlamaIndex turns the answer into text only; the pictures are in OpenRouter's own answer, which it hands on as raw
     choices = _field(answer.raw, "choices") or []
     message = _field(choices[0], "message") if choices else None
@@ -140,7 +215,7 @@ def generate(images, prompt, model, aspect):
             mime, data = decode_data_url(_field(_field(im, "image_url"), "url"), limit=40_000_000)
         except (ValueError, TypeError, AttributeError):
             continue
-        return {"mime": mime, "data": data, "text": text.strip(), "cost": _field(_field(answer.raw, "usage"), "cost"), "seconds": round(seconds, 1)}
+        return {"mime": mime, "data": data, "text": text.strip(), "cost": cost, "seconds": round(seconds, 1)}
     raise PictureError("The model answered without a picture" + (f": {text.strip()[:400]}" if text.strip() else "."), 502)
 
 

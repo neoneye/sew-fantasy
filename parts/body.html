@@ -90,9 +90,10 @@
     </div>
     <div class="stage s10">
       <div class="card"><h2>Picture</h2>
-        <p>The views below are sent to an image model through OpenRouter, which makes a picture of somebody in this outfit. Each picture costs a few cents on your own OpenRouter account.</p>
+        <p>The views below are sent to an image model through OpenRouter, which makes a picture of somebody in this outfit. It is paid from your own OpenRouter account.</p>
         <label class="fld"><span>Model</span><select id="picModel"></select></label>
         <label class="fld"><span>Shape, width : height</span><select id="picAspect"></select></label>
+        <p id="picCost"></p>
         <div class="row"><button id="picGo" disabled>Generate picture</button><button id="picSave" hidden>Save picture</button></div>
         <p id="picSay" role="status"></p>
       </div>

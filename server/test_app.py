@@ -18,6 +18,7 @@ import pictures
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 PNG_URL = "data:image/png;base64," + base64.b64encode(PNG).decode()
 JPG_URL = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"0" * 40).decode()
+FLUX, KREA = "black-forest-labs/flux-3-image-klein", "krea/k3-edit"
 IN_OUT = {"input_modalities": ["image", "text"], "output_modalities": ["image", "text"]}
 
 
@@ -32,11 +33,22 @@ class Fake(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
     def do_GET(self):
+        sup = lambda *a: {"input_references": {"type": "range", "min": 0, "max": 9}, "aspect_ratio": {"type": "enum", "values": list(a)}}
+        if self.path == "/images/models":
+            return self.send(200, {"data": [
+                {"id": FLUX, "name": "Flux", "architecture": {"output_modalities": ["image"]}, "supported_parameters": sup("1:1", "3:4", "7:5")},
+                {"id": KREA, "name": "Krea", "architecture": {"output_modalities": ["image"]}, "supported_parameters": sup("1:1", "2:3")},
+                {"id": "x/other", "name": "Other", "architecture": {"output_modalities": ["image"]}, "supported_parameters": sup("1:1")},
+                {"id": "x/fromtext", "architecture": {"output_modalities": ["image"]}, "supported_parameters": {}}]})
+        if self.path == f"/images/models/{FLUX}/endpoints":
+            return self.send(200, {"endpoints": [{"pricing": [{"billable": "output_image", "unit": "image", "cost_usd": 0.008, "variant": "768"}, {"billable": "output_image", "unit": "image", "cost_usd": 0.0095, "variant": "1k"}]}]})
+        if self.path == f"/images/models/{KREA}/endpoints":
+            return self.send(200, {"endpoints": [{"pricing": [{"billable": "output_image", "unit": "image", "cost_usd": 0.03}, {"billable": "output_image", "unit": "image", "cost_usd": 0.06, "variant": "2k"}, {"billable": "input_image", "unit": "image", "cost_usd": 0.02}]}]})
+        if self.path != "/models":
+            return self.send(404, {"error": {"message": "no"}})
         self.send(200, {"data": [
             {"id": "a/one", "name": "One", "architecture": IN_OUT},
-            {"id": pictures.DEFAULT_MODEL, "name": "Default", "architecture": IN_OUT},
             {"id": "b/text", "architecture": {"input_modalities": ["image", "text"], "output_modalities": ["text"]}},
-            {"id": "c/imageonly", "architecture": {"input_modalities": ["image", "text"], "output_modalities": ["image"]}},
             {"id": "openrouter/auto", "architecture": IN_OUT}]})
 
     def do_POST(self):
@@ -44,6 +56,9 @@ class Fake(BaseHTTPRequestHandler):
         Fake.seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}, body))
         if Fake.mode in (401, 402, 403, 500):
             return self.send(Fake.mode, {"error": {"message": "limit reached", "code": Fake.mode}})
+        if self.path == "/images":
+            mime = {"picture": "image/png", "svg": "image/svg+xml"}.get(Fake.mode)
+            return self.send(200, {"created": 1, "data": [{"b64_json": base64.b64encode(PNG).decode(), "media_type": mime}] if mime else [], "usage": {"cost": 0.0095}})
         msg = {"role": "assistant", "content": "Here it is."}
         if Fake.mode == "picture":
             msg["images"] = [{"type": "image_url", "image_url": {"url": PNG_URL}}]
@@ -94,17 +109,54 @@ class Case(unittest.TestCase):
 
     def test_models(self):
         d = self.get("/api/status").json
-        self.assertEqual([m["id"] for m in d["models"]], [pictures.DEFAULT_MODEL, "a/one"])
+        self.assertEqual([(m["id"], m["kind"], m["price"], m["aspects"]) for m in d["models"]], [
+            (FLUX, "images", {"out": 0.0095, "view": 0}, ["3:4", "1:1"]), (KREA, "images", {"out": 0.03, "view": 0.02}, ["2:3", "1:1"]),
+            ("a/one", "chat", None, pictures.ASPECTS)])
         self.assertTrue(d["key"])
         self.assertNotIn("test-key", json.dumps(d))
+
+    def test_another_model_to_start_with(self):
+        for want in ("a/one", "x/other"):
+            os.environ["OPENROUTER_MODEL"] = want
+            pictures._models.update(at=0.0, list=None)
+            try:
+                self.assertEqual(self.get("/api/status").json["models"][0]["id"], want)
+            finally:
+                del os.environ["OPENROUTER_MODEL"]
+
+    def test_the_cheapest_comes_first(self):
+        cost = [m["price"]["out"] + 2 * m["price"]["view"] for m in pictures.CHEAP]
+        self.assertEqual(cost, sorted(cost))
 
     def test_models_when_offline(self):
         base = os.environ["OPENROUTER_API_BASE"]
         os.environ["OPENROUTER_API_BASE"] = "http://127.0.0.1:9"
         try:
-            self.assertEqual(self.get("/api/status").json["models"][0]["id"], pictures.DEFAULT_MODEL)
+            self.assertEqual([m["id"] for m in self.get("/api/status").json["models"]], [m["id"] for m in pictures.CHEAP])
         finally:
             os.environ["OPENROUTER_API_BASE"] = base
+
+    def test_a_picture_from_an_image_model(self):
+        r = self.ask(model=FLUX)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual((r.json["cost"], r.json["model"]), (0.0095, FLUX))
+        (path, headers, body), = Fake.seen
+        self.assertEqual((path, headers["authorization"]), ("/images", "Bearer test-key"))
+        self.assertEqual({k: body[k] for k in ("model", "aspect_ratio", "resolution")}, {"model": FLUX, "aspect_ratio": "3:4", "resolution": "1K"})
+        self.assertEqual(body["input_references"], [{"type": "image_url", "image_url": {"url": u}} for u in (JPG_URL, PNG_URL)])
+        self.assertIn("a beach", body["prompt"])
+        self.assertEqual(self.get("/pictures/" + r.json["file"]).data, PNG)
+
+    def test_errors_from_an_image_model(self):
+        for mode, word in ((401, "key"), (402, "credit"), (403, "limit reached"), (500, "limit reached"), ("words", "without a picture"), ("svg", "without a picture")):
+            Fake.mode = mode; Fake.seen.clear()
+            r = self.ask(model=FLUX)
+            self.assertEqual((r.status_code, len(Fake.seen)), (502, 1), mode)
+            self.assertIn(word, r.json["error"])
+
+    def test_a_shape_the_model_does_not_make(self):
+        self.assertEqual(self.ask(model=KREA).status_code, 400)
+        self.assertEqual(Fake.seen, [])
 
     def test_a_picture_through_llamaindex(self):
         r = self.ask()
