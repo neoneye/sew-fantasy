@@ -2,8 +2,8 @@
 
   // Close-fitting cropped cardigan in a fine rib: the T-shirt's neckline and armholes, with long sleeves that open out a little at
   // the wrist, a narrow ribbed neck band, buttons down the front and a deep ribbed welt at the hem.
-  function cardigan(body, fit) {
-    const y = body.y, H = PI / 2, base = SF.makeShell(body, { ease: fit.ease, loose: 0, soft: true }), { shell, chart: tc } = liftShoulder(body, { shell: base, chart: torsoChart(base) }, 0.2);
+  function cardigan(body, fit, o = {}) {   // o: loose (hangs straight), buttons, buttonColour, cuffs
+    const y = body.y, H = PI / 2, base = SF.makeShell(body, { ease: fit.ease, loose: o.loose || 0, ...(o.loose ? { hangTop: y.bust, full: true } : {}), soft: true }), { shell, chart: tc } = liftShoulder(body, { shell: base, chart: torsoChart(base) }, 0.2);
     const yB = y.waist + fit.crop, yHem = yB + fit.welt, yN = y.neck + 0.2, w = fit.band, RIB = { cloth: 'ribknit' }, NR = 150, d = 0.03, nk = fit.ease + 0.15;
     const inner = ringNeck(body, shell, nk, yN, fit.neck, 0.6), ring = ringNeck(body, shell, nk + w, yN, fit.neck + w * 1.05, 0.6 + w * 0.8), yT = ring.qS;
     const { cut, qc, yU, xs } = closeArmhole(body, shell, yHem, yT, NR), push = clearBody(body, SF.shoulderField(body), xs, yU);
@@ -18,16 +18,16 @@
     ];
     for (const sgn of [1, -1]) pieces.push(capSleeve(body, { sleeve: 3, rise: 0 }, { shell, cut, yU, qc, xs, sgn, off: 0.58 + 0.4 * (fit.ease - 0.6), long: { end: clamp(fit.sleeve, 24, body.armLen - 0.5), flare: fit.flare } }));
     // the welt: a deep rib round the hem, drawn in a little; it laps at the front like the body
-    const ws = SF.makeShell(body, { ease: fit.ease + 0.05, loose: 0, soft: true }), ov = 2 * d * H, w0 = -ov / 2 - 0.02, w1 = TAU + ov / 2 + 0.02;
+    const ws = SF.makeShell(body, { ease: fit.ease + 0.05, loose: o.loose || 0, ...(o.loose ? { hangTop: y.bust, full: true } : {}), soft: true }), ov = 2 * d * H, w0 = -ov / 2 - 0.02, w1 = TAU + ov / 2 + 0.02;
     for (const [id, name, a, b, l, r] of [['weltL', 'Ribbed welt, front left', w0, H, 'front', 'side'], ['weltB', 'Ribbed welt, back', H, 3 * H, 'sideL', 'sideR'], ['weltR', 'Ribbed welt, front right', 3 * H, w1, 'side', 'front']]) pieces.push({ id, name, chart: torsoChart(ws), grain: (a + b) / 2, nu: 48, nv: 12, layer: 0.3, fab: RIB, free: ['b'], trueInset: true, straightU: fit.welt, straightAt: 1, B: lin([a, yB], [b, yB]), T: lin([a, yHem], [b, yHem]), L: lin([a, yB], [a, yHem]), R: lin([b, yB], [b, yHem]), segs: { top: ['T', 0, 1], low: ['B', 0, 1], [l]: ['L', 0, 1], [r]: ['R', 0, 1] } });
     // the neck band
     const bs = SF.makeShell(body, { ease: fit.ease + 0.12, loose: 0, soft: true }), bc = liftShoulder(body, { shell: bs, chart: torsoChart(bs) }, 0.2).chart, bB = th => ring.at(th) - 0.35, bT = th => inner.at(th), n0 = -0.14, n1 = TAU + 0.14;
     pieces.push({ id: 'neckBand', name: 'Neck band', chart: bc, grain: PI, nu: 84, nv: 4, layer: 0.5, fab: { cloth: 'finerib' }, straightU: w, straightAt: 0, trueInset: true, B: fnp(n0, n1, bB), T: fnp(n0, n1, bT), L: lin([n0, bB(n0)], [n0, bT(n0)]), R: lin([n1, bB(n1)], [n1, bT(n1)]), segs: { sewn: ['B', 0, 1], top: ['T', 0, 1], endA: ['L', 0, 1], endB: ['R', 0, 1] } });
     // the front band: a strip of the cloth down the edge of the right front, over the welt as well
-    const xb = 1.15, qT = ring.at(0) - 0.1, aB = q => SF.angOut(q < yHem ? ws : shell, q, xb, false), bSh = SF.makeShell(body, { ease: fit.ease + 0.1, loose: 0, soft: true });
+    const xb = 1.15, qT = ring.at(0) - 0.1, aB = q => SF.angOut(q < yHem ? ws : shell, q, xb, false), bSh = SF.makeShell(body, { ease: fit.ease + (o.loose ? 0.3 : 0.1), loose: o.loose || 0, ...(o.loose ? { hangTop: y.bust, full: true } : {}), soft: true });
     pieces.push({ id: 'frontBand', name: 'Front band', chart: torsoChart(bSh), grain: 0, nu: 4, nv: 60, layer: 1.6, B: lin([-aB(yB), yB], [aB(yB), yB]), T: lin([-aB(qT), qT], [aB(qT), qT]), L: fnq(q => -aB(q), yB, qT), R: fnq(aB, yB, qT), segs: { edge: ['R', 0, 1], sewn: ['L', 0, 1], low: ['B', 0, 1], top: ['T', 0, 1] } });
-    const trims = [], holes = [], nb = 9, q1 = (ring.at(0) + inner.at(0)) / 2, q0 = yB + 1.6;
-    for (let i = 0; i < nb; i++) { const q = lerp(q1, q0, i / (nb - 1)), P = bSh(0, q); trims.push({ ...button('btn' + (i + 1), i ? 'frontBand' : 'neckBand', [0, P[1], P[2] + 0.5], [0, 0.0, 1], 0.6), colour: '#b9aca0' }); if (i) holes.push(['frontBand', 0.5, frac(q, yB, qT), 1]); }
+    const trims = [], holes = [], nb = o.buttons || 9, q1 = (ring.at(0) + inner.at(0)) / 2, q0 = yB + 1.6;
+    for (let i = 0; i < nb; i++) { const q = lerp(q1, q0, i / (nb - 1)), P = bSh(0, q); trims.push({ ...button('btn' + (i + 1), i ? 'frontBand' : 'neckBand', [0, P[1], P[2] + 0.5], [0, 0.0, 1], 0.6), colour: o.buttonColour || '#b9aca0' }); if (i) holes.push(['frontBand', 0.5, frac(q, yB, qT), 1]); }
     const ops = [
       { name: 'Shoulder seams', machine: 'overlock4', seam: 'superimposed', joins: [J('frontL.shL', 'back.shL', 0.3), J('frontR.shR', 'back.shR', 0.3)], bring: ['frontL', 'frontR', 'back'], note: 'The parts are knitted to shape, or cut from knitted panels as here. A strip of clear elastic is caught in each seam, so the shoulders keep their length.' },
       { name: 'Set in the sleeves', machine: 'overlock4', seam: 'superimposed', joins: [J('capL.cap', 'frontL.armL+back.armL', 0.3), J('capR.cap', 'frontR.armR+back.armR', 0.3)], bring: ['capL', 'capR'], note: 'The sleeves go in flat, while the sides are still open. The knit stretches into the armhole with no gathers.' },
@@ -38,8 +38,12 @@
       { name: 'Sew on the front band', machine: 'lock', seam: 'topstitch', lay: true, bring: ['frontBand'], stitch: [{ e: 'frontBand.edge', in: 0.15 }, { e: 'frontBand.sewn', in: 0.15 }, { e: 'frontL.front', in: 0.6 }, { e: 'frontR.front', in: 0.6 }, { e: 'weltL.front', in: 0.4 }, { e: 'weltR.front', in: 0.4 }], note: 'A strip of woven tape is laid inside each front edge, so that the knit does not stretch between the buttons, and the band is sewn down along both its sides. The edge of the left front is turned in over its tape.' },
       { name: 'Hem the sleeves', machine: 'cover', seam: 'hem', stitch: [{ e: 'capL.wrist', in: 1, rows: 2 }, { e: 'capR.wrist', in: 1, rows: 2 }], note: 'The sleeve ends are turned once and coverstitched.' },
       { name: 'Buttonholes', machine: 'buttonhole', seam: 'buttonhole', holes, note: 'Upright buttonholes down the front band. On a knit each is sewn over a scrap of tape, or it would stretch open.' },
-      { name: 'Sew on the buttons', machine: 'buttonsew', seam: 'button', bring: trims.map(t => t.id), note: 'Nine small shell buttons, the top one on the neck band. Each has a second, flat button behind it on the inside, so that the pull does not come on the knit.' },
+      { name: 'Sew on the buttons', machine: 'buttonsew', seam: 'button', bring: trims.map(t => t.id), note: `${['Seven', 'Eight', 'Nine'][nb - 7] || nb} small buttons, the top one on the neck band. Each has a second, flat button behind it on the inside, so that the pull does not come on the knit.` },
     ];
+    if (o.cuffs) {
+      const t0 = clamp(fit.sleeve, 24, body.armLen - 0.5), tE = t0 + o.cuffs; for (const sgn of [1, -1]) pieces.push(cuffRing(body, sgn, 'cuff', 'Ribbed cuff', t0 - 0.4, tE, t => body.armR(clamp(t, 0, body.armLen)) + 0.75, { fab: { cloth: 'finerib' }, nv: 12 }));
+      ops.splice(ops.findIndex(p => p.name === 'Hem the sleeves'), 1, { name: 'Link on the cuffs', machine: 'overlock4', seam: 'elastic', bring: ['cuffL', 'cuffR'], joins: ['L', 'R'].flatMap(s => [J(`cuff${s}.l`, `cuff${s}.r`, 0.2), J(`cuff${s}.t`, `cap${s}.wrist`, 1)]), caught: ['cuffL.b', 'cuffR.b'], note: 'A deep fine rib, its lower edge the cast-on edge of the knitting.' });
+    }
     return { pieces, trims, ops };
   }
 

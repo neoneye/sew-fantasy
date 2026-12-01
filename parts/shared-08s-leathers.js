@@ -71,7 +71,7 @@
   // edge(q): where its edge runs, up to the height qb where the lapel begins to turn; xn: where the fold of the lapel meets the
   // neckline; tip: the lapel's corner, where it lies on the chest. The lapel is cut in one with the front, so on the flat piece it is
   // folded out again, across the line of the fold.
-  function lapelFront(B, sgn, { id, name, edge, qb, xn, tip, layer = 0, bow = 0, rise = 0.75 }) {
+  function lapelFront(B, sgn, { id, name, edge, qb, xn, tip, layer = 0, bow = 0, rise = 0.75, prin }) {   // prin: { x(height), qA }: the front ends at a seam that far out from the middle, which runs into the armhole at qA; the side panel is made from what is returned
     const { shell, fF, yHem, yT, K, on, ring } = B, uf = 16 / 52, vb = frac(qb, yHem, yT), eb = edge(qb);
     // the fold, as a straight line from the edge at qb to the neckline, seen from the front
     let qn = yT, thN = 0; { let lo = 0, hi = PI / 2; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (shell(m, ring.at(m))[0] < xn) lo = m; else hi = m; } thN = lo; qn = shell(lo, ring.at(lo))[1]; }
@@ -79,36 +79,38 @@
     // where along the row v the edge, or the fold, is
     const s0 = v => { if (memo.has(v)) return memo.get(v); let lo = -0.6, hi = 0.97; for (let i = 0; i < 34; i++) { const m = (lo + hi) / 2, P = at(m, v)[1]; if (P[0] < inner(P, v)) lo = m; else hi = m; } memo.set(v, lo); return lo; };
     const foldAt = v => at(s0(v), v)[1], strip = v => 0.9 * smooth(vb, vb - 0.16, v), stripS = v => { const a = s0(v), w = strip(v); if (w <= 0) return a; const x0 = at(a, v)[1][0]; let lo = a, hi = a + 0.3; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (at(m, v)[1][0] < x0 + w) lo = m; else hi = m; } return lo; };
+    const vA = prin ? frac(prin.qA, yHem, yT) : 0, oMemo = new Map(), sOut = v => { if (!prin || v >= vA) return 1; if (oMemo.has(v)) return oMemo.get(v); let lo = stripS(v), hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2, P = at(m, v)[1]; if (P[0] < prin.x(P[1])) lo = m; else hi = m; } oMemo.set(v, lo); return lo; };
     // the lapel as it lies on the chest: a = 0 at its outer edge, 1 at the fold
     const lay = (a, v) => { const t = clamp((v - vb) / (1 - vb), 0, 1), F = foldAt(Math.max(v, vb)), E = [lerp(eb, tip[0], t), lerp(qb, tip[1], t) - bow * Math.sin(PI * t)]; return [lerp(E[0], F[0], a), lerp(E[1], F[1], a), F]; };
     const open = (a, v) => { const [x, q, F] = lay(a, v), dx = xn - eb, dy = qn - qb, l = dx * dx + dy * dy, k = ((x - eb) * dx + (q - qb) * dy) / l, fx = eb + k * dx, fy = qb + k * dy; return [2 * fx - x, 2 * fy - q, F]; };
     const CODE = 100, ch = {
       orient: 1, yq: true, code: CODE,
-      f: (p, q) => { if (p < 50) return shell(p, q); const a = clamp(p - CODE, 0, 1), [x, Q] = lay(a, q), [,, F] = lay(a, q), w = Math.hypot(F[0] - x, F[1] - Q), k = 1 - Math.exp(-w / 0.8), P = on(sgn * x, Q, 0.12 + rise * k); return P; },
+      f: (p, q) => { if (p < 50) return shell(p, q); const a = clamp(p - CODE, 0, 1), [x, Q] = lay(a, q), [,, F] = lay(a, q), w = Math.hypot(F[0] - x, F[1] - Q), k = 1 - Math.exp(-w / 0.8), b = prin ? 1 - 0.75 * Math.pow(clamp(1 - a * Math.max(1, w) / 1.3, 0, 1), 2) : 1 /* a thick cloth rounds off towards its edge */, P = on(sgn * x, Q, 0.12 + rise * k * b); return P; },
       f0: (p, q) => { if (p < 50) return shell(p, q); const [x, Q, F] = open(clamp(p - CODE, 0, 1), q); return [sgn * x, Q, F[2]]; },
     };
-    const gen = (u, v) => { if (u >= uf - 1e-9) { const s = lerp(stripS(v), 1, (u - uf) / (1 - uf)), c = at(s, v)[0]; return [sgn * c[0], c[1]]; }
+    const gen = (u, v) => { if (u >= uf - 1e-9) { const s = lerp(stripS(v), sOut(v), (u - uf) / (1 - uf)), c = at(s, v)[0]; return [sgn * c[0], c[1]]; }
       if (v >= vb) return [CODE + u / uf, v]; const a = s0(v), c = at(lerp(a, stripS(v), u / uf), v)[0]; return [sgn * c[0], c[1]]; };
     const fill = sgn > 0 ? gen : (u, v) => gen(1 - u, v), I = sgn > 0 ? 'L' : 'R', O = sgn > 0 ? 'R' : 'L', s = sgn > 0 ? 'L' : 'R', g = 0.5 * sgn;
     const Xof = (p, q) => { let X = 0, pr = shell(g, q); for (let k = 1; k <= 12; k++) { const c = shell(lerp(g, p, k / 12), q); X += dist(pr, c); pr = c; } return X * Math.sign(p - g); };
     const flatPart = (p, q) => { if (p < 50) return [Xof(p, q), q]; const [x, Q] = open(clamp(p - CODE, 0, 1), q), Qc = Math.min(Q, qn), xr = roll(Qc), th = sgn * angAt(shell, Qc, xr); return [Xof(th, Qc) + sgn * (x - xr), Q]; };
     const seg = (a, b) => sgn > 0 ? [a, b] : [1 - a, 1 - b], t = (a, b) => sgn > 0 ? ['T', a, b] : ['T', 1 - b, 1 - a];
     const body = (u, v) => gen(Math.max(uf, u), v), piece = { ...K, id, name, chart: ch, grain: g, nu: 52, layer, fill, flatPart, turnedAt: (u, v) => v > vb && (sgn > 0 ? u < uf - 1e-6 : u > 1 - uf + 1e-6), B: u => fill(u, 0), T: u => fill(u, 1), L: v => fill(0, v), R: v => fill(1, v),
-      segs: { ...B.edge(O, s), edge: [I, 0, vb], lapel: [I, vb, 1], gorge: t(0, uf), neck: t(uf, 1), hem: ['B', 0, 1] } };
+      segs: { ...(prin ? Object.fromEntries(Object.entries(B.edge(O, s)).flatMap(([k, [e, a, b]]) => /^side/.test(k) ? [['prin', [e, 0, vA]]] : /^arm/.test(k) ? [[k, [e, vA, b]]] : [[k, [e, a, b]]])) : B.edge(O, s)), edge: [I, 0, vb], lapel: [I, vb, 1], gorge: t(0, uf), neck: t(uf, 1), hem: ['B', 0, 1] } };
     // rows of stitching and zips are placed on the front itself, not on the lapel
-    return { piece, vb, uf, qn, thN, gen: (u, v) => fill(u, v), bodyFill: fill, u0: sgn > 0 ? uf : 0, u1: sgn > 0 ? 1 : 1 - uf, lay: (a, v, d = 0.9) => { const [x, q] = lay(a, v); return on(sgn * x, q, d); }, nrmAt: (a, v) => { const [x, q] = lay(a, v); return B.nrm(sgn * x, q); }, roll, edgeP: (v, d = 0.35) => { if (v <= vb) { const P = foldAt(v); return on(sgn * (P[0] - 0.1), P[1], d); } const [x, q] = lay(-0.02, v); return on(sgn * x, q, d * 0.6 + 0.75 * Math.min(1, 8 * (v - vb))); } };
+    return { piece, sOut, vA, at, vb, uf, qn, thN, gen: (u, v) => fill(u, v), bodyFill: fill, u0: sgn > 0 ? uf : 0, u1: sgn > 0 ? 1 : 1 - uf, lay: (a, v, d = 0.9) => { const [x, q] = lay(a, v); return on(sgn * x, q, d); }, nrmAt: (a, v) => { const [x, q] = lay(a, v); return B.nrm(sgn * x, q); }, roll, edgeP: (v, d = 0.35) => { if (v <= vb) { const P = foldAt(v); return on(sgn * (P[0] - 0.1), P[1], d); } const [x, q] = lay(-0.02, v); return on(sgn * x, q, d * 0.6 + 0.75 * Math.min(1, 8 * (v - vb))); } };
   }
   // The collar of such a jacket: a stand round the neck from the fold of one lapel to that of the other, and a wide fall that lies on
   // the shoulders, with its two points out on the chest. tip: [x, height] of a point; side, back: how wide it is there; up: the fall
   // is not turned down behind but stands out round the neck.
-  function lapelCollar(body, B, { th0, tip, side, back, up = 0, stand = 2.6, off = 1.15 }) {
+  function lapelCollar(body, B, { th0, tip, side, back, up = 0, stand = 2.6, off = 1.15, fall }) {   // fall(t): instead of tip, side and back, how wide the fall is at the angle t, measured down over the cloth
     const { shell, ring, y, H } = B, SS = 0.3, qAt = th => ring.at(th), foldTh = th => Math.abs(((th + PI) % TAU + TAU) % TAU - PI), rr = body.neckR + 1.5;
     const xN = shell(H, B.yT)[0]; let qs = y.armpit, hi = B.yT; for (let i = 0; i < 30; i++) { const m = (qs + hi) / 2; if (shell(H, m)[0] > xN + side) qs = m; else hi = m; }
     const aT = angAt(shell, tip[1], tip[0]), qE = B.yT - back, surf = (th, q, d) => { const P = shell(th, q), A = shell(th - 0.04, q), C = shell(th + 0.04, q), D = shell(th, q - 0.5), E = shell(th, q + 0.5); let n = norm(cross(sub(C, A), sub(E, D))); if (n[0] * P[0] + n[2] * P[2] < 0) n = n.map(x => -x); if (n[1] < 0) n = norm([n[0], 0, n[2]]); return [P[0] + n[0] * d, P[1] + n[1] * d, P[2] + n[2] * d]; };
+    const fMemo = new Map(), fallAt = t => { const key = Math.round(t * 400); if (fMemo.has(key)) return fMemo.get(key); const want = fall(t), a = 0.3 * smooth(H, th0, t); let q = qAt(t) - 0.5, L = 0, p = shell(t, q), k = 0; while (L < want && k++ < 400) { q -= 0.12; const n = shell(t + a * Math.min(1, L / want), q); L += dist(p, n); p = n; } const r = [t + a, q]; fMemo.set(key, r); return r; };
     const half = (t, s) => {   // t: the angle from the front, th0 to a half turn
       const N = shell(t, qAt(t) - 0.25), k0 = smooth(th0, th0 + 0.9, t), R0 = [rr * Math.sin(t), y.neck + stand * lerp(0.2, 1, smooth(0.6, 2.4, t)), rr * Math.cos(t) + 0.3], N1 = [N[0], N[1] + 0.9, N[2] + 0.35], R = lerp3(N1, R0, k0);
       if (s <= SS) { const k = s / SS; return lerp3(N, R, k * (2 - k)); }
-      const l = clamp((t - th0) / (H - th0), 0, 1), m = clamp((t - H) / (PI - H), 0, 1), e = t <= H ? [lerp(aT, H, l), lerp(tip[1], qs, Math.pow(l, 0.75))] : [t, lerp(qs, qE, smooth(0, 1, m))];
+      const l = clamp((t - th0) / (H - th0), 0, 1), m = clamp((t - H) / (PI - H), 0, 1), e = fall ? fallAt(t) : t <= H ? [lerp(aT, H, l), lerp(tip[1], qs, Math.pow(l, 0.75))] : [t, lerp(qs, qE, smooth(0, 1, m))];
       const w = (s - SS) / (1 - SS), Q = surf(lerp(t, e[0], w), lerp(qAt(t) - 0.5, e[1], w), off + 0.25 * w), k = 1 - Math.pow(1 - w, 2.4); let P = lerp3(R, Q, k); const n = norm([P[0], 0, P[2]]), b = 0.5 * Math.sin(PI * Math.min(1, 1.7 * w)) * (1 - 0.6 * w); P = [P[0] + n[0] * b, P[1] + 0.5 * b, P[2] + n[2] * b];
       if (up) { const g = up * smooth(0.95, 2.1, t), U = [R[0] + n[0] * (5.5 * w + 1.2 * w * w), R[1] + lerp(7.5, 5.5, smooth(2.2, 3.1, t) < 0.5 ? 0.2 : 0) * w - 1.2 * w * w, R[2] + n[2] * (5.5 * w + 1.2 * w * w)]; P = lerp3(P, U, g); }
       return P; };

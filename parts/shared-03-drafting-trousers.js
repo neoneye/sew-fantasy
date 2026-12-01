@@ -112,7 +112,7 @@
       const S = body.legSect(q), e1 = o.gathered ? e * lerp(0.6, 0.9, smooth(yc + 3, yc - 18, q)) : e; let rx = S.rx + e1, rz = S.rz + e1;
       if (o.wide) {   // o.wide: the leg opens out from the crotch to its full width (the Hem setting) and stays there; 'balloon' draws it in again at the hem
         let c = lerp(S.rx + e1 + 1, hemR, smooth(yc + 1, yc - (o.gathered ? 34 : 16), q)); if (o.wide === 'balloon') c *= 1 - 0.3 * Math.pow(smooth(yH + 14, yH, q), 1.3); rx = Math.max(rx, c); rz = Math.max(rz, c * 0.92); }
-      else if (long && !o.close) { const c = q < y.knee ? lerp(hemR, kneeR, clamp((q - yH) / (y.knee - yH), 0, 1)) : kneeR - 0.4; rx = Math.max(rx, c); rz = Math.max(rz, c); }
+      else if (long && !o.close) { const c = q < y.knee ? lerp(hemR, kneeR, clamp((q - yH) / (y.knee - yH), 0, 1)) : kneeR - (o.even ? 0 : 0.4); rx = Math.max(rx, c); rz = Math.max(rz, c); }
       else if (!o.close) { const w = (yc - q) * (fit.flare || 0) * 0.0004 * S.rx; rx += 0.4 + w; rz += 0.4 + w; }
       // The cloth needs room on the inside of the leg too. With none, it lay exactly on the skin along the inseam
       // and the skin showed through in a strip. The two legs' cloth may overlap a little at the very top.
@@ -121,25 +121,26 @@
       // o.bell: tight to the knee, then flaring to the hem (the extra radius there is the Flare setting)
       const bell = o.bell ? (fit.flare || 0) * Math.pow(smooth(y.knee + 5, yH, q), 1.25) : 0;
       rx += bell; rz += bell;
-      return { cx: S.cx + (rx - S.rx) - Math.max(0.6, 0.6 * e) - 0.55 * bell, rx, rz, cz: S.cz, ease: o.gathered ? e - 1.4 : e, sharp: o.close ? 3 : 9, close: !!o.close, bell };
+      return { cx: S.cx + (rx - S.rx) - Math.max(0.6, 0.6 * e) - 0.55 * bell, rx, rz, cz: S.cz, ease: o.gathered ? e - 1.4 : o.even ? e - 0.35 : e, sharp: o.close ? 3 : 9, close: !!o.close, bell };
     };
     legs.sect = legG;   // the leg of the trousers at a height, for a boot that has to go over it or under it
     // o.vband: the waistband dips to a V at the centre front, and the front legs are cut down to meet it
     const dip = o.vband ? 3.2 : 0, vF = th => dip * Math.exp(-Math.pow(th / 0.85, 2)), topF = p => yTop - vF(p * PI);
     /* a longer leg needs more rows, or the cloth cuts straight across where the body turns quickly at the crotch */
     const rowK = long && o.close ? Math.max(1, (yTop - yH) / 105 * 5.4) /* skin-tight: about two rows to a centimetre, or the cloth gapes where the legs part */ : clamp(Math.pow((yTop - yH) / 105, 1.8), 1, 3);
+    const mid = P => Math.abs(P[0]) < 0.16 && P[1] > yc ? [0, P[1], P[2]] : P;   // o.even: the two halves meet exactly in the middle
     const pieces = [], trims = [], sC = frac(yc, yH, topF(0));
     const yk = [yTop - 3, yTop - 7.5];
     for (const sgn of [1, -1]) {
       const s = sgn > 0 ? 'L' : 'R', side = sgn > 0 ? 'left' : 'right', ch = lowerChart(body, shell, legG, sgn);
       pieces.push({
-        id: 'front' + s, name: `Front leg, ${side}`, chart: ch, grain: 0.25, nu: o.smooth ? 56 : 22, nv: Math.round((o.smooth ? 60 : 34) * rowK),
+        id: 'front' + s, name: `Front leg, ${side}`, chart: ch, ...(o.even ? { push: mid } : {}), grain: 0.25, nu: o.smooth ? 56 : 22, nv: Math.round((o.smooth ? 60 : 34) * rowK),
         B: u => [0.5 * u, hemQ(0.5 * u)], T: u => [0.5 * u, topF(0.5 * u)], L: lin([0, yH], [0, topF(0)]), R: lin([0.5, yH + cut], [0.5, topF(0.5)]),
         segs: { inseam: ['L', 0, sC], rise: ['L', sC, 1], side: ['R', 0, 1], hem: ['B', 0, 1], waist: ['T', 0, 1] },
       });
       const yT = jeans ? yk : [yTop, yTop], sB = frac(yc, yH, yT[1]);
       pieces.push({
-        id: 'back' + s, name: `Back leg, ${side}`, chart: ch, grain: 0.75, nu: o.smooth ? 56 : 22, nv: Math.round((o.smooth ? 60 : 34) * rowK),
+        id: 'back' + s, name: `Back leg, ${side}`, chart: ch, ...(o.even ? { push: mid } : {}), grain: 0.75, nu: o.smooth ? 56 : 22, nv: Math.round((o.smooth ? 60 : 34) * rowK),
         B: u => [0.5 + 0.5 * u, hemQ(0.5 + 0.5 * u)], T: lin([0.5, yT[0]], [1, yT[1]]), L: lin([0.5, yH + cut], [0.5, yT[0]]), R: lin([1, yH], [1, yT[1]]),
         segs: { side: ['L', 0, 1], inseam: ['R', 0, sB], seat: ['R', sB, 1], hem: ['B', 0, 1], top: ['T', 0, 1] },
       });
@@ -206,6 +207,9 @@
         Object.assign(F, { B: lin([0, m0], [pF(m0), m0]), T: lin([0, m1], [pF(m1), m1]), R: v => { const q = lerp(m0, m1, v); return [pF(q), q]; } });
         Object.assign(K, { B: lin([pK(m0), m0], [1, m0]), T: lin([pK(m1), m1], [1, m1]), L: v => { const q = lerp(m0, m1, v); return [pK(q), q]; } });
       }
+      // o.tuck: a raised tuck, stitched down the front of the leg from the waist to the hem
+      if (o.tuck) { const pts = [], nn = []; for (let i = 0; i <= 120; i++) { const q = lerp(yH + 0.2, topF(0.25) - 0.1, i / 120), want = lerp(Math.abs(ch.f0(0.25, yH)[0]), Math.abs(ch.f0(0.24, yTop)[0]) * 0.86, Math.pow(frac(q, yH, yTop), 1.2)); let lo = 0.02, hi = 0.48; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (Math.abs(ch.f0(m, q)[0]) < want) lo = m; else hi = m; } const p = lo, P = ch.f(p, q), Qa = ch.f(p - 0.02, q), Qb = ch.f(p + 0.02, q); let n = norm(cross(sub(Qb, Qa), [0, 1, 0])); if (n[2] < 0) n = n.map(v => -v); nn.push(n); pts.push([P[0] + n[0] * 0.14, P[1], P[2] + n[2] * 0.14]); }
+        pieces.push({ id: 'tuck' + s, name: `Raised tuck, ${side}`, ribbon: true, width: 0.42, nv: 160, small: true, path: pts, cut: yTop - yH, out: P => { let k = Math.round((P[1] - pts[0][1]) / (pts[120][1] - pts[0][1]) * 120); k = clamp(k, 0, 120); const n = nn[k]; return norm([n[0] + 0.9 * n[2], n[1], n[2] - 0.9 * n[0]]); } }); }
       // o.thighPocket: a big patch pocket on the front of the thigh, from the side seam in to the middle of the leg and down to above the knee
       if (o.thighPocket) { const t1 = yTop - 11, t0 = Math.max(y.knee + 5, yH + 8), a0 = 0.17, a1 = 0.495, rr = 5, inn = v => { const q = lerp(t0, t1, v); return [a0 + 0.06 * Math.pow(clamp((t0 + rr - q) / rr, 0, 1), 2), q]; };
         pieces.push({ id: 'thighPocket' + s, name: `Front pocket, ${side}`, chart: ch, grain: 0.33, nu: 40, nv: 110, layer: 3, B: lin([a0 + 0.06, t0], [a1, t0]), T: lin([a0, t1], [a1, t1]), L: inn, R: lin([a1, t0], [a1, t1]) }); }
@@ -272,6 +276,7 @@
       if (o.scrunch) ops.push({ name: 'Gather the back seam with elastic', machine: 'zigzag', seam: 'elastic', stitch: [{ e: 'backL.seat', s: [0.25, 0.9], in: 0.3, zig: true }], note: 'A short length of narrow elastic is stretched and zigzagged along the inside of the back seam. When it relaxes it gathers the seam into the "scrunch" that draws the cloth in between the buttocks.' });
       if (o.cargo) ops.push({ name: 'Sew on the cargo pockets', machine: 'lock', seam: 'topstitch', bring: ['cargoL', 'cargoR'], stitch: both(s => [`cargo${s}.l`, `cargo${s}.b`, `cargo${s}.r`]).flat().map(e => ({ e, in: 0.3, rows: 2 })), note: 'A large patch pocket is topstitched to the outside of each thigh, across the side seam, on three sides. On real cargo trousers it goes on before the inside leg is closed, while the leg still lies flat, and often has a pleat down its middle so it can bulge.' });
       if (o.mesh) ops.push({ name: 'Coverstitch the mesh side panels', machine: 'cover', seam: 'topstitch', stitch: both(s => [{ e: `mesh${s}.l`, in: 0.3, rows: 2 }, { e: `mesh${s}.r`, in: 0.3, rows: 2 }]).flat(), note: 'On seamless sportswear the open mesh is knitted into the tube on a circular machine. Cut-and-sew leggings get the same look from a strip of mesh; its seams are coverstitched flat, so they do not rub.' });
+      if (o.tuck) ops.push({ name: 'Stitch the tucks', machine: 'lock', seam: 'topstitch', lay: true, bring: ['tuckL', 'tuckR'], stitch: both(s => ({ e: `tuck${s}.b`, in: 0.1 })), note: 'Down the middle of each front a fold two millimetres deep is stitched from the waist to the hem before anything else is sewn. It is drawn here as a strip of its own.' });
       if (o.thighPocket) ops.push({ name: 'Bind the pocket mouths', machine: 'lock', seam: 'hem', bring: ['thighPocketL', 'thighPocketR'], stitch: both(s => ({ e: `thighPocket${s}.t`, in: 1.1 })), note: 'The mouth of each pocket is bound with a strip of the same cloth without wadding.' }, { name: 'Sew on the front pockets', machine: 'lock', seam: 'topstitch', lay: true, stitch: both(s => [`thighPocket${s}.l`, `thighPocket${s}.b`, `thighPocket${s}.r`]).flat().map(e => ({ e, in: 0.35 })), note: 'A long patch pocket lies on the front of each thigh, from the side seam to the middle of the leg. The quilting is trimmed out of the allowances first.' });
       if (o.sidePocket) ops.push({ name: 'Link the pocket on', machine: 'lock', seam: 'topstitch', lay: true, bring: ['pocketR', 'pocketTopR', 'pocketRimR'], stitch: [{ e: 'pocketR.l', in: 0.3 }, { e: 'pocketR.b', in: 0.3 }, { e: 'pocketR.r', in: 0.3 }, { e: 'pocketRimR.b', in: 0.25 }, { e: 'pocketRimR.t', in: 0.25 }, { e: 'pocketTopR.b', in: 0.25 }, { e: 'pocketTopR.t', in: 0.25 }, { e: 'pocketTopR.l', in: 0.2 }, { e: 'pocketTopR.r', in: 0.2 }, { e: 'pocketR.t', in: 0.25 }], note: 'The pocket is knitted to shape. A ribbed strip finishes its mouth and a ribbed rim runs round the other three sides; the rim is what holds it to the hip. In a knitwear factory this is done loop by loop on a linking machine; here it is shown as a plain row of stitching.' });
       if (o.ribBand) ops.push({ name: 'Link on the ribbed waistband', machine: 'overlock4', seam: 'elastic', bring: ['band'], stitch: [{ e: 'band.b', in: 0.35 }], note: 'A deep band of two-by-two rib, knitted narrower than the hips it has to pass over. The rib itself is the elastic: its columns close up like a concertina and hold the shorts at the waist.' });

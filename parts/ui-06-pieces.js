@@ -64,17 +64,17 @@ float fh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); 
 vec2 gp = vF * uDen, cg = gp / 5.5 + 0.35 * vec2(sin(gp.y * 0.11), cos(gp.x * 0.1)), ci = floor(cg), cc = ci + 0.5 + 0.6 * (vec2(fh(ci), fh(ci + 7.3)) - 0.5);
 gp += (cc - cg) * 5.5 * uShade.z * vT;   // the tips of neighbouring hairs lie together in locks
 vec2 ip = floor(gp), fp = fract(gp) - 0.5 - 0.3 * (vec2(fh(ip + 1.7), fh(ip + 5.1)) - 0.5);
-float lk = fh(ci + 3.3), hr = mix(0.62, 1.0, fh(ip)) * mix(0.82, 1.0, lk), rr = 0.62 * sqrt(max(0.0, 1.0 - vT / hr));
+float lk = fh(ci + 3.3), hr = mix(0.62, 1.0, fh(ip)) * mix(0.82, 1.0, mix(lk, 0.6, uShade.w)), rr = 0.62 * sqrt(max(0.0, 1.0 - vT / hr));
 if (vT > 0.07 && (vT > hr || dot(fp, fp) > rr * rr)) discard;
 float tp = vT / hr;
-diffuseColor.rgb *= mix(uShade.x, uShade.y, smoothstep(0.0, 0.9, vT)) * (0.9 + 0.16 * lk) * (0.94 + 0.12 * fh(ip + 9.2));
+diffuseColor.rgb *= mix(uShade.x, uShade.y, smoothstep(0.0, 0.9, vT)) * mix(0.9 + 0.16 * lk, 1.0, uShade.w) * (0.94 + 0.12 * fh(ip + 9.2));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.5)) + 0.1) * vec3(1.0, 0.86, 0.92), uFrost * smoothstep(0.45, 1.0, tp) * (0.35 + 0.65 * lk) * (0.45 + 0.9 * smoothstep(-0.5, 0.6, sin(vF.x * 8.0 + 2.2 * sin(vF.y * 4.0)) * sin(vF.y * 5.0 + 1.6 * sin(vF.x * 3.0)))));`);
     };
     const im = new THREE.InstancedMesh(g, m, FUR_N), I = new THREE.Matrix4(); for (let k = 0; k < FUR_N; k++) im.setMatrixAt(k, I);
     im.frustumCulled = false; im.raycast = () => {}; o.mesh.add(im); o.fur = im;
   }
   const u = o.fur.material.userData.u; o.fur.visible = true; o.fur.material.map = fabTex(f); o.fur.material.needsUpdate = true;
-  u.uLen.value = F.len; u.uDen.value = F.den; u.uComb.value = F.comb; u.uShade.value.set(F.root, F.tip, F.clump, 0); u.uFrost.value = F.frost || 0;
+  u.uLen.value = F.len; u.uDen.value = F.den; u.uComb.value = F.comb; u.uShade.value.set(F.root, F.tip, F.clump, F.even || 0); u.uFrost.value = F.frost || 0;
 }
 let sockMat = null;
 function sockOpen() { const open = !!(sockMat.map && sockMat.map.userData.open); if (sockMat.transparent !== open) { sockMat.transparent = open; sockMat.depthWrite = !open; sockMat.alphaTest = open ? 0.04 : 0; sockMat.polygonOffset = open; sockMat.polygonOffsetFactor = -2; sockMat.polygonOffsetUnits = -2; sockMat.needsUpdate = true; } }
