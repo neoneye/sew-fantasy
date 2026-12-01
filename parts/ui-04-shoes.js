@@ -12,7 +12,9 @@ const SHOES = {
   hazmat: { name: 'Hazmat boots', kind: 'boot', heel: 1.4, platform: 1.3, sole: 1.5, toe: 1.07, welt: 0.75, heelTop: 3.3, heelTip: 3.3, heelSq: 0.3, shaft: 11, room: 1.5, soleMat: 'yellow', upMat: 'green' },
   yellowboots: { name: 'Yellow platform knee boots', kind: 'boot', heel: 10, platform: 3.4, sole: 0.8, toe: 1.04, toeN: 5, welt: 0.3, heelTop: 2.7, heelTip: 2.8, heelSq: 0.3, shaft: 4, soleMat: 'yellowGloss', upMat: 'yellowGloss', zip: 'white' },
   rainboots: { name: 'Black Chelsea rain boots', kind: 'boot', heel: 3, platform: 1.6, sole: 1.6, toe: 1.06, welt: 0.7, heelTop: 3.3, heelTip: 3.3, heelSq: 0.3, ankle: 9, room: 1, soleMat: 'rubber', upMat: 'matte', gore: 'gore', tab: 'gore' },
-  tabi: { name: 'White split-toe boots', kind: 'boot', heel: 7.5, platform: 0.2, sole: 0.6, toe: 1.06, welt: 0.2, heelTop: 2.5, heelTip: 2.5, heelSq: 1, ankle: 13, room: 0.95, soleMat: 'cream', upMat: 'whiteLeather', split: true },
+  // Split-toe ankle boots after the owner's reference photos: off-white leather, drawn as one skin from the sole to the top of a straight
+  // shaft, a deep cleft between the big toe and the rest, a seam from it up the front, a thin brown sole and a round heel covered in the leather.
+  tabi: { name: 'White split-toe boots', kind: 'boot', heel: 7.8, platform: 0.1, sole: 0.35, toe: 1.1, toeN: 2.7, welt: 0.1, heelTop: 2.75, heelTip: 2.6, heelSq: 1, heelMat: 'bone', heelCap: 0.05, heelIn: 0.75, ankle: 14, room: 0.7, soleMat: 'sole', upMat: 'bone', pipe: 0.8, straightTop: true, hideToes: true, onePiece: true },
   // Two black leather shoes after the owner's reference photos: tall motor-patrol boots laced over the instep, and laced cap-toe shoes.
   patrolboots: { name: 'Tall black patrol boots', kind: 'boot', heel: 2.6, platform: 0.2, sole: 0.9, toe: 1.08, welt: 0.35, heelTop: 3.2, heelTip: 3.2, heelSq: 0.3, shaft: 4, soleMat: 'rubber', upMat: 'leather', laces: 6 },
   derby: { name: 'Black cap-toe shoes', kind: 'boot', heel: 2.4, platform: 0, sole: 0.8, toe: 1.1, welt: 0.4, heelTop: 3.2, heelTip: 3.2, heelSq: 0.3, ankle: -1.6, soleMat: 'rubber', upMat: 'leather', laces: 4, cap: true },
@@ -45,6 +47,7 @@ function shoeMats() {
     seamDark: M({ color: '#150a07', roughness: 0.7 }),
     chocolate: (() => { const n = reliefMap('kid'); n.repeat.set(2, 2); return M({ color: '#38241e', roughness: 0.32, envMap: metalEnv(), envMapIntensity: 0.9, normalMap: n, normalScale: new THREE.Vector2(0.3, 0.3) }); })(),   /* glazed kidskin with its creases */
     seamBrown: M({ color: '#3a1408', roughness: 0.75 }),
+    bone: M({ color: '#ddd8ce', roughness: 0.36, envMap: metalEnv(), envMapIntensity: 0.4 }), tan: M({ color: '#b9814a', roughness: 0.7 }), sole: M({ color: '#8a5a36', roughness: 0.6 }), seamBone: M({ color: '#9b958a', roughness: 0.8 }),
     cognac: (() => { const n = reliefMap('kid'); n.repeat.set(2, 2); return M({ color: '#6b361c', roughness: 0.4, envMap: metalEnv(), envMapIntensity: 0.6, normalMap: n, normalScale: new THREE.Vector2(0.2, 0.2) }); })(),   /* polished chestnut leather */
     wood: (() => { const W = 128, px = new Uint8Array(W * W * 4); for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = i / W, yv = j / W, g = 0.5 + 0.5 * Math.sin(TAU * (yv * 9 + 0.22 * Math.sin(TAU * x) + 0.2 * Math.sin(TAU * (x + 2 * yv)))), fine = 0.5 + 0.5 * Math.sin(TAU * (yv * 31 + 0.2 * Math.sin(TAU * x) + Math.sin(TAU * 3 * yv))), d = 1 - 0.07 * g * g - 0.04 * fine, o = 4 * (j * W + i); px[o] = 232 * d; px[o + 1] = 209 * d * (1 - 0.02 * g); px[o + 2] = 164 * d * (1 - 0.06 * g); px[o + 3] = 255; } const t = new THREE.DataTexture(px, W, W); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return M({ map: t, roughness: 0.6 }); })(),   /* pale varnished wood, its grain along the shoe */
     weltTan: M({ color: '#7d7059', roughness: 0.9 }),
@@ -120,18 +123,12 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
     /* shoe.heelIn: the part of the shoe behind the ankle is shortened to this share of its length, so the back of the shoe drops nearly straight from the back of the leg and the heel stands further forward, under it */
     const hc = x => { if (!shoe.heelIn || x >= xa) return x; const d = xa - x, c = shoe.heelIn, w = 1.2; return xa - (c * d + (1 - c) * w * (1 - Math.exp(-d / w))); };
     // sole: a slab under the whole foot, thicker under the forefoot by the platform
-    if (!shoe.wedge) add(gridGeo(24, shoe.lug ? 176 : 44, (u, v) => {
+    if (!shoe.wedge && !shoe.onePiece) add(gridGeo(24, shoe.lug ? 176 : 44, (u, v) => {
       const s = v * sT, ph = (sgn > 0 ? u : 1 - u) * TAU, w = (Wd(s) + shoe.welt * shutAt(s)) * (s < 0.05 ? Math.sqrt(s / 0.05) : 1), z = mid(Math.min(s, 0.84)) + w * sq(Math.cos(ph), 0.4);   // closed to a point at both ends
       /* shoe.lug: a lug sole, with grooves this far apart cut across the tread of the forefoot */
       const x = hc(sl(s, z)), groove = shoe.lug && s > 0.36 && s < sT - 0.03 && Math.sin(ph) < -0.02 && Math.sin(TAU * s * L / shoe.lug) > 0.1 ? 0.5 * th : 0, bot = -(th + P * smooth(xb - 0.3 * L, xb - 0.08 * L, x)) + groove;
-      const back = shoe.split ? 1.0 * k * Math.exp(-Math.pow((z - (mid(0.84) - 2.05 * k)) / (0.36 * k), 2)) * smooth(0.94, 1, s / sT) : 0;   // the sole is notched at the tip with the toe box
-      return place([x - back, lerp(bot, -0.04, (1 + sq(Math.sin(ph), 0.4)) / 2), z]);
+      return place([x, lerp(bot, -0.04, (1 + sq(Math.sin(ph), 0.4)) / 2), z]);
     }, true), shoe.soleMat);
-    // a split toe shows underneath as well: a dark groove along the sole from the ball of the foot to the notch, and up the edge of the sole
-    if (shoe.split) { const zc = mid(0.84) - 2.05 * k, botAt = x => -(th + P * smooth(xb - 0.3 * L, xb - 0.08 * L, x)); let sEnd = 0.8;
-      for (let q = 0.8; q < sT; q += 0.002) { if (Math.abs(zc - mid(Math.min(q, 0.84))) < (Wd(q) + shoe.welt * (q < 0.8 ? 1 : shut(q))) * 0.985) sEnd = q; else break; }
-      add(gridGeo(2, 20, (uu, t) => { const under = t < 0.85, q = lerp(0.66, sEnd, Math.min(1, t / 0.85)), x = sl(q, zc), w = 0.24 * k * Math.min(1, 0.1 + t / 0.25);
-        return place([x + (under ? 0 : 0.06), under ? botAt(x) - 0.05 : lerp(botAt(x) - 0.05, -0.04, (t - 0.85) / 0.15), zc + (uu - 0.5) * 2 * w]); }), 'gore'); }
     // heel: a post from under the heel bone straight down to the floor
     const hx = Math.max(0.09 * L, Math.max(shoe.heelTop || 0, shoe.heelTip || 0) * k + 0.35);   // far enough forward that the whole post is under the heel, whatever its width
     const G = place([xb + 0.05 * L, -(th + P), 0])[1], Ht = place([hc(hx) + (shoe.heelIn ? 1.3 * k : 0), -th * 0.6, mid(hx / L)]);
@@ -168,18 +165,15 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
     if (shoe.kind === 'boot') {
       // Under a loose trouser leg the shaft stops just above the hem: the leg is worn over the boot and hides the rest.
       // (Drawn full length it poked through the cloth, which lies close to the skin on the inside of the leg.)
-      const e = shoe.room || 0.5, yS = Math.min(shoe.ankle != null ? hA + shoe.ankle : b.y.knee - shoe.shaft, b.y.crotch - 9, shoe.hideToes ? Infinity : cover);   /* a boot that hides the foot keeps its whole shaft under a trouser leg: it is close to the leg, and the leg itself ends inside it, so cut short it left the leg's end bare */   /* ankle: an ankle boot, this far above the ankle bone */   // a negative shaft value reaches above the knee
+      const e = shoe.room || 0.5, yS = Math.min(shoe.ankle != null ? hA + shoe.ankle : b.y.knee - shoe.shaft, b.y.crotch - 9, shoe.onePiece && legs && legs.loose ? Math.max(cover, hA + 7 * k) : shoe.hideToes ? Infinity : cover);   /* a boot that hides the foot keeps its whole shaft under a trouser leg: it is close to the leg, and the leg itself ends inside it, so cut short it left the leg's end bare */   /* ankle: an ankle boot, this far above the ankle bone */   // a negative shaft value reaches above the knee
       // the foot of the boot: the foot's own shape with room round it, carried on over the toes to a closed toe box
-      let vamp = null; const V0 = 0.2 /* from the front of the ankle: further forward, the part of the boot round the ankle leaned out of the shaft in a fold */, V1 = sT * 0.995, vampC = new Map(), zCleft = mid(0.84) - 2.05 * k, bootFoot = (u, v, plain) => {   // in the foot's own frame
+      let vamp = null; const V0 = 0.2 /* from the front of the ankle: further forward, the part of the boot round the ankle leaned out of the shaft in a fold */, V1 = sT * 0.995, vampC = new Map(), bootFoot = (u, v, plain) => {   // in the foot's own frame
         const s = v * sT, ph = (sgn > 0 ? u : 1 - u) * TAU, c = Math.cos(ph), sn = Math.sin(ph), a = Wd(s) + e * shutAt(s), sm = Math.min(s, 0.84), g = s < 0.05 ? Math.sqrt(s / 0.05) : 1;
         const t = (s < 0.84 ? top(s) : lerp(top(0.84) + 0.5 * k, 2.4 * k, (s - 0.84) / (sT - 0.84)) * Math.pow(Math.max(0.02, 1 - Math.pow((s - 0.84) / (sT - 0.84 + 0.01), 2)), 0.45)) + e;
         /* shoe.wallDown: below its widest line the upper drops straight to the sole, so it meets the sole's edge all round; the usual upper rounds in underneath like the foot, which leaves a wedge of air above a thin flat sole */
         const upw = (1 + sn) / 2, z = a * sq(c, shoe.wallDown && sn < 0 ? 0.1 : 0.8) * lerp(1, lerp(Math.min(1.05, (ankleW + e) / a) * smooth(0.02, 0.14, s) + 0.7 * (1 - smooth(0.02, 0.14, s)), 0.92, smooth(0.3, 0.6, s)), upw) + mid(sm);
         let yy = t * (sn > 0 ? 0.5 + 0.5 * sn : 0.5 - 0.5 * Math.pow(-sn, 0.35)); yy = 2.2 * k + (yy - 2.2 * k) * g;
         if (shoe.ankle < 0) { const cap = hA + shoe.ankle; if (yy > cap) yy = cap + 0.25 * (1 - Math.exp(-(yy - cap) / 0.8)); }   // a low shoe: its top line lies level below the ankle bone, a little rounded
-        // a split toe: the tip of the toe box is notched between the big toe and the rest. (The toes fill the box, so the
-        // cleft cannot be cut down into it; further back it is a dark groove drawn on top, below.)
-        const back = shoe.split ? 1.0 * k * Math.exp(-Math.pow((z - zCleft) / (0.36 * k), 2)) * smooth(0.94, 1, s / sT) : 0;
         // shoe.smoothVamp: the top of the boot runs in one smooth curve from the instep to the tip of the toe. On a high heel
         // the foot bends sharply at the ball, and a boot bent with it folds there: what stands behind the ball leans forward
         // over what lies in front, which showed as a deep crease across the toe. So from the instep forward this boot is not
@@ -194,37 +188,25 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
             /* over the first stretch the section turns from the lean the bent foot gives it to the one the curve asks for */
             const wv = smooth(V0, V0 + 0.09, s), yc0 = Math.max(0.3, c[1]);
             vampC.set(key, [lerp(yc0 * Math.sin(al), clamp(X, vamp[0][0], vamp[2][0]) - so[0], wv), lerp(yc0 * Math.cos(al), (1 - ta) * (1 - ta) * vamp[0][1] + 2 * ta * (1 - ta) * vamp[1][1] + ta * ta * vamp[2][1] - so[1], wv), yc0]); }
-          const [Dx, Dy, yc] = vampC.get(key), x0 = hc(sl(s, z) - back), S0 = bend([x0, 0, z]), r = clamp((yy - 0.05) / yc, 0, 1);
+          const [Dx, Dy, yc] = vampC.get(key), x0 = hc(sl(s, z)), S0 = bend([x0, 0, z]), r = clamp((yy - 0.05) / yc, 0, 1);
           // Up by the ankle the foot of the boot closes in round the shaft: nothing stands further forward there than the
           // shaft's own front at that place across the foot, so the top of the foot lies on the shaft and does not stand off it as a flap.
           const bx = S0[0] + r * Dx, by = S0[1] + r * Dy;
           const Q = [x0, yy - 0.05, z, sn]; Q.bent = [bx, by, z]; return Q; }
-        return [hc(sl(s, z) - back), yy - 0.05, z, sn];
+        return [hc(sl(s, z)), yy - 0.05, z, sn];
       };
       if (shoe.smoothVamp) { const uT = sgn > 0 ? 0.25 : 0.75, tp = q => { const c = bootFoot(uT, q / sT, true); return bend([c[0], c[1], c[2]]); }, P0 = tp(V0), Pa = tp(V0 - 0.02), P2 = tp(V1);
         /* the curve leaves the top of the ankle inside the shaft, comes out down the front of the shaft and sweeps forward to the tip: hollow, as the front of a boot is */
         { const xF = A[0] + S.rz + e + 0.42; vamp = [[xF - 0.9, A[1] + 3.0 * k], [xF + 0.7 * k, A[1] - 4.0 * k], P2];   /* a full instep: from well up the front of the shaft the line comes forward and down in a shallow sweep to the toe. (A deeper hollow here left a dent between shaft and foot.) */ } }   /* it starts on the front of the shaft, a little above the ankle, and runs straight down it before it turns: so the top of the foot rises into the shaft in a curve, with no corner where they meet */
       /* a point the boot has already placed in the standing foot (see smoothVamp) is not bent again */
       const placeBent = q => { const dx = q[0] - A[0]; return [K[0] + f[0] * dx + l[0] * q[2], q[1] - lift + up, S.cz + f[2] * dx + l[2] * q[2]]; };
-      const bootGeo = gridGeo(28, shoe.smoothVamp ? 96 : 48, (u, v) => { const Q = bootFoot(u, v); return Q.bent ? placeBent(Q.bent) : place(Q); }, true); if (shoe.wedge) bootGeo.dispose(); else add(bootGeo, shoe.upMat);
+      const bootGeo = gridGeo(28, shoe.smoothVamp ? 96 : 48, (u, v) => { const Q = bootFoot(u, v); return Q.bent ? placeBent(Q.bent) : place(Q); }, true); if (shoe.wedge || shoe.onePiece) bootGeo.dispose(); else add(bootGeo, shoe.upMat);
       // lacing over the instep: a dark strip where the two sides of the upper meet, and the laces across it; and a
       // toe cap, shown by its seam across the toe box. All of it lies on the boot foot's own surface, lifted a hair.
       { const uTop = sgn > 0 ? 0.25 : 0.75, onTop = (u, v, lift) => { const Q = bootFoot(u, v); return place([Q[0], Q[1] + lift, Q[2]]); }, v0 = 0.37 / sT, v1 = (shoe.ankle < 0 ? 0.56 : 0.6) / sT;
         if (shoe.laces) { add(gridGeo(4, 14, (uu, t) => onTop(uTop + (uu - 0.5) * 0.05, lerp(v0 - 0.01, v1 + 0.015, t), 0.05)), 'gore');
           for (let i = 0; i < shoe.laces; i++) { const vv = lerp(v0, v1, (i + 0.5) / shoe.laces); add(gridGeo(8, 2, (uu, t) => onTop(uTop + (uu - 0.5) * 0.15, vv + (t - 0.5) * 0.007, 0.12 + 0.1 * Math.sin(PI * uu))), 'matte'); } }
         if (shoe.cap) add(gridGeo(24, 2, (uu, t) => onTop(uTop + (uu - 0.5) * 0.46, 0.8 / sT + (t - 0.5) * 0.008 - 0.012 * Math.pow(2 * uu - 1, 2), 0.05)), 'gore'); }
-      // The groove runs along the top of the toe box, over the tip and down the front to the sole. Every point of it is a
-      // point of the toe box's own surface (found by bisection, not read off the mesh), moved out a hair, so it cannot sink
-      // into the facets.
-      // it ends where the toe box has narrowed to the groove's own line: there it turns over the edge and runs down the front
-      let vEnd = 0.9; if (shoe.split) for (let v = 0.9; v < 0.999; v += 0.002) { const l0 = sgn > 0 ? 0.002 : 0.502; if ((bootFoot(l0, v)[2] - zCleft) * (bootFoot(l0 + 0.496, v)[2] - zCleft) < 0) vEnd = v; else break; }
-      if (shoe.split) add(gridGeo(2, 36, (uu, t) => { const up = t < 0.7, vv = up ? lerp(0.72, vEnd, t / 0.7) : lerp(vEnd, vEnd - 0.07, (t - 0.7) / 0.3);
-        let lo = (sgn > 0) === up ? 0.002 : 0.502, hi = lo + 0.496; const side = u => bootFoot(u, vv)[2] - zCleft, s0 = side(lo);
-        for (let n = 0; n < 26; n++) { const m = (lo + hi) / 2; if ((side(m) > 0) === (s0 > 0)) lo = m; else hi = m; }
-        const u0 = (lo + hi) / 2, A = bootFoot(u0 - 0.004, vv), B = bootFoot(u0 + 0.004, vv), per = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 0.008 || 1;
-        const du = Math.min(0.08, 0.24 * k * Math.min(1, 0.1 + t / 0.25) / per), Q = bootFoot(u0 + (uu - 0.5) * 2 * du * (up ? 1 : -1), vv), C = bootFoot(u0 + 0.5, vv);
-        const dx = Q[0] - (Q[0] + C[0]) / 2 + 0.5 * k * smooth(vEnd - 0.04, vEnd, vv), dy = Q[1] - (Q[1] + C[1]) / 2, dl = Math.hypot(dx, dy) || 1;
-        return place([Q[0] + dx / dl * 0.06, Q[1] + dy / dl * 0.06, Q[2]]); }), 'gore');
       // the shaft: the leg's own surface with room round it, from the ankle to below the knee
       /* with shoe.fillet the foot of the boot is drawn up onto the shaft as a sleeve (below), and the shaft itself starts inside that sleeve */
       const topFlare = shoe.straightTop ? 0 : 0.5;   /* how far the top of the shaft opens out; straightTop: not at all, it ends as a plain tube */
@@ -235,7 +217,7 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
       const rAt = (uu, yy) => { const Pp = b.leg(sgn, uu, yy), S2 = b.legSect(yy), C = b.poseLeg(sgn, [sgn * S2.cx, yy, S2.cz]); return Math.hypot(Pp[0] - C[0], Pp[2] - C[2]); }, rMaxC = new Map();
       const rMax = uu => { const key = Math.round((((uu % 1) + 1) % 1) * 720); if (!rMaxC.has(key)) { let m = 0; for (let i = 0; i <= 5; i++) m = Math.max(m, rAt(key / 720, lerp(Math.min(yS, hA + 6), yS, i / 5))); rMaxC.set(key, m); } return rMaxC.get(key); };
       const pipeAt = (uu, yy, dl) => (shoe.fillet ? shoe.fillet * k * Math.pow(smooth(hA + 5, hA - 2.5, yy), 1.7) : 0) + (shoe.pipe ? Math.max(0, rMax(uu) - dl) * Math.pow(clamp((yy - (hA - 2.5)) / 13, 0, 1), 0.8) : 0);   /* shoe.fillet: towards its foot the shaft widens this much, so it runs out into the foot of the boot in a curve, with no edge where they meet */
-      if (!shoe.wedge && yS > hA - 1.2) add(gridGeo(28, 44, (u, v) => {
+      if (!shoe.wedge && !shoe.onePiece && yS > hA - 1.2) add(gridGeo(28, 44, (u, v) => {
         const yy = lerp(yB, yS, v), Pp = b.leg(sgn, sgn > 0 ? u : 1 - u, yy), S2 = b.legSect(yy), C = b.poseLeg(sgn, [sgn * S2.cx, yy, S2.cz]), dx = Pp[0] - C[0], dz = Pp[2] - C[2], dl = Math.hypot(dx, dz) || 1, off = e + 0.25 + topFlare * smooth(0.75, 1, v) - tk * (1 - smooth(0, tuck, v)) + pipeAt(sgn > 0 ? u : 1 - u, yy, dl) + (shoe.throat ? shoe.throat * k * Math.pow(Math.max(0, (dx * f[0] + dz * f[2]) / dl), 2) * Math.pow(smooth(hA + 7, hA - 3, yy), 1.6) : 0);   /* shoe.throat: low down, the front of the shaft comes forward this far, so it runs into the top of the foot in a curve, not at a corner */   /* the bottom of the shaft narrows into the foot of the boot, so the two meet in a soft crease, not a rim */
         return [Pp[0] + dx / dl * off, Pp[1], Pp[2] + dz / dl * off];
       }, true), shoe.upMat);
@@ -308,6 +290,32 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
         }
         if (shoe.gore) for (const u0 of [uIn, uOut]) strip(u0, 0.17, hA + 2.2, yS - 0.5, shoe.gore, 0.08, v => Math.sqrt(Math.min(1, v / 0.3)) * (0.8 + 0.2 * v));   // rounded at the bottom, a little wider at the top
         if (shoe.tab) strip(uBack, 0.035, yS - 1.6, yS + 2.8, shoe.tab, 0.22);
+      }
+      if (shoe.onePiece) {
+        // One skin from the edge of the sole to the top of the shaft. Every column of it starts at a place on the outline of the sole,
+        // rises, and runs in one curve onto the shaft. The cleft follows one of those columns: from the tip over the toe box.
+        const V3 = SF.vec, UP = [0, 1, 0], mul = (a, t) => [a[0] * t, a[1] * t, a[2] * t], addv = (...v) => v.reduce((a, c) => [a[0] + c[0], a[1] + c[1], a[2] + c[2]]), zc = mid(0.84) - 1.75 * k;
+        // t: once round the outline, from the heel along the outside to the tip and back along the inside
+        const flat = (t, room) => { const tau = t < 0.5 ? 2 * t : 2 - 2 * t, sd = t < 0.5 ? 1 : -1, q = sT * (1 - Math.cos(PI * tau)) / 2, z = mid(Math.min(q, 0.84)) + sd * (Math.max(Wd(q), 0.02) * 1 + room * shutAt(q)); if (q < 0.13) { const w0 = Wd(0.13) + room, th0 = Math.sqrt(Math.max(0, 1 - Math.pow(1 - q / 0.13, 2.2))); return [hc(sl(q, 0)) - room * (1 - q / 0.13), mid(q) + sd * w0 * Math.pow(th0, 0.95)]; } return [hc(sl(q, z)), z]; };   // a round heel
+        let tC = 0.55; { let lo = 0.5, hi = 0.6; for (let n = 0; n < 40; n++) { const m = (lo + hi) / 2; if (flat(m, e)[1] > zc) lo = m; else hi = m; } tC = lo; }
+        const pC = flat(tC, e), cleft = t => { const p = flat(t, e), d = Math.hypot(p[0] - pC[0], p[1] - pC[1]) * Math.sign(t - tC); return Math.exp(-Math.pow(d / (0.3 * k), 2)); };
+        const ts = []; for (let i = 0; i <= 110; i++) ts.push(i / 110); for (let i = -16; i <= 16; i++) ts.push(tC + i * 0.0035); for (let i = 1; i <= 8; i++) ts.push(i * 0.004, 1 - i * 0.004); ts.sort((a, c) => a - c);
+        const yk = hA + 4.5 * k, NA = 120, tab = []; for (let i = 0; i < NA; i++) { const P = on(i / NA, yk, 0); tab.push([Math.atan2((P[0] - K[0]) * l[0] + (P[2] - S.cz) * l[2], (P[0] - K[0]) * f[0] + (P[2] - S.cz) * f[2]), i / NA]); } tab.sort((a, c) => a[0] - c[0]);
+        const uuAt = a => { let n = tab.findIndex(q => q[0] >= a); if (n < 0) n = 0; const B2 = tab[n], A2 = tab[(n + NA - 1) % NA], sp = ((B2[0] - A2[0]) % TAU + TAU) % TAU || 1, w = ((a - A2[0]) % TAU + TAU) % TAU / sp; let du = B2[1] - A2[1]; if (du > 0.5) du -= 1; if (du < -0.5) du += 1; return ((A2[1] + du * w) % 1 + 1) % 1; };
+        const col = new Map(), column = t => { if (col.has(t)) return col.get(t); const [x, z] = flat(t, e), E = place([x, -0.04, z]), a = Math.atan2(z, x - xa), uu = uuAt(a), R = on(uu, yk, 0), ca = Math.cos(a), fr = smooth(0.2, 0.98, ca), bk = smooth(-0.2, -0.95, ca);
+          const O = norm3(addv(mul(f, ca * (fr > 0.5 ? 1 : 0.8)), mul(l, Math.sin(a)))), h = lerp(lerp(3.2, 3.7, fr), 4.2, bk) * k, P1 = addv(E, mul(UP, h), mul(O, lerp(lerp(0.35, 0.75, fr), 0.5, bk) * k)), S1 = norm3(V3.sub(on(uu, yk + 1.5, 0), R)), P2 = addv(R, mul(S1, -lerp(lerp(4.6, 8.8, fr), 5.2, bk) * k), mul(O, 0.25 * k * bk));
+          const c = { E, P1, P2, R, uu, g: cleft(t), C: addv(E, mul(f, -3.6 * k), mul(UP, 0.7 * k)) }; col.set(t, c); return c; };
+        function norm3(a) { const q = Math.hypot(...a) || 1; return [a[0] / q, a[1] / q, a[2] / q]; }
+        const vF = 0.62, at = (t, v) => { const c = column(t); if (v >= vF) return on(c.uu, lerp(yk, yS, (v - vF) / (1 - vF)), 0); const w = v / vF, m = 1 - w, P = [0, 1, 2].map(i => m * m * m * c.E[i] + 3 * m * m * w * c.P1[i] + 3 * m * w * w * c.P2[i] + w * w * w * c.R[i]); if (c.g < 0.01) return P;
+          const d = 1.25 * k * c.g * smooth(0.52, 0.2, w), D = norm3(V3.sub(P, c.C)); return [P[0] - D[0] * d, P[1] - D[1] * d * 0.8, P[2] - D[2] * d]; };
+        const nt = ts.length - 1; add(gridGeo(nt, 60, (u, v) => at(ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], v), true), shoe.upMat);
+        add(gridGeo(nt, 6, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], P = on(column(t).uu, lerp(yS, yS - 4, v), v < 0.01 ? 0 : -0.22); return P; }, true), 'tan');
+        // the sole: its edge, a little proud of the leather, and its underside, notched with the toe
+        add(gridGeo(nt, 5, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], j = Math.round(v * 5), [x, z] = flat(t, e + 0.14), n = 1.05 * k * cleft(t), zm = mid(clamp(x / L, 0, 0.84)), q = [0, 1, 1, 0.5, 0.15, 0][j]; return place([x - n, j === 0 ? 0.03 : -th - P * smooth(xb - 0.3 * L, xb - 0.08 * L, x), j < 2 ? z : lerp(zm, z, q)]); }, true), shoe.soleMat);
+        // the seam up the front, and the edge of the opening at the back, on the inside
+        const line = (pts, hw, dir, m) => add(gridGeo(2, pts.length - 1, (uu, t) => { const B2 = pts[Math.round(t * (pts.length - 1))], d = (uu - 0.5) * 2 * hw; return [B2[0] + dir[0] * d, B2[1], B2[2] + dir[2] * d]; }), m);
+        { const pts = []; for (let i = 0; i <= 70; i++) { const v = lerp(0.3, 0.998, i / 70), P = at(tC, v), O = norm3(addv(f, mul(UP, v < vF ? 0.9 : 0))); pts.push(addv(P, mul(O, 0.07))); } line(pts, 0.05 * k, l, 'seamBone'); }
+        { const tb = 1 - 0.055, pts = []; for (let i = 0; i <= 60; i++) { const v = lerp(0.2, 0.998, i / 60), P = at(tb, v), C = on(0, yk, 0), O = norm3([P[0] - K[0], 0, P[2] - S.cz]); pts.push(addv(P, mul(O, 0.07))); } line(pts, 0.08 * k, f, 'seamDark'); }
       }
       if (shoe.wedge) {
         // One skin from the floor to the knee: level slices, each a closed outline between a back line and a front line. Low down it is
