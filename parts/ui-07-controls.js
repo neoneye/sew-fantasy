@@ -221,10 +221,10 @@ function initUI() {
   if (!SHOES[S.shoe]) S.shoe = 'none'; paintShoes();
   uiCats(); if (Q.get('tab') === 'categories') setCat(true);
   for (const b of [...$('steps').children, ...$('subt').children, ...$('subtC').children]) b.onclick = () => { if (b.parentNode === $('subtC') && +b.dataset.s === 4) setCat(!!b.dataset.cat); setStage(+b.dataset.s); };
-  $('exHtml').onclick = () => saveText(`sewing-factory-${S.garment}.html`, docFile(false), 'text/html');
-  $('exMd').onclick = () => saveText(`sewing-factory-${S.garment}.md`, docMD(docModel()), 'text/markdown');
-  $('exJson').onclick = () => saveText(`sewing-factory-${S.garment}.json`, docJSON(docModel()), 'application/json');
-  $('exPrint').onclick = () => { const w = window.open(URL.createObjectURL(new Blob([docFile(true)], { type: 'text/html' })), '_blank'); if (!w) saveText(`sewing-factory-${S.garment}.html`, docFile(false), 'text/html'); };
+  $('exHtml').onclick = () => saveText(`sew-fantasy-${S.garment}.html`, docFile(false), 'text/html');
+  $('exMd').onclick = () => saveText(`sew-fantasy-${S.garment}.md`, docMD(docModel()), 'text/markdown');
+  $('exJson').onclick = () => saveText(`sew-fantasy-${S.garment}.json`, docJSON(docModel()), 'application/json');
+  $('exPrint').onclick = () => { const w = window.open(URL.createObjectURL(new Blob([docFile(true)], { type: 'text/html' })), '_blank'); if (!w) saveText(`sew-fantasy-${S.garment}.html`, docFile(false), 'text/html'); };
   const anyOf = a => a[Math.floor(Math.random() * a.length)];
   // On Cloth → Categories the left and right arrow keys step through the group the garment was picked from, wrapping round at the ends.
   window.addEventListener('keydown', e => {

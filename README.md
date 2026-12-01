@@ -1,7 +1,16 @@
-# Sewing Factory
+# Sew Fantasy
 
-How flat pieces of cloth become a garment, and what each industrial sewing
-machine on the line actually does with its threads. three.js is loaded from a CDN.
+A mannequin, 176 garments and a lot of sliders. Set the figure's measurements, pose it, give it hair and shoes, pick a
+garment or let Randomize pick one, and change the cloth, print and fit of every piece. Each garment is a real pattern:
+the pieces are unrolled from the body, laid out on a cutting table, checked against each other and sewn step by step on
+the machines a factory would use. Instructions for sewing it can be exported.
+
+**[Open Sew Fantasy](https://neoneye.github.io/sew-fantasy/)**
+
+![Sew Fantasy](screenshot1.jpg)
+
+It began as the experiment *sewing-factory* in [vibe-coding-lab](https://github.com/neoneye/vibe-coding-lab); the
+commits from there are kept. three.js is loaded from a CDN.
 
 The page is too large to keep in one file, so `index.html` is a short Jekyll template that pulls in the files under
 `parts/`. It cannot be opened straight from disk; see [Working on the page](#working-on-the-page).
@@ -1318,8 +1327,10 @@ is a slice of that script, not a module of its own: it cannot be loaded or synta
 
 To see the page:
 
-- **With Jekyll**, as GitHub Pages builds it: follow "Running the site locally" in the [repository README](../README.md), then open
-  http://localhost:4000/sewing-factory/ .
+- **With Jekyll**, as GitHub Pages builds it: install Ruby 3.3 (the `github-pages` gem does not install on Ruby 4; with
+  Homebrew, `brew install ruby@3.3` and put `/opt/homebrew/opt/ruby@3.3/bin` first on your `PATH`), run `bundle install`
+  once, then `bundle exec jekyll serve`, and open http://localhost:4000/ . If the build stops with `Invalid US-ASCII
+  character`, run `export LC_ALL=en_US.UTF-8` first.
 - **Without Jekyll**: `node assemble.mjs out.html` writes the finished page to `out.html`, which opens straight from disk.
   Write it somewhere outside the repository, or delete it afterwards.
 
@@ -1329,7 +1340,7 @@ refuse such a part.
 ## Tests and review hooks
 
 `node test.mjs` joins the parts and runs the checks embedded in the page, on up to
-eight cores at once (about a minute; `--garments=jeans,bikini` tries only those
+eight cores at once (about three minutes; `--garments=jeans,bikini` tries only those
 garments in a few seconds, `--serial` runs everything in one process): tape girths against the
 sliders, every garment at default and extreme sizes, the seam walk (joined edges
 must match in flat length), the marker, stitch thread paths and tile wrap.
@@ -1339,3 +1350,7 @@ hides the panel, `&stage=1..6` (1 Studio, 2 Model, 3 Pose, 4 Shoes, 5 Cloth, 6 F
 `&form=w|m|wl|ml`, `&xray`, `&mode=stand`, `&op=N&t=0..1` (operation and progress), `&cyc=6.55` (machine
 cycle), `&az=&el=&zoom=&ty=` (camera), `&cloth=&print=&colour=RRGGBB`, `&sel=`
 (selected piece). `window.__sf` exposes the state and a `tick/render` pair.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

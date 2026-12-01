@@ -13,8 +13,10 @@ const STILL = Q.has('still');
 // comes back to the same figure in the same clothes. A link that names a figure, shoe or garment uses that instead
 // for that item, and a review still ignores storage altogether. Storage can be missing
 // or blocked (private windows, some file:// setups); then nothing is saved and nothing breaks.
+// The page used to be called Sewing Factory and lived on the same site, so what was saved under that name is taken over once.
 const LAB_MAX = { changes: 20, fabrics: 9 };   // the far ends of two of the Lab's sliders, which mean no limit
-const LS_KEY = 'sewing-factory:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.BUST, ...SF.LEGS, ...SF.HEAD, ...SF.POSE, ...SF.POSE_R];
+const LS_KEY = 'sew-fantasy:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.BUST, ...SF.LEGS, ...SF.HEAD, ...SF.POSE, ...SF.POSE_R];
+if (!STILL) try { const old = localStorage.getItem('sewing-factory:measure:v1'); if (old !== null && localStorage.getItem(LS_KEY) === null) localStorage.setItem(LS_KEY, old); } catch (e) { /* storage blocked */ }
 function saveSettings() {
   if (STILL) return;
   try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, garment: S.garment, animPose: S.animPose, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, hands: S.hands, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }

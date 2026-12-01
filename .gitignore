@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Editors
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Claude Code
+.claude/
+.superpowers/
+
+# Secrets
+.env
+.env.*
+
+# Headless Chrome profiles from screenshot/test scripts
+chrome-prof/
+
+# Jekyll, when the site is built locally
+_site/
+.jekyll-cache/
+.jekyll-metadata
+.sass-cache/
+Gemfile.lock
+vendor/bundle/
+.bundle/

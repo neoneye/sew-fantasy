@@ -1,0 +1,15 @@
+# GitHub Pages builds this site with Jekyll. Only index.html starts with front matter (a first line of ---) and is run
+# through Liquid, which joins it with the files under parts/. Everything else is copied as it is.
+#
+# Markdown files are left out of the site: GitHub Pages would otherwise run every one of them through Liquid, and a
+# README that quotes code containing {{ or {% then stops the site from building.
+title: Sew Fantasy
+exclude:
+  - "*.md"
+  - docs
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - test.mjs
+  - assemble.mjs
+  - LICENSE
