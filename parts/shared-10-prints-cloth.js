@@ -194,6 +194,16 @@
         const gx = u + 0.5 - Math.floor(u + 0.5) - 0.5, gap = Math.hypot(gx, fy), fan = smooth(0.035, 0.01, Math.abs(gap - 0.17)) + smooth(0.03, 0.01, Math.abs(gx * 0.3 - fy * (gx > 0 ? 1 : -1)) ) * smooth(0.2, 0.1, gap);
         const net = netAt(x, y, g, 32), c = mix(net, g, Math.min(1, Math.max(petal * Math.max(0.35, hole), Math.min(1, fan) * 0.9)));
         const l = petal > 0.5 ? vein : 1; return c.length > 3 ? [c[0] * l, c[1] * l, c[2] * l, c[3]] : [c[0] * l, c[1] * l, c[2] * l]; }
+      case 'goldbraid': { const v = x * 3, f = v - Math.floor(v) - 0.5, on = smooth(0.4, 0.34, Math.abs(f)), sh = Math.sqrt(Math.max(0, 1 - (f / 0.4) ** 2)), tw = 0.88 + 0.12 * Math.sin((y * 60 + f * 2) * TAU); return mix(g, [214 * (0.45 + 0.55 * sh) * tw, 172 * (0.45 + 0.55 * sh) * tw, 92 * (0.42 + 0.55 * sh) * tw], on); }   // three gold cords side by side
+      case 'finelace': return printAt('rosenet', x * 2, y * 2, g);   // the same at half the size
+      case 'sheernet': { const k = ((Math.floor(x * 512) + Math.floor(y * 512)) & 1) ? 0.66 : 0.54; return [...mix(g, SKIN.slice(0, 3), 1 - k), k]; }
+      case 'flockdots': { const u = x * 10, v = y * 10, r = Math.floor(v), fx = u + (r & 1) * 0.5 - Math.floor(u + (r & 1) * 0.5) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy) * 2.4, on = smooth(0.46, 0.4, d), k = lerp(((Math.floor(x * 512) + Math.floor(y * 512)) & 1) ? 0.42 : 0.32, 1, on); return [...mix(g, SKIN.slice(0, 3), 1 - k), k]; }   // velvety dots, about seven millimetres across, on a fine net
+      case 'rosenet': {   // a coarse net with big five-petalled flowers and leaves on stems, as in a heavy dress lace
+        let on = 0, edge = 0; const put = v => { on = Math.max(on, v); };
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const gx = Math.floor(x * 4) + a, gy = Math.floor(y * 4) + b, wx = ((gx % 4) + 4) % 4, wy = ((gy % 4) + 4) % 4, cx = (gx + 0.5 + 0.5 * (wy % 2) - 0.25 + 0.22 * (hash2(wx, wy, 5) - 0.5)) / 4, cy = (gy + 0.5 + 0.22 * (hash2(wx, wy, 6) - 0.5)) / 4, dx = (x - cx) * 24, dy = (y - cy) * 24, r = Math.hypot(dx, dy), th = Math.atan2(dy, dx) + TAU * hash2(wx, wy, 7), R = 2.1 + 0.5 * hash2(wx, wy, 8), pet = Math.abs(Math.cos(2.5 * th)), lim = R * (0.52 + 0.48 * Math.pow(pet, 0.55));
+          if (r < lim) { put(1); edge = Math.max(edge, smooth(0.35, 0.1, Math.abs(r - lim * 0.82)), smooth(0.2, 0.08, Math.abs(r - 0.55))); if (r > 0.6 && r < lim * 0.75 && pet < 0.22) on = Math.min(on, 0.0 + smooth(0.06, 0.2, pet)); }
+          for (let k = 0; k < 4; k++) { const q = TAU * (k / 4 + hash2(wx, wy, 9 + k) * 0.18) + 0.5, lx = Math.cos(q) * 3.35, ly = Math.sin(q) * 3.35, ca = Math.cos(q + 0.7), sa = Math.sin(q + 0.7), ex = (dx - lx) * ca + (dy - ly) * sa, ey = -(dx - lx) * sa + (dy - ly) * ca, e = (ex / 1.35) ** 2 + (ey / 0.55) ** 2; if (e < 1) { put(Math.abs(ey) < 0.07 ? 0.35 : 1); edge = Math.max(edge, smooth(0.75, 0.95, e)); } const t = (dx * Math.cos(q) + dy * Math.sin(q)), o = Math.abs(-dx * Math.sin(q) + dy * Math.cos(q) - 0.35 * Math.sin(t)); if (t > 1.5 && t < 3.2 && o < 0.14) put(1); } }
+        const N = 60, u = x * N, v = y * N, r2 = Math.floor(v), hx = u + (r2 & 1) * 0.5 - Math.floor(u + (r2 & 1) * 0.5) - 0.5, hy = v - r2 - 0.5, net = smooth(0.3, 0.42, Math.max(Math.abs(hx), Math.abs(hy))), k = Math.max(on, 0.85 * net), c = mix(g, [255, 255, 255], 0.1 * edge); return k >= 0.98 ? c : [...mix(c, SKIN.slice(0, 3), 1 - k), k]; }
       case 'floralnet': {   // a fine net carrying flowers and leaves knitted solid, in offset rows
         const u = x * 6, v = y * 6, r = Math.floor(v), uu = u + (r & 1) * 0.5, fx = uu - Math.floor(uu) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy), a = Math.atan2(fy, fx) + r * 0.7;
         const petal = smooth(0.025, -0.025, d - 0.34 * (0.5 + 0.5 * Math.pow(Math.abs(Math.cos(2.5 * a)), 0.7))), vein = smooth(0.02, 0.05, Math.abs(Math.sin(2.5 * a)) * d) * 0.25 + 0.75;
@@ -502,6 +512,9 @@
       case 'dotfoil': return 0.84 + 0.3 * h(i >> 1, j >> 1, 9) * (0.6 + 0.4 * h(i, j, 10));   /* fine dots, each throwing back a little more or less light */
       case 'foil': return 0.985 + 0.03 * h(i >> 3, j >> 1, 5);
       case 'finescales': return 1;
+      case 'cord': { const u = (i * 80 / S) % 1; return 0.6 + 0.46 * smooth(0, 0.3, u) * smooth(1, 0.7, u) + 0.05 * (h(i, j, 71) - 0.5) + 0.05 * (h(i >> 3, j >> 4, 72) - 0.5); }   /* the wales */
+      case 'diamond': { const a = i * 3 / S, b = j * 2 / S, d1 = Math.abs(a + b - Math.round(a + b)), d2 = Math.abs(a - b - Math.round(a - b)); return 1.04 - 0.28 * smooth(0.035, 0, Math.min(d1, d2)); }
+      case 'cablerope': { const [hh] = SF.ropeAt(i / S, j / S); return 0.72 + 0.34 * hh; }
       case 'bright': return 0.985 + 0.02 * ((i ^ j) & 1) + 0.012 * h(i, j >> 2, 61);   /* so fine that only a trace of it shows */
       case 'softtulle': return 0.97 + 0.04 * h(i >> 1, j, 41) + 0.02 * ((i ^ j) & 1);
       case 'voile': return 0.95 + 0.05 * h(i >> 2, j, 31) + 0.05 * h(i, j >> 2, 32) + 0.12 * Math.pow(h(i, j, 33), 8);
@@ -513,6 +526,12 @@
   // Ring mesh: rows of rings, every other row moved half a ring along, each ring reaching into its neighbours. Gives how far the point
   // is from the middle of the nearest wire (1 is its edge) and which ring it is of.
   const RINGS = 56, ringAt = SF.ringAt = (x, y) => { const v = y * RINGS, r0 = Math.round(v); let best = 9, id = 0; for (let r = r0 - 1; r <= r0 + 1; r++) { const u = x * RINGS + (((r % 2) + 2) % 2) * 0.5, c0 = Math.round(u); for (let c = c0 - 1; c <= c0 + 1; c++) { const d = Math.abs(Math.hypot((u - c) * 1.0, (v - r) * 0.86) - 0.47) / 0.16; if (d < best) { best = d; id = (c * 7 + r * 13) & 3; } } } return [best, id / 3]; };
+  // Cable knit, 24 cm to the tile: ropes of two strands that cross over each other, between narrow ribs with sunk ground on both sides.
+  // Gives the height (0 sunk to 1 raised) at a place on the tile.
+  SF.ropeAt = (x, y) => { const c = x * 4, n = Math.floor(c), f = c - n - 0.5 /* across one repeat, 6 cm wide */, w = f * 6; let k = 0;
+    if (Math.abs(w) < 1.25) { const p = y * 8 + (n & 1) * 0.5, e = Math.sqrt(Math.max(0, 1 - (w / 1.25) ** 2)), s = p + 0.62 * (w / 1.25) + 0.12 * Math.sin(Math.PI * w / 1.25), l = Math.abs(s - Math.floor(s) - 0.5) * 2; k = e * (0.45 + 0.55 * Math.pow(Math.max(0, 1 - Math.pow(l, 2.4)), 0.7)); }
+    else { const r = Math.abs(w) - 2.35; if (Math.abs(r) < 0.36) k = 0.62 * Math.sqrt(Math.max(0, 1 - (r / 0.36) ** 2)); }
+    const u = x * 24 / 0.42, v = y * 24 / 0.34 + Math.abs(u - Math.floor(u) - 0.5) * 1.1, st = 0.5 + 0.5 * Math.cos(TAU * v); return [clamp(k * (0.9 + 0.1 * st) + 0.06 * st, 0, 1)]; };
   SF.fabricTile = function (clothId, printId, colour, S = 512) {
     const cloth = SF.CLOTHS[clothId] || SF.CLOTHS.poplin, g = SF.hexRgb(colour), out = new Uint8ClampedArray(S * S * 4);
     const ox = clothId === 'oxford', sym = !!(SF.PRINTS[printId] || {}).mirror, row = [];   // mirror: a picture that is the same on both sides of the middle is drawn once

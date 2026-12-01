@@ -9,11 +9,17 @@ function photoCloth(mat, cl) {
   mat.userData.uPhoto = { value: cl.photo ? 1 : 0 };
   mat.userData.uDuo = { value: new THREE.Color(cl.duo || '#000') }; mat.userData.uDuoK = { value: cl.duo ? 1 : 0 };   // duo: the colour the cloth turns where it is seen at a slant
   mat.userData.uLus = { value: cl.lustre ? 1 : 0 };   // lustre: what the cloth throws back has its own colour, never white, and turned away it goes darker and deeper, as dyed bright filament does
+  mat.userData.uPile = { value: cl.pile || 0 };   // pile: how much the cloth is like velvet, dark face on and bright along its edges
+  mat.userData.uSlant = { value: cl.slant || 0 };   // slant: a fine net or chiffon hides more where it is seen at a slant, so that its folds show
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uLus = mat.userData.uLus; sh.uniforms.uDuo = mat.userData.uDuo; sh.uniforms.uDuoK = mat.userData.uDuoK;
+    sh.uniforms.uSlant = mat.userData.uSlant; sh.uniforms.uPile = mat.userData.uPile; sh.uniforms.uLus = mat.userData.uLus; sh.uniforms.uDuo = mat.userData.uDuo; sh.uniforms.uDuoK = mat.userData.uDuoK;
     sh.uniforms.uPhoto = mat.userData.uPhoto; sh.uniforms.uSun = { value: SUN_DIR };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPhoto;\nuniform vec3 uSun;\nuniform vec3 uDuo;\nuniform float uDuoK;\nuniform float uLus;')
-      .replace('#include <lights_physical_fragment>', `if (uDuoK > 0.5) { float dk = abs(dot(normal, normalize(vViewPosition))); diffuseColor.rgb = mix(uDuo, diffuseColor.rgb, smoothstep(0.62, 0.985, dk)); }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPhoto;\nuniform vec3 uSun;\nuniform vec3 uDuo;\nuniform float uDuoK;\nuniform float uLus;\nuniform float uPile;\nuniform float uSlant;')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+if (uPile > 0.0) { float pf = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); vec3 pc = mix(diffuseColor.rgb * 1.5, vec3(dot(diffuseColor.rgb, vec3(0.33)) + 0.05), 0.4); reflectedLight.directDiffuse *= mix(1.0, 0.5 + 0.7 * pf, uPile); reflectedLight.indirectDiffuse *= mix(1.0, 0.6 + 0.5 * pf, uPile); reflectedLight.indirectDiffuse += uPile * pc * pow(pf, 1.5) * 1.25; }`)
+      
+      .replace('#include <lights_physical_fragment>', `if (uSlant > 0.0 && diffuseColor.a < 0.98) diffuseColor.a = 1.0 - pow(1.0 - diffuseColor.a, 1.0 / max(0.25, mix(1.0, abs(dot(normal, normalize(vViewPosition))), uSlant)));
+if (uDuoK > 0.5) { float dk = abs(dot(normal, normalize(vViewPosition))); diffuseColor.rgb = mix(uDuo, diffuseColor.rgb, smoothstep(0.62, 0.985, dk)); }
 if (uLus > 0.5) { float lk = smoothstep(0.15, 0.95, abs(dot(normal, normalize(vViewPosition)))); diffuseColor.rgb = mix(pow(diffuseColor.rgb, vec3(1.5)) * 0.8, diffuseColor.rgb, lk); }
 #include <lights_physical_fragment>
 if (uLus > 0.5) { float lm = 1.0 - smoothstep(0.015, 0.1, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))); material.specularColor = mix(diffuseColor.rgb, vec3(0.07), 0.05 + 0.75 * lm); material.specularF90 = 0.06 + 0.2 * lm; }   /* black has no colour to give it, and shines grey */`)
@@ -29,6 +35,47 @@ if (uLus > 0.5) { float lm = 1.0 - smoothstep(0.015, 0.1, max(diffuseColor.r, ma
       }`);
   };
 }
+// Fur: the piece is drawn over and over, each time a little further out from the cloth and with less of it left, so that what remains are
+// the hairs. All the layers are one instanced draw of the piece's own geometry and move with it.
+const FUR_N = 26;
+function furry(o) {
+  const f = fabOf(o.p.id), cl = SF.CLOTHS[f.cloth] || {}, F = o.p.spec.kind !== 'zip' && cl.fur;
+  if (!F) { if (o.fur) o.fur.visible = false; return; }
+  if (!o.fur) {
+    const g = o.mesh.geometry, p = o.p, N = (p.nu + 1) * (p.nv + 1), side = new Float32Array(N), W = p.nu + 1;
+    for (let k = 0; k < N; k++) { const i = Math.min(p.nu - 1, k % W), j = Math.min(p.nv - 1, Math.floor(k / W)), a = j * W + i, P = n => [p.pos[3 * n], p.pos[3 * n + 1], p.pos[3 * n + 2]], A = P(a), B = P(a + 1), C = P(a + W), n = SF.vec.norm(SF.vec.cross(SF.vec.sub(B, A), SF.vec.sub(C, A))), d = n[0] * p.nor[3 * k] + n[1] * p.nor[3 * k + 1] + n[2] * p.nor[3 * k + 2]; side[k] = Math.sign(d) * Math.min(1, Math.max(0.02, 2.5 * Math.abs(d) - 0.6)); }   // which face of the geometry is the outside of the cloth; where that is in doubt, in a fold, the hairs are short
+    g.setAttribute('aOut', new THREE.BufferAttribute(side, 1));
+    const m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), u = { uLen: { value: 1 }, uDen: { value: 180 }, uComb: { value: 0.4 }, uShade: { value: new THREE.Vector4() }, uFrost: { value: 0 } };
+    m.userData.u = u; m.customProgramCacheKey = () => 'fur';
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aOut;\nuniform float uLen, uComb;\nvarying float vT;\nvarying float vOut;\nvarying vec2 vF;')
+        .replace('#include <begin_vertex>', `vT = (float(gl_InstanceID) + 1.0) / ${FUR_N}.0; vF = uv; vOut = aOut;
+vec3 fn = normalize(normal) * sign(aOut), dn = vec3(0.0, -1.0, 0.0); dn -= fn * dot(fn, dn);
+vec2 w = vec2(sin(uv.x * 19.0 + 2.0 * sin(uv.y * 11.0)), cos(uv.y * 17.0 + 1.7 * sin(uv.x * 13.0)));
+vec3 sd = cross(fn, vec3(0.0, 1.0, 0.0));
+vec3 transformed = position + uLen * abs(aOut) * (fn * vT * (1.0 - 0.25 * uComb * vT) + dn * uComb * vT * vT * (1.0 + 0.35 * w.y) + sd * 0.28 * w.x * vT * vT);`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(normalize(vNormal) * sign(vOut) + 0.6 * normalize(vViewPosition));   /* a hair is lit the same from both sides, and light gets in between the hairs */')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += 0.1 * diffuseColor.rgb;')
+        .replace('#include <common>', `#include <common>
+varying float vT; varying float vOut; varying vec2 vF; uniform float uDen, uFrost; uniform vec4 uShade;
+float fh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+vec2 gp = vF * uDen, cg = gp / 5.5 + 0.35 * vec2(sin(gp.y * 0.11), cos(gp.x * 0.1)), ci = floor(cg), cc = ci + 0.5 + 0.6 * (vec2(fh(ci), fh(ci + 7.3)) - 0.5);
+gp += (cc - cg) * 5.5 * uShade.z * vT;   // the tips of neighbouring hairs lie together in locks
+vec2 ip = floor(gp), fp = fract(gp) - 0.5 - 0.3 * (vec2(fh(ip + 1.7), fh(ip + 5.1)) - 0.5);
+float lk = fh(ci + 3.3), hr = mix(0.62, 1.0, fh(ip)) * mix(0.82, 1.0, lk), rr = 0.62 * sqrt(max(0.0, 1.0 - vT / hr));
+if (vT > 0.07 && (vT > hr || dot(fp, fp) > rr * rr)) discard;
+float tp = vT / hr;
+diffuseColor.rgb *= mix(uShade.x, uShade.y, smoothstep(0.0, 0.9, vT)) * (0.9 + 0.16 * lk) * (0.94 + 0.12 * fh(ip + 9.2));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.5)) + 0.1) * vec3(1.0, 0.86, 0.92), uFrost * smoothstep(0.45, 1.0, tp) * (0.35 + 0.65 * lk) * (0.45 + 0.9 * smoothstep(-0.5, 0.6, sin(vF.x * 8.0 + 2.2 * sin(vF.y * 4.0)) * sin(vF.y * 5.0 + 1.6 * sin(vF.x * 3.0)))));`);
+    };
+    const im = new THREE.InstancedMesh(g, m, FUR_N), I = new THREE.Matrix4(); for (let k = 0; k < FUR_N; k++) im.setMatrixAt(k, I);
+    im.frustumCulled = false; im.raycast = () => {}; o.mesh.add(im); o.fur = im;
+  }
+  const u = o.fur.material.userData.u; o.fur.visible = true; o.fur.material.map = fabTex(f); o.fur.material.needsUpdate = true;
+  u.uLen.value = F.len; u.uDen.value = F.den; u.uComb.value = F.comb; u.uShade.value.set(F.root, F.tip, F.clump, 0); u.uFrost.value = F.frost || 0;
+}
 let sockMat = null;
 function sockOpen() { const open = !!(sockMat.map && sockMat.map.userData.open); if (sockMat.transparent !== open) { sockMat.transparent = open; sockMat.depthWrite = !open; sockMat.alphaTest = open ? 0.04 : 0; sockMat.polygonOffset = open; sockMat.polygonOffsetFactor = -2; sockMat.polygonOffsetUnits = -2; sockMat.needsUpdate = true; } }
 function fabTex(f) {
@@ -40,7 +87,7 @@ function fabTex(f) {
   texCache.set(k, t); if (texCache.size > 40) { const first = texCache.keys().next().value; texCache.get(first).dispose(); texCache.delete(first); }
   return t;
 }
-const zipTexs = {}, ZIPS = { metal: ['#22252b', '#b9b3a2'], black: ['#0d0d0f', '#3a3a40'], gold: ['#cfb48c', '#e8c35a'], white: ['#e4e7ec', '#b9bec6'], teal: ['#5b55c4', '#8fb6d8'], rose: ['#cf9384', '#e6c493'], silver: ['#141417', '#d9dce1'], redsilver: ['#b3201d', '#dcdfe4'] };   // the tape and the teeth: black is a black zip with plastic teeth, gold brass teeth on beige tape
+const zipTexs = {}, ZIPS = { metal: ['#22252b', '#b9b3a2'], black: ['#0d0d0f', '#3a3a40'], gold: ['#cfb48c', '#e8c35a'], wine: ['#4a0f1c', '#8d8a86'], white: ['#e4e7ec', '#b9bec6'], teal: ['#5b55c4', '#8fb6d8'], rose: ['#cf9384', '#e6c493'], silver: ['#141417', '#d9dce1'], redsilver: ['#b3201d', '#dcdfe4'] };   // the tape and the teeth: black is a black zip with plastic teeth, gold brass teeth on beige tape
 function zipTexture(style) {
   const k = ZIPS[style] ? style : 'metal'; if (zipTexs[k]) return zipTexs[k];
   const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'), black = k === 'black';
@@ -102,7 +149,7 @@ function buildPieces() {
     if (!zip) { photoCloth(mat, cl); clothGlow(mat, cl); }
     const mesh = new THREE.Mesh(g, mat); mesh.userData.piece = p.id; cloth.add(mesh);
     const o = { p, mesh, T, F, W: p.pos, f: 0, w: 0, tf: 0, tw: 0, first: firstOp(p.id), dirty: true, decor: null };
-    if (!zip) o.decor = buildDecor(p, tx, tz, n);
+    if (!zip) { o.decor = buildDecor(p, tx, tz, n); furry(o); }
     // The hidden top of a set-in sleeve. The pattern piece ends at the armhole seam, which at rest lies round the
     // root of the arm; above it the arm is buried in the shoulder. Swing the arm forward or up and that buried part
     // comes out ahead of the seam, bare. On a real garment the sleeve head and the stretched bodice cover it, so a
@@ -239,7 +286,7 @@ function asWorn(draw) {
       const own = o.mesh.geometry, g = o.worn = new THREE.BufferGeometry(); g.setIndex(own.index); g.setAttribute('uv', own.attributes.uv);
       g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(o.W), 3)); g.computeVertexNormals(); g.computeBoundingSphere();
     }
-    const own = o.mesh.geometry; back.push(() => { o.mesh.geometry = own; }); o.mesh.geometry = o.worn;
+    const own = o.mesh.geometry; back.push(() => { o.mesh.geometry = own; }); o.mesh.geometry = o.worn; if (o.fur && o.fur.visible) { o.worn.setAttribute('aOut', own.attributes.aOut); o.fur.geometry = o.worn; back.push(() => { o.fur.geometry = own; }); }
     const em = o.p.id === S.sel && o.mesh.material.emissive; if (em) { const was = em.getHex(); back.push(() => em.setHex(was)); em.setHex(selfGlow(o)); }
     if (o.liner) show(o.liner, true);
     if (o.decor) show(o.decor, false);
@@ -397,7 +444,7 @@ function rebuild() {
 }
 function retexture() {
   if (sockMat && garment && garment.byId.legL) { const was = !!(sockMat.map && sockMat.map.userData.open); sockMat.map = fabTex(fabOf('legL')); sockOpen(); if (was !== sockMat.map.userData.open) needBody = true; }   // a change between solid and open cloth changes how the foot is built
-  for (const o of objs) if (o.p.spec.kind !== 'zip') { const f = fabOf(o.p.id); o.mesh.material.map = fabTex(f); o.mesh.material.roughness = SF.CLOTHS[f.cloth].rough; if (o.mesh.material.userData.uPhoto) { o.mesh.material.userData.uPhoto.value = SF.CLOTHS[f.cloth].photo ? 1 : 0; o.mesh.material.userData.uDuo.value.set(SF.CLOTHS[f.cloth].duo || '#000'); o.mesh.material.userData.uDuoK.value = SF.CLOTHS[f.cloth].duo ? 1 : 0; o.mesh.material.userData.uLus.value = SF.CLOTHS[f.cloth].lustre ? 1 : 0; } o.mesh.material.metalness = SF.CLOTHS[f.cloth].metal || 0; o.mesh.material.iridescence = SF.CLOTHS[f.cloth].irid || 0; o.mesh.material.iridescenceThicknessMap = SF.CLOTHS[f.cloth].irid && (!SF.CLOTHS[f.cloth].metal || SF.CLOTHS[f.cloth].flat) ? iridMap() : null; o.mesh.material.iridescenceIOR = SF.CLOTHS[f.cloth].metal ? 1.6 : 2.3; o.mesh.material.envMap = clothEnv(SF.CLOTHS[f.cloth]); o.mesh.material.normalMap = clothRelief(SF.CLOTHS[f.cloth], o.p); clothGlow(o.mesh.material, SF.CLOTHS[f.cloth]); o.mesh.material.needsUpdate = true; }
+  for (const o of objs) if (o.p.spec.kind !== 'zip') { const f = fabOf(o.p.id); o.mesh.material.map = fabTex(f); o.mesh.material.roughness = SF.CLOTHS[f.cloth].rough; if (o.mesh.material.userData.uPhoto) { o.mesh.material.userData.uPhoto.value = SF.CLOTHS[f.cloth].photo ? 1 : 0; o.mesh.material.userData.uDuo.value.set(SF.CLOTHS[f.cloth].duo || '#000'); o.mesh.material.userData.uDuoK.value = SF.CLOTHS[f.cloth].duo ? 1 : 0; o.mesh.material.userData.uLus.value = SF.CLOTHS[f.cloth].lustre ? 1 : 0; o.mesh.material.userData.uPile.value = SF.CLOTHS[f.cloth].pile || 0; o.mesh.material.userData.uSlant.value = SF.CLOTHS[f.cloth].slant || 0; } furry(o); o.mesh.material.metalness = SF.CLOTHS[f.cloth].metal || 0; o.mesh.material.iridescence = SF.CLOTHS[f.cloth].irid || 0; o.mesh.material.iridescenceThicknessMap = SF.CLOTHS[f.cloth].irid && (!SF.CLOTHS[f.cloth].metal || SF.CLOTHS[f.cloth].flat) ? iridMap() : null; o.mesh.material.iridescenceIOR = SF.CLOTHS[f.cloth].metal ? 1.6 : 2.3; o.mesh.material.envMap = clothEnv(SF.CLOTHS[f.cloth]); o.mesh.material.normalMap = clothRelief(SF.CLOTHS[f.cloth], o.p); clothGlow(o.mesh.material, SF.CLOTHS[f.cloth]); o.mesh.material.needsUpdate = true; }
   for (const m of lineMats) m.color.set(m.userData.own || S.thread);
   for (const o of trimObjs) for (const [k, id] of o.mesh.userData.knots || []) k.material.color.set(fabOf(id).colour);
   syncMachine(); uiFabric();

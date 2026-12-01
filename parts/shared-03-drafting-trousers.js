@@ -100,7 +100,7 @@
   function trousers(body, fit, o = {}) {
     const jeans = !!o.denim, long = !!o.long, knit = !!o.knit;
     const y = body.y, e = fit.ease, yc = y.crotch;
-    const shell = SF.makeShell(body, { ease: e, loose: 0, full: true });
+    const shell = SF.makeShell(body, o.gathered ? { ease: e, loose: 0.5, hangTop: y.waist - 2, full: true } /* cut straight from a wide waist */ : { ease: e, loose: 0, full: true });
     const band = o.bandH || (knit ? 5 : jeans ? 4 : 3.5), yTop = o.high ? y.waist + 2.5 - band + (fit.rise || 0) : o.low ? y.waist - 9 + (fit.rise || 0) /* o.low: worn on the hips */ : y.waist - (jeans ? 5 : 2.5);
     const yH = long ? clamp(y.ankle + 2 + (100 - fit.length) * 0.01 * (yc - y.ankle), y.ankle, yc - 6) : yc - fit.length;
     // for the shoes: where the legs end, and whether they are loose there. A loose leg is worn over a boot, a close one inside it.
@@ -109,9 +109,9 @@
     const cut = fit.cut || 0, hemQ = p => yH + cut * (1 - Math.cos(TAU * p)) / 2;
     const kneeR = body.legSect(y.knee).rx + e + 1.2, hemR = (fit.hem || 40) / TAU;
     const legG = q => {
-      const S = body.legSect(q); let rx = S.rx + e, rz = S.rz + e;
+      const S = body.legSect(q), e1 = o.gathered ? e * lerp(0.6, 0.9, smooth(yc + 3, yc - 18, q)) : e; let rx = S.rx + e1, rz = S.rz + e1;
       if (o.wide) {   // o.wide: the leg opens out from the crotch to its full width (the Hem setting) and stays there; 'balloon' draws it in again at the hem
-        let c = lerp(S.rx + e + 1, hemR, smooth(yc + 1, yc - 16, q)); if (o.wide === 'balloon') c *= 1 - 0.3 * Math.pow(smooth(yH + 14, yH, q), 1.3); rx = Math.max(rx, c); rz = Math.max(rz, c * 0.92); }
+        let c = lerp(S.rx + e1 + 1, hemR, smooth(yc + 1, yc - (o.gathered ? 34 : 16), q)); if (o.wide === 'balloon') c *= 1 - 0.3 * Math.pow(smooth(yH + 14, yH, q), 1.3); rx = Math.max(rx, c); rz = Math.max(rz, c * 0.92); }
       else if (long && !o.close) { const c = q < y.knee ? lerp(hemR, kneeR, clamp((q - yH) / (y.knee - yH), 0, 1)) : kneeR - 0.4; rx = Math.max(rx, c); rz = Math.max(rz, c); }
       else if (!o.close) { const w = (yc - q) * (fit.flare || 0) * 0.0004 * S.rx; rx += 0.4 + w; rz += 0.4 + w; }
       // The cloth needs room on the inside of the leg too. With none, it lay exactly on the skin along the inseam
@@ -121,7 +121,7 @@
       // o.bell: tight to the knee, then flaring to the hem (the extra radius there is the Flare setting)
       const bell = o.bell ? (fit.flare || 0) * Math.pow(smooth(y.knee + 5, yH, q), 1.25) : 0;
       rx += bell; rz += bell;
-      return { cx: S.cx + (rx - S.rx) - Math.max(0.6, 0.6 * e) - 0.55 * bell, rx, rz, cz: S.cz, ease: e, sharp: o.close ? 3 : 9, close: !!o.close, bell };
+      return { cx: S.cx + (rx - S.rx) - Math.max(0.6, 0.6 * e) - 0.55 * bell, rx, rz, cz: S.cz, ease: o.gathered ? e - 1.4 : e, sharp: o.close ? 3 : 9, close: !!o.close, bell };
     };
     legs.sect = legG;   // the leg of the trousers at a height, for a boot that has to go over it or under it
     // o.vband: the waistband dips to a V at the centre front, and the front legs are cut down to meet it
@@ -149,12 +149,14 @@
           B: lin([0.5, yk[0]], [1, yk[1]]), T: lin([0.5, yTop], [1, yTop]), L: lin([0.5, yk[0]], [0.5, yTop]), R: lin([1, yk[1]], [1, yTop]),
           segs: { side: ['L', 0, 1], seat: ['R', 0, 1], bottom: ['B', 0, 1], waist: ['T', 0, 1] },
         });
+      }
+      if (jeans || o.backPockets) {
         // Back pocket: a U-shaped patch on the cheek, with straight sides that taper a little and a rounded bottom.
         // It is placed by its sideways position as seen from behind, not by angle round the body: the back is
         // nearly flat, so an even share of the angle put the pocket half way round to the side, and towards the
         // crotch the chart's lines run in under the seat and dragged the bottom of the pocket with them.
         // Its width follows the hips; it sits just under the yoke and ends on the seat, above the crotch line.
-        const pt = yTop - 7.8, pb = Math.max(pt - 15, yc + 1.5), rr = Math.min(3.8, 0.4 * (pt - pb)), NS = 64;
+        const pt = yTop - (jeans ? 7.8 : 6), pb = Math.max(pt - 15, yc + 1.5), rr = Math.min(o.point ? 2.6 : 3.8, 0.4 * (pt - pb)), NS = 64;   /* o.point: cut to a blunt point at the bottom */
         const xs = new Map(), xrow = k => {   // sideways position of the cloth for NS steps of p from 1 (seat seam) down to 0.5 (side), at height k / 4
           let A = xs.get(k); if (A) return A;
           A = []; for (let i = 0; i <= NS; i++) A.push(sgn * ch.f0(1 - 0.5 * i / NS, k / 4)[0]);
@@ -166,7 +168,7 @@
         const pch = { orient: ch.orient, yq: true, f0: (a, q) => ch.f0(pAt(q, -a), q), f: (a, q) => ch.f(pAt(q, -a), q) };
         const hw = xrow(Math.round(y.hip * 4))[NS], pw = clamp(0.56 * hw, 9.5, 13.5), pm = 0.2 * hw + pw / 2;   // width as seen from behind, and where its middle lies from the seat seam
         const px = (u, q) => -(pm + (0.5 - u) * pw * lerp(0.86, 1, clamp((q - pb) / (pt - pb), 0, 1)));   // u = 0 is the edge towards the side
-        const pbot = u => pb + rr * (1 - Math.pow(1 - Math.pow(Math.abs(2 * u - 1), 2.6), 1 / 2.6));
+        const pbot = u => pb + (o.point ? rr * Math.abs(2 * u - 1) : rr * (1 - Math.pow(1 - Math.pow(Math.abs(2 * u - 1), 2.6), 1 / 2.6)));
         pieces.push({
           id: 'pocket' + s, name: `Back pocket, ${side}`, chart: pch, grain: -pm, nu: 14, nv: 12, layer: 1,
           B: u => [px(u, pbot(u)), pbot(u)], T: u => [px(u, pt), pt],
@@ -204,6 +206,9 @@
         Object.assign(F, { B: lin([0, m0], [pF(m0), m0]), T: lin([0, m1], [pF(m1), m1]), R: v => { const q = lerp(m0, m1, v); return [pF(q), q]; } });
         Object.assign(K, { B: lin([pK(m0), m0], [1, m0]), T: lin([pK(m1), m1], [1, m1]), L: v => { const q = lerp(m0, m1, v); return [pK(q), q]; } });
       }
+      // o.thighPocket: a big patch pocket on the front of the thigh, from the side seam in to the middle of the leg and down to above the knee
+      if (o.thighPocket) { const t1 = yTop - 11, t0 = Math.max(y.knee + 5, yH + 8), a0 = 0.17, a1 = 0.495, rr = 5, inn = v => { const q = lerp(t0, t1, v); return [a0 + 0.06 * Math.pow(clamp((t0 + rr - q) / rr, 0, 1), 2), q]; };
+        pieces.push({ id: 'thighPocket' + s, name: `Front pocket, ${side}`, chart: ch, grain: 0.33, nu: 40, nv: 110, layer: 3, B: lin([a0 + 0.06, t0], [a1, t0]), T: lin([a0, t1], [a1, t1]), L: inn, R: lin([a1, t0], [a1, t1]) }); }
       if (o.cargo) { const c0 = clamp(y.knee + 7, yH + 6, yc - 22), c1 = c0 + 17; pieces.push({   // cargo pocket: a big patch pocket on the outside of the thigh
         id: 'cargo' + s, name: `Cargo pocket, ${side}`, chart: ch, grain: 0.5, nu: 8, nv: 10, layer: 1.6, B: lin([0.42, c0], [0.58, c0]), T: lin([0.42, c1], [0.58, c1]), L: lin([0.42, c0], [0.42, c1]), R: lin([0.58, c0], [0.58, c1]) }); }
       // o.ribCuff: a deep ribbed cuff knitted on to the leg. It hangs down as a straight tube, or is turned up once, so that its lower
@@ -239,7 +244,7 @@
     // a waistband with a button laps over itself at the centre front; an elastic one is a closed ring joined at the centre back
     const b0 = o.frontZip ? 0 : knit ? -PI : -0.06, b1 = o.frontZip ? TAU : knit ? PI : TAU + 0.16;   // with a zip down the front the band opens there
     pieces.push({
-      id: 'band', name: o.ribBand ? 'Ribbed waistband' : o.frontZip ? 'Waistband' : knit ? 'Elastic waistband' : 'Waistband', chart: o.ribBand ? { ...torsoChart(bandShell), f0: (th, q) => { const P = bandShell(th, yTop - 0.4); return [P[0], q, P[2]]; } } /* knitted as a straight strip: the rib draws itself in to the waist */ : torsoChart(bandShell), grain: knit && !o.frontZip ? 0 : PI, nu: 40, nv: 3, layer: 1, rot: !o.ribBand /* the ribs run up and down, along the knitting */, ...(o.bandFab ? { fab: o.bandFab } : {}),
+      id: 'band', name: o.ribBand ? 'Ribbed waistband' : o.frontZip ? 'Waistband' : knit ? 'Elastic waistband' : 'Waistband', chart: o.ribBand ? { ...torsoChart(bandShell), f0: (th, q) => { const P = bandShell(th, yTop - 0.4); return [P[0], q, P[2]]; } } /* knitted as a straight strip: the rib draws itself in to the waist */ : o.gathered ? { ...torsoChart(bandShell), f0: bandShell, f: (th, q) => { const P = bandShell(th, q), n = outOf(P), g = (0.22 + 0.22 * Math.sin(52 * th + 1.5 * Math.sin(7 * th))) * (0.8 + 0.2 * Math.sin(2.6 * q)); return [P[0] + n[0] * g, P[1], P[2] + n[2] * g]; } } /* drawn up on its elastic */ : torsoChart(bandShell), grain: knit && !o.frontZip ? 0 : PI, nu: o.gathered ? 320 : 40, nv: 3, layer: 1, rot: !o.ribBand /* the ribs run up and down, along the knitting */, ...(o.bandFab ? { fab: o.bandFab } : {}),
       B: u => { const th = lerp(b0, b1, u); return [th, yTop - 0.4 - (knit ? vF(th) : 0)]; }, T: lin([b0, yTop + band], [b1, yTop + band]),
       L: lin([b0, yTop - 0.4], [b0, yTop + band]), R: lin([b1, yTop - 0.4], [b1, yTop + band]),
     });
@@ -267,6 +272,7 @@
       if (o.scrunch) ops.push({ name: 'Gather the back seam with elastic', machine: 'zigzag', seam: 'elastic', stitch: [{ e: 'backL.seat', s: [0.25, 0.9], in: 0.3, zig: true }], note: 'A short length of narrow elastic is stretched and zigzagged along the inside of the back seam. When it relaxes it gathers the seam into the "scrunch" that draws the cloth in between the buttocks.' });
       if (o.cargo) ops.push({ name: 'Sew on the cargo pockets', machine: 'lock', seam: 'topstitch', bring: ['cargoL', 'cargoR'], stitch: both(s => [`cargo${s}.l`, `cargo${s}.b`, `cargo${s}.r`]).flat().map(e => ({ e, in: 0.3, rows: 2 })), note: 'A large patch pocket is topstitched to the outside of each thigh, across the side seam, on three sides. On real cargo trousers it goes on before the inside leg is closed, while the leg still lies flat, and often has a pleat down its middle so it can bulge.' });
       if (o.mesh) ops.push({ name: 'Coverstitch the mesh side panels', machine: 'cover', seam: 'topstitch', stitch: both(s => [{ e: `mesh${s}.l`, in: 0.3, rows: 2 }, { e: `mesh${s}.r`, in: 0.3, rows: 2 }]).flat(), note: 'On seamless sportswear the open mesh is knitted into the tube on a circular machine. Cut-and-sew leggings get the same look from a strip of mesh; its seams are coverstitched flat, so they do not rub.' });
+      if (o.thighPocket) ops.push({ name: 'Bind the pocket mouths', machine: 'lock', seam: 'hem', bring: ['thighPocketL', 'thighPocketR'], stitch: both(s => ({ e: `thighPocket${s}.t`, in: 1.1 })), note: 'The mouth of each pocket is bound with a strip of the same cloth without wadding.' }, { name: 'Sew on the front pockets', machine: 'lock', seam: 'topstitch', lay: true, stitch: both(s => [`thighPocket${s}.l`, `thighPocket${s}.b`, `thighPocket${s}.r`]).flat().map(e => ({ e, in: 0.35 })), note: 'A long patch pocket lies on the front of each thigh, from the side seam to the middle of the leg. The quilting is trimmed out of the allowances first.' });
       if (o.sidePocket) ops.push({ name: 'Link the pocket on', machine: 'lock', seam: 'topstitch', lay: true, bring: ['pocketR', 'pocketTopR', 'pocketRimR'], stitch: [{ e: 'pocketR.l', in: 0.3 }, { e: 'pocketR.b', in: 0.3 }, { e: 'pocketR.r', in: 0.3 }, { e: 'pocketRimR.b', in: 0.25 }, { e: 'pocketRimR.t', in: 0.25 }, { e: 'pocketTopR.b', in: 0.25 }, { e: 'pocketTopR.t', in: 0.25 }, { e: 'pocketTopR.l', in: 0.2 }, { e: 'pocketTopR.r', in: 0.2 }, { e: 'pocketR.t', in: 0.25 }], note: 'The pocket is knitted to shape. A ribbed strip finishes its mouth and a ribbed rim runs round the other three sides; the rim is what holds it to the hip. In a knitwear factory this is done loop by loop on a linking machine; here it is shown as a plain row of stitching.' });
       if (o.ribBand) ops.push({ name: 'Link on the ribbed waistband', machine: 'overlock4', seam: 'elastic', bring: ['band'], stitch: [{ e: 'band.b', in: 0.35 }], note: 'A deep band of two-by-two rib, knitted narrower than the hips it has to pass over. The rib itself is the elastic: its columns close up like a concertina and hold the shorts at the waist.' });
       else if (o.frontZip) ops.push({ name: 'Attach the waistband', machine: 'overlock4', seam: 'elastic', bring: ['band'], stitch: [{ e: 'band.b', in: 0.35 }], note: 'A doubled strip of the same stretch cloth, cut a little shorter than the waist. It is left open at the centre front for the zip.' });
@@ -282,7 +288,8 @@
       if (o.ribCuff) {
         ops.push({ name: 'Close the cuffs into tubes', machine: 'overlock4', seam: 'superimposed', joins: both(s => J(`cuff${s}.l`, `cuff${s}.r`)), bring: ['cuffL', 'cuffR'], note: 'Each cuff is a flat piece of rib, joined into a tube along the inside leg.' });
         ops.push({ name: 'Link the cuffs to the legs', machine: 'overlock4', seam: 'superimposed', joins: both(s => J(`front${s}.hem+back${s}.hem`, `cuff${s}.t`, 0.2)), note: fit.cuffs ? 'The rib is linked to the leg, loop to loop, and hangs down over the thigh. Its lower edge is the cast-on edge of the knitting and needs no hem.' : 'The rib is linked to the leg, loop to loop. Its lower edge is the cast-on edge of the knitting and needs no hem. The wearer turns the cuff up once, which is how it is shown here.' });
-      } else ops.push({ name: 'Coverstitch the leg hems', machine: 'cover', seam: 'hem', stitch: hems.map(e => ({ e, in: 1.1, rows: 2 })), note: 'The hem is turned up once and held by a coverstitch: two needle rows outside, a looper thread covering the raw edge inside. A lockstitch hem would snap the first time the leg stretched.' });
+      } else if (o.ankle) ops.push({ name: 'Elasticate the hems', machine: 'lock', seam: 'elastic', stitch: hems.map(e => ({ e, in: 1.6 })), note: 'The hem is turned up as a tunnel and an elastic threaded through it, which draws the leg in above the ankle.' });
+      else ops.push({ name: 'Coverstitch the leg hems', machine: 'cover', seam: 'hem', stitch: hems.map(e => ({ e, in: 1.1, rows: 2 })), note: 'The hem is turned up once and held by a coverstitch: two needle rows outside, a looper thread covering the raw edge inside. A lockstitch hem would snap the first time the leg stretched.' });
       return { pieces, trims, ops, legs };
     }
     // zip fly: the tape sits behind the centre-front edge; the J-stitch is the visible sign of it
@@ -299,6 +306,8 @@
       ops.push({ name: 'Join yokes to back legs', machine: 'felled', seam: 'felled', joins: both(s => J(`yoke${s}.bottom`, `back${s}.top`)), note: 'A lap-felled seam: both edges are folded round each other and stitched twice in one pass, so no raw edge shows on either side.' });
       ops.push({ name: 'Seat seam', machine: 'felled', seam: 'felled', joins: [J('yokeL.seat+backL.seat', 'yokeR.seat+backR.seat')], note: 'Joins the two back halves. The curved seat takes the most strain in the garment, hence the felled seam again.' });
     } else {
+      if (o.backPockets) ops.push({ name: 'Sew on the back pockets', machine: 'lock', seam: 'topstitch', stitch: both(s => [`pocket${s}.l`, `pocket${s}.b`, `pocket${s}.r`]).flat().map(e => ({ e, in: 0.35, rows: 2 })), bring: ['backL', 'backR'], note: 'Patch pockets go on while the back legs are still flat, with the wales running the same way as on the leg.' }, { name: 'Bartack the pocket corners', machine: 'bartack', seam: 'bartack', tacks: both(s => [[`pocket${s}`, 0.04, 0.97], [`pocket${s}`, 0.96, 0.97]]).flat(), note: 'A dense bar of stitches at each end of the mouth.' });
+      if (o.slant) ops.push({ name: 'Set the slanted front pockets', machine: 'lock', seam: 'topstitch', lay: true, bring: ['frontL', 'frontR'], parts: [{ name: 'Pocket bag', n: 2, w: 32, h: 30, cloth: 'lining' }, { name: 'Pocket facing', n: 2, w: 10, h: 22 }], stitch: both(s => ({ p: 'front' + s, rows: 2, uv: [0, 0.2, 0.4, 0.6, 0.8, 1].map(t => [lerp(0.6, 0.97, t), frac(lerp(yTop - 0.2, yTop - 15.5, t) + 0.8 * Math.sin(PI * t), yH, yTop)]) })), note: 'The mouth runs slanting from the waistband to the side seam. Its edge is faced, turned and topstitched twice, and the bag is sewn in behind it.' });
       ops.push({ name: 'Overlock the raw edges', machine: 'overlock3', seam: 'edge', stitch: both(s => [`front${s}.side`, `front${s}.inseam`, `back${s}.side`, `back${s}.inseam`]).flat().map(e => ({ e, in: 0.2 })), note: 'Woven cloth frays. The three-thread overlock trims each edge and wraps it in thread before any seam is sewn.' });
       ops.push({ name: 'Seat seam', machine: 'safety5', seam: 'superimposed', joins: [J('backL.seat', 'backR.seat')], note: 'A five-thread safety stitch seams and neatens in one pass: a chainstitch row with an overlock beside it.' });
     }

@@ -5,7 +5,7 @@
   // fit: ease, sleeve. o: yHem (front and sides), drop (how much lower the back hangs in the middle), neck, neckB (how deep the
   // neckline is cut in front and behind), room (how far it stands off the neck).
   function jacketBlock(body, fit, o) {
-    const y = body.y, H = PI / 2, V = SF.vec, base = SF.makeShell(body, { ease: fit.ease, loose: 0.8, hangTop: y.armpit, soft: true }), { shell, chart: tc } = liftShoulder(body, { shell: base, chart: torsoChart(base) }, 0.7);
+    const y = body.y, H = PI / 2, V = SF.vec, base = o.shell || SF.makeShell(body, { ease: fit.ease, loose: 0.8, hangTop: y.armpit, soft: true }), { shell, chart: tc } = liftShoulder(body, { shell: base, chart: torsoChart(base) }, 0.7);
     const yHem = o.yHem, ring = ringNeck(body, shell, fit.ease + (o.room ?? 0.6), y.neck + 0.2, o.neck, o.neckB ?? 1.2), yT = ring.qS, NR = 150;
     const { cut, qc, yU, xs } = closeArmhole(body, shell, yHem, yT, NR), push = clearBody(body, SF.shoulderField(body), xs, yU);
     const fF = tankFill(shell, q => H - cut.F(q), ring.at, yHem, yT, yU, false), fB0 = tankFill(shell, q => H - cut.B(q), ring.at, yHem, yT, yU, true);
@@ -71,7 +71,7 @@
   // edge(q): where its edge runs, up to the height qb where the lapel begins to turn; xn: where the fold of the lapel meets the
   // neckline; tip: the lapel's corner, where it lies on the chest. The lapel is cut in one with the front, so on the flat piece it is
   // folded out again, across the line of the fold.
-  function lapelFront(B, sgn, { id, name, edge, qb, xn, tip, layer = 0, bow = 0 }) {
+  function lapelFront(B, sgn, { id, name, edge, qb, xn, tip, layer = 0, bow = 0, rise = 0.75 }) {
     const { shell, fF, yHem, yT, K, on, ring } = B, uf = 16 / 52, vb = frac(qb, yHem, yT), eb = edge(qb);
     // the fold, as a straight line from the edge at qb to the neckline, seen from the front
     let qn = yT, thN = 0; { let lo = 0, hi = PI / 2; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (shell(m, ring.at(m))[0] < xn) lo = m; else hi = m; } thN = lo; qn = shell(lo, ring.at(lo))[1]; }
@@ -84,7 +84,7 @@
     const open = (a, v) => { const [x, q, F] = lay(a, v), dx = xn - eb, dy = qn - qb, l = dx * dx + dy * dy, k = ((x - eb) * dx + (q - qb) * dy) / l, fx = eb + k * dx, fy = qb + k * dy; return [2 * fx - x, 2 * fy - q, F]; };
     const CODE = 100, ch = {
       orient: 1, yq: true, code: CODE,
-      f: (p, q) => { if (p < 50) return shell(p, q); const a = clamp(p - CODE, 0, 1), [x, Q] = lay(a, q), [,, F] = lay(a, q), w = Math.hypot(F[0] - x, F[1] - Q), k = 1 - Math.exp(-w / 0.8), P = on(sgn * x, Q, 0.12 + 0.75 * k); return P; },
+      f: (p, q) => { if (p < 50) return shell(p, q); const a = clamp(p - CODE, 0, 1), [x, Q] = lay(a, q), [,, F] = lay(a, q), w = Math.hypot(F[0] - x, F[1] - Q), k = 1 - Math.exp(-w / 0.8), P = on(sgn * x, Q, 0.12 + rise * k); return P; },
       f0: (p, q) => { if (p < 50) return shell(p, q); const [x, Q, F] = open(clamp(p - CODE, 0, 1), q); return [sgn * x, Q, F[2]]; },
     };
     const gen = (u, v) => { if (u >= uf - 1e-9) { const s = lerp(stripS(v), 1, (u - uf) / (1 - uf)), c = at(s, v)[0]; return [sgn * c[0], c[1]]; }
@@ -101,7 +101,7 @@
   // The collar of such a jacket: a stand round the neck from the fold of one lapel to that of the other, and a wide fall that lies on
   // the shoulders, with its two points out on the chest. tip: [x, height] of a point; side, back: how wide it is there; up: the fall
   // is not turned down behind but stands out round the neck.
-  function lapelCollar(body, B, { th0, tip, side, back, up = 0, stand = 2.6 }) {
+  function lapelCollar(body, B, { th0, tip, side, back, up = 0, stand = 2.6, off = 1.15 }) {
     const { shell, ring, y, H } = B, SS = 0.3, qAt = th => ring.at(th), foldTh = th => Math.abs(((th + PI) % TAU + TAU) % TAU - PI), rr = body.neckR + 1.5;
     const xN = shell(H, B.yT)[0]; let qs = y.armpit, hi = B.yT; for (let i = 0; i < 30; i++) { const m = (qs + hi) / 2; if (shell(H, m)[0] > xN + side) qs = m; else hi = m; }
     const aT = angAt(shell, tip[1], tip[0]), qE = B.yT - back, surf = (th, q, d) => { const P = shell(th, q), A = shell(th - 0.04, q), C = shell(th + 0.04, q), D = shell(th, q - 0.5), E = shell(th, q + 0.5); let n = norm(cross(sub(C, A), sub(E, D))); if (n[0] * P[0] + n[2] * P[2] < 0) n = n.map(x => -x); if (n[1] < 0) n = norm([n[0], 0, n[2]]); return [P[0] + n[0] * d, P[1] + n[1] * d, P[2] + n[2] * d]; };
@@ -109,7 +109,7 @@
       const N = shell(t, qAt(t) - 0.25), k0 = smooth(th0, th0 + 0.9, t), R0 = [rr * Math.sin(t), y.neck + stand * lerp(0.2, 1, smooth(0.6, 2.4, t)), rr * Math.cos(t) + 0.3], N1 = [N[0], N[1] + 0.9, N[2] + 0.35], R = lerp3(N1, R0, k0);
       if (s <= SS) { const k = s / SS; return lerp3(N, R, k * (2 - k)); }
       const l = clamp((t - th0) / (H - th0), 0, 1), m = clamp((t - H) / (PI - H), 0, 1), e = t <= H ? [lerp(aT, H, l), lerp(tip[1], qs, Math.pow(l, 0.75))] : [t, lerp(qs, qE, smooth(0, 1, m))];
-      const w = (s - SS) / (1 - SS), Q = surf(lerp(t, e[0], w), lerp(qAt(t) - 0.5, e[1], w), 1.15 + 0.25 * w), k = 1 - Math.pow(1 - w, 2.4); let P = lerp3(R, Q, k); const n = norm([P[0], 0, P[2]]), b = 0.5 * Math.sin(PI * Math.min(1, 1.7 * w)) * (1 - 0.6 * w); P = [P[0] + n[0] * b, P[1] + 0.5 * b, P[2] + n[2] * b];
+      const w = (s - SS) / (1 - SS), Q = surf(lerp(t, e[0], w), lerp(qAt(t) - 0.5, e[1], w), off + 0.25 * w), k = 1 - Math.pow(1 - w, 2.4); let P = lerp3(R, Q, k); const n = norm([P[0], 0, P[2]]), b = 0.5 * Math.sin(PI * Math.min(1, 1.7 * w)) * (1 - 0.6 * w); P = [P[0] + n[0] * b, P[1] + 0.5 * b, P[2] + n[2] * b];
       if (up) { const g = up * smooth(0.95, 2.1, t), U = [R[0] + n[0] * (5.5 * w + 1.2 * w * w), R[1] + lerp(7.5, 5.5, smooth(2.2, 3.1, t) < 0.5 ? 0.2 : 0) * w - 1.2 * w * w, R[2] + n[2] * (5.5 * w + 1.2 * w * w)]; P = lerp3(P, U, g); }
       return P; };
     const f = (th, s) => { const t = foldTh(th), P = half(Math.max(th0, t), s), k = (((th + PI) % TAU + TAU) % TAU - PI) < 0 ? -1 : 1; return [k * P[0], P[1], P[2]]; }, c0 = th0, c1 = TAU - th0;
