@@ -31,7 +31,7 @@ function picShot(id, W = 768, H = 1024) {
   } finally { if (swap) { [S.mode, S.xray] = keep; needBody = true; settle(); } }
 }
 function picShots() {
-  const key = galKey() + JSON.stringify([S.hair, S.headTurn, S.headNod, S.hands, S.skin, S.backdrop, camera.position.toArray(), controls.target.toArray()]);
+  const key = galKey() + JSON.stringify([S.hair, S.headTurn, S.headNod, S.skin, S.backdrop, camera.position.toArray(), controls.target.toArray()]);
   if (PIC.shotKey !== key) PIC.shots = {}; PIC.shotKey = key;
   for (const [id] of PIC_VIEWS) if (PIC.views.has(id) && !PIC.shots[id]) PIC.shots[id] = picShot(id);
 }

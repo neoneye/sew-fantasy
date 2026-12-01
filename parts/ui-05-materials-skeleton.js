@@ -156,7 +156,7 @@ function buildRobot(b, head, hr, hy, footAt = {}) {
     const A = b.armLen, tE = 0.5 * A, c = t => b.armFrame(sgn, t).c, seg = (t0, t1, k) => add(gridGeo(14, 14, (u, v) => { const t = lerp(t0, t1, v), e = Math.sqrt(Math.max(0, 1 - Math.pow(2 * v - 1, 8))); return b.armPoint(sgn, (sgn > 0 ? u : 1 - u) * TAU, t, b.armR(clamp(t, 0, A)) * k * e); }, true));
     knob(c(0.5), b.armR(0) * 0.86); seg(3, tE - 2.6, 0.74); knob(c(tE), b.armR(tE) * 0.8); pin(c(tE), b.armR(tE) * 1.75, 0.38);
     seg(tE + 2.6, A - 2.2, 0.72); knob(c(A), b.armR(A) * 0.66);
-    G.add(handPlace(b, sgn).put(handBones(S.hands, robotMat, true)));
+    G.add(handPlace(b, sgn).put(handBones(robotMat, true)));
     // leg: hip ball, thigh, knee ball with its pin, shin, ankle ball, foot
     const P = p => b.poseLeg(sgn, p), cen = yy => { const S = b.legSect(yy); return P([sgn * S.cx, yy, S.cz]); };
     const leg = (y0, y1) => add(gridGeo(16, 20, (u, v) => { const yy = lerp(y0, y1, v), e = Math.sqrt(Math.max(0, 1 - Math.pow(2 * v - 1, 8))), p = b.leg(sgn, sgn > 0 ? u : 1 - u, yy), C = cen(yy); return [C[0] + (p[0] - C[0]) * K * e, p[1], C[2] + (p[2] - C[2]) * K * e]; }, true));
@@ -231,7 +231,7 @@ function buildSkeleton(b, head, hr, hy, footAt = {}) {
     // radius and ulna: side by side across the elbow, and from front to back at the wrist, the radius on the thumb's side
     const kw = Math.min(1, b.armR(la) / 2.4); tube([off(tE + 1, 0.9, 0.4), off(lerp(tE, la, 0.5), 0.7 * kw, 0.8 * kw), off(la - 0.4, 0.05, 1.05 * kw)], 0.55, 20); tube([off(tE - 1, -0.8, -0.4), off(lerp(tE, la, 0.5), -0.6 * kw, -0.7 * kw), off(la - 0.6, 0, -1.05 * kw)], 0.48, 20);
     knob(off(la - 0.4, 0.05, 1.0 * kw), 0.75 * kw, 0.6 * kw, 0.8 * kw); knob(off(la - 0.6, 0, -1.05 * kw), 0.6 * kw, 0.5 * kw, 0.6 * kw);
-    G.add(handPlace(b, sgn).put(handBones(S.hands, boneMat)));
+    G.add(handPlace(b, sgn).put(handBones(boneMat)));
   }
   knob([0, yc + 3.6, F(yc + 3).df * 0.55], 1, 1.3, 0.9);
   // skull, in the head's own group so it turns and nods with it
@@ -314,12 +314,9 @@ function buildFigure() {
       }, true), skin));
       // a sleeve's rows are too far apart to follow a sharply bent elbow, and the elbow came through them: under a sleeve it is drawn a little slimmer
       const tuck = slv && slv.spec.B && slv.spec.B(0)[1] > A1.tE + 6 ? Math.min(1.1, A1.be * 0.9) : 0;
-      const armG = gridGeo(NA, 36, (u, v) => { const t = lerp(tJ, S.hands === 'natural' ? b.armLen - b.armCuff + 0.1 : b.armLen, v); return b.armPoint(sgn, sgn > 0 ? TAU * u : -TAU * u, t, b.armR(t) - tuck * smooth(A1.tE - 7, A1.tE - 2, t) * (1 - smooth(A1.tE + 2, A1.tE + 7, t))); }, true); if (joinN) joinN.forEach((n, i) => armG.attributes.normal.setXYZ(i, ...n)); figure.add(new THREE.Mesh(armG, skin)) /* a natural hand brings the end of the forearm with it */;
-      const hp = b.armPoint(sgn, 0, b.armLen + 0.045 * H, 0), hf = b.armFrame(sgn, b.armLen), hx = new THREE.Vector3(...hf.A.u), hy2 = new THREE.Vector3(...hf.d).negate();
-      if (S.hands === 'ellipsoid') { const hand = ball(skin, 2.2, 0.052 * H, 3.6, hp[0], hp[1], hp[2]); hand.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hx, hy2, new THREE.Vector3().crossVectors(hx, hy2))); figure.add(hand); }
-      else {   // a hand with fingers: wrist at the end of the arm, fingers on along it, the palm towards the body and the thumb forward
-        const { kh, put } = handPlace(b, sgn), hand = S.hands === 'natural' ? smoothHand(yy => { const t = b.armLen + yy * kh, r = b.armR(t) / kh, o = b.armOval(t); return [r * o[0], r * o[1]]; }, b.armCuff / (HAND_CUFF * kh)) : handGroup(b.armR(b.armLen) / kh, b.armOval(b.armLen)); figure.add(put(hand));
-      }
+      const armG = gridGeo(NA, 36, (u, v) => { const t = lerp(tJ, b.armLen - b.armCuff + 0.1, v); return b.armPoint(sgn, sgn > 0 ? TAU * u : -TAU * u, t, b.armR(t) - tuck * smooth(A1.tE - 7, A1.tE - 2, t) * (1 - smooth(A1.tE + 2, A1.tE + 7, t))); }, true); if (joinN) joinN.forEach((n, i) => armG.attributes.normal.setXYZ(i, ...n)); figure.add(new THREE.Mesh(armG, skin)) /* the hand brings the end of the forearm with it */;
+      // the hand: wrist at the end of the arm, fingers on along it, the palm towards the body and the thumb forward
+      { const { kh, put } = handPlace(b, sgn); figure.add(put(smoothHand(yy => { const t = b.armLen + yy * kh, r = b.armR(t) / kh, o = b.armOval(t); return [r * o[0], r * o[1]]; }, b.armCuff / (HAND_CUFF * kh)))); }
     }
     const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
     const hq = Object.fromEntries(SF.HEAD.map(d => [d.key, (b.M[d.key] ?? d.def) / (d.unit === '%' ? 100 : 1)]));

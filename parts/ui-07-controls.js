@@ -59,8 +59,6 @@ function uiMeasures() {
   rr(bp, () => { for (const d of SF.BUST) S.M[d.key] = rnd(d); }, () => { for (const d of SF.BUST) S.M[d.key] = F0[d.key] ?? d.def; });
   for (const d of SF.BUST) slider(bp, d, () => S.M[d.key] ?? d.def, v => { S.M[d.key] = v; needBody = true; });
   for (const d of SF.MEASURES) slider(m, d, () => S.M[d.key], v => { S.M[d.key] = v; needBody = true; });
-  // Hands: three ways to draw them.
-  { const hm = $('handModes'); hm.innerHTML = ''; for (const [id, label] of [['ellipsoid', 'Ellipsoids'], ['jointed', 'Ball joints'], ['natural', 'Natural']]) { const bt = document.createElement('button'); bt.textContent = label; bt.className = S.hands === id ? 'on' : ''; bt.onclick = () => { S.hands = id; needBody = true; saveSettings(); uiMeasures(); }; hm.appendChild(bt); } }
   // Skin: the finishes, then the colour and the sliders. These act on the one shared material, so nothing is rebuilt.
   { const top = $('skinTop'), st = $('skinStyles'), P = $('skinP'); top.innerHTML = ''; st.innerHTML = ''; P.innerHTML = ''; applySkin();
     rr(top, () => { const ids = Object.keys(SKINS), any = a => a[Math.floor(Math.random() * a.length)], base = SKINS[any(ids)]; S.skin.c = base.c; S.skin.metal = Math.random() < 0.35 ? 100 : 0; S.skin.gloss = S.skin.metal ? 55 + Math.round(Math.random() * 42) : Math.round(Math.random() * 80); S.skin.refl = S.skin.metal ? 90 + Math.round(Math.random() * 60) : Math.round(Math.random() * 90); S.skin.lacquer = S.skin.metal || Math.random() < 0.5 ? 0 : Math.round(Math.random() * 100); },
