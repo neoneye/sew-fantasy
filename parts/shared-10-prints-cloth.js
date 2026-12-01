@@ -502,6 +502,7 @@
       case 'dotfoil': return 0.84 + 0.3 * h(i >> 1, j >> 1, 9) * (0.6 + 0.4 * h(i, j, 10));   /* fine dots, each throwing back a little more or less light */
       case 'foil': return 0.985 + 0.03 * h(i >> 3, j >> 1, 5);
       case 'finescales': return 1;
+      case 'bright': return 0.985 + 0.02 * ((i ^ j) & 1) + 0.012 * h(i, j >> 2, 61);   /* so fine that only a trace of it shows */
       case 'softtulle': return 0.97 + 0.04 * h(i >> 1, j, 41) + 0.02 * ((i ^ j) & 1);
       case 'voile': return 0.95 + 0.05 * h(i >> 2, j, 31) + 0.05 * h(i, j >> 2, 32) + 0.12 * Math.pow(h(i, j, 33), 8);
       case 'tricot': return 0.97 + 0.05 * ((i & 3) === 0 ? -1 : 0.3) + 0.02 * ((j & 1) ? 1 : -1);

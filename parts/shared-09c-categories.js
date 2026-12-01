@@ -34,7 +34,7 @@
     TEX('Leather and suede', 'leather croc snakeskin suede nappa'),
     TEX('Faux leather and matt coating', 'pu mattcoat'),
     TEX('Vinyl and wet look', 'vinyl holo'),
-    TEX('Glossy stretch', 'gloss pearl satinlycra'),
+    TEX('Glossy stretch', 'gloss spandex pearl satinlycra'),
     TEX('Swim tricot', 'tricot crinkle'),
     TEX('Foil and metallic', 'foil dotfoil smoothfoil metallycra crackfoil champfoil rainbowfoil duofoil snakefoil holofoil lame holodot'),
     TEX('Iridescent and holographic', 'holo holofoil hololycra holosnake holopvc holomesh filmlycra rainbowfoil pearl holodot', 'holodots'),

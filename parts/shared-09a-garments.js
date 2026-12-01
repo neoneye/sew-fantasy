@@ -197,7 +197,7 @@
     stripebikini: { name: 'Striped bikini', cloth: 'tricot', print: 'pastel', colour: '#f6efe6', thread: '#f3e9de', stretch: [0.86, 0.94], usual: ['tricot'],
       fit: [{ key: 'cup', label: 'Cup size', min: 70, max: 135, def: 104, step: 1, unit: '%' }, { key: 'rise', label: 'Bottom rise', min: -3, max: 10, def: 4.5, step: 0.5, unit: 'cm' }, { key: 'side', label: 'Side seam height', min: 2, max: 10, def: 2, step: 0.5, unit: 'cm' }],
       build: bikini },
-    blueshorts: { name: 'Glossy blue shorts', cloth: 'gloss', print: 'solid', colour: '#1c96d6', thread: '#1c96d6', stretch: [0.88, 0.94], usual: ['gloss', 'tricot', 'vinyl'],
+    blueshorts: { name: 'Glossy blue shorts', cloth: 'spandex', print: 'solid', colour: '#0097cd', thread: '#06527f', stretch: [0.88, 0.94], usual: ['spandex', 'gloss', 'tricot', 'vinyl'],
       fit: [{ key: 'length', label: 'Inside leg of the shorts', min: 1, max: 14, def: 2.5, step: 0.5, unit: 'cm' }, { key: 'cut', label: 'Hem rise at the side', min: 0, max: 8, def: 3.5, step: 0.5, unit: 'cm' }, { key: 'rise', label: 'Waistband, from the natural waist', min: -8, max: 5, def: -1, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.3, max: 2, def: 0.4, step: 0.05, unit: 'cm' }],
       build: (b, f) => trousers(b, f, { knit: true, high: true, close: true }) },
     tubetop: { name: 'Zip tube top', cloth: 'vinyl', print: 'solid', colour: '#0c0c0e', thread: '#0c0c0e', stretch: [0.9, 0.95], usual: ['vinyl', 'pu', 'holo'],

@@ -8,12 +8,15 @@ const SUN_DIR = sun.position.clone().normalize();
 function photoCloth(mat, cl) {
   mat.userData.uPhoto = { value: cl.photo ? 1 : 0 };
   mat.userData.uDuo = { value: new THREE.Color(cl.duo || '#000') }; mat.userData.uDuoK = { value: cl.duo ? 1 : 0 };   // duo: the colour the cloth turns where it is seen at a slant
+  mat.userData.uLus = { value: cl.lustre ? 1 : 0 };   // lustre: what the cloth throws back has its own colour, never white, and turned away it goes darker and deeper, as dyed bright filament does
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uDuo = mat.userData.uDuo; sh.uniforms.uDuoK = mat.userData.uDuoK;
+    sh.uniforms.uLus = mat.userData.uLus; sh.uniforms.uDuo = mat.userData.uDuo; sh.uniforms.uDuoK = mat.userData.uDuoK;
     sh.uniforms.uPhoto = mat.userData.uPhoto; sh.uniforms.uSun = { value: SUN_DIR };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPhoto;\nuniform vec3 uSun;\nuniform vec3 uDuo;\nuniform float uDuoK;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPhoto;\nuniform vec3 uSun;\nuniform vec3 uDuo;\nuniform float uDuoK;\nuniform float uLus;')
       .replace('#include <lights_physical_fragment>', `if (uDuoK > 0.5) { float dk = abs(dot(normal, normalize(vViewPosition))); diffuseColor.rgb = mix(uDuo, diffuseColor.rgb, smoothstep(0.62, 0.985, dk)); }
-#include <lights_physical_fragment>`)
+if (uLus > 0.5) { float lk = smoothstep(0.15, 0.95, abs(dot(normal, normalize(vViewPosition)))); diffuseColor.rgb = mix(pow(diffuseColor.rgb, vec3(1.5)) * 0.8, diffuseColor.rgb, lk); }
+#include <lights_physical_fragment>
+if (uLus > 0.5) { float lm = 1.0 - smoothstep(0.015, 0.1, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))); material.specularColor = mix(diffuseColor.rgb, vec3(0.07), 0.05 + 0.75 * lm); material.specularF90 = 0.06 + 0.2 * lm; }   /* black has no colour to give it, and shines grey */`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       if (uPhoto > 0.5) {
         vec3 pn = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
@@ -94,7 +97,7 @@ function buildPieces() {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
     const f = fabOf(p.id), cl = SF.CLOTHS[f.cloth];
     const mat = zip ? new THREE.MeshStandardMaterial({ ...(p.spec.hidden ? { color: p.spec.zipColour || '#121215' } : { map: zipTexture(p.spec.zipStyle || (p.spec.black ? 'black' : 'metal')) }), roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide })
-      : new THREE.MeshPhysicalMaterial({ iridescence: cl.irid || 0, iridescenceIOR: cl.metal ? 1.6 : 2.3, iridescenceThicknessRange: cl.metal ? [240, 520] : [250, 620], iridescenceThicknessMap: cl.irid && (!cl.metal || cl.flat) ? iridMap() : null, map: fabTex(f), roughness: cl.rough, metalness: cl.metal || 0, envMap: clothEnv(cl), envMapIntensity: 1.3, normalMap: clothRelief(cl), normalScale: FOIL_N, side: THREE.DoubleSide });
+      : new THREE.MeshPhysicalMaterial({ iridescence: cl.irid || 0, iridescenceIOR: cl.metal ? 1.6 : 2.3, iridescenceThicknessRange: cl.metal ? [240, 520] : [250, 620], iridescenceThicknessMap: cl.irid && (!cl.metal || cl.flat) ? iridMap() : null, map: fabTex(f), roughness: cl.rough, metalness: cl.metal || 0, envMap: clothEnv(cl), envMapIntensity: 1.3, normalMap: clothRelief(cl, p), normalScale: FOIL_N, side: THREE.DoubleSide });
     if (p.spec.mask) mat.alphaMap = maskTex(p.spec.flip);   // a motif that is cut out along its own outline
     if (!zip) { photoCloth(mat, cl); clothGlow(mat, cl); }
     const mesh = new THREE.Mesh(g, mat); mesh.userData.piece = p.id; cloth.add(mesh);
@@ -394,7 +397,7 @@ function rebuild() {
 }
 function retexture() {
   if (sockMat && garment && garment.byId.legL) { const was = !!(sockMat.map && sockMat.map.userData.open); sockMat.map = fabTex(fabOf('legL')); sockOpen(); if (was !== sockMat.map.userData.open) needBody = true; }   // a change between solid and open cloth changes how the foot is built
-  for (const o of objs) if (o.p.spec.kind !== 'zip') { const f = fabOf(o.p.id); o.mesh.material.map = fabTex(f); o.mesh.material.roughness = SF.CLOTHS[f.cloth].rough; if (o.mesh.material.userData.uPhoto) { o.mesh.material.userData.uPhoto.value = SF.CLOTHS[f.cloth].photo ? 1 : 0; o.mesh.material.userData.uDuo.value.set(SF.CLOTHS[f.cloth].duo || '#000'); o.mesh.material.userData.uDuoK.value = SF.CLOTHS[f.cloth].duo ? 1 : 0; } o.mesh.material.metalness = SF.CLOTHS[f.cloth].metal || 0; o.mesh.material.iridescence = SF.CLOTHS[f.cloth].irid || 0; o.mesh.material.iridescenceThicknessMap = SF.CLOTHS[f.cloth].irid && (!SF.CLOTHS[f.cloth].metal || SF.CLOTHS[f.cloth].flat) ? iridMap() : null; o.mesh.material.iridescenceIOR = SF.CLOTHS[f.cloth].metal ? 1.6 : 2.3; o.mesh.material.envMap = clothEnv(SF.CLOTHS[f.cloth]); o.mesh.material.normalMap = clothRelief(SF.CLOTHS[f.cloth]); clothGlow(o.mesh.material, SF.CLOTHS[f.cloth]); o.mesh.material.needsUpdate = true; }
+  for (const o of objs) if (o.p.spec.kind !== 'zip') { const f = fabOf(o.p.id); o.mesh.material.map = fabTex(f); o.mesh.material.roughness = SF.CLOTHS[f.cloth].rough; if (o.mesh.material.userData.uPhoto) { o.mesh.material.userData.uPhoto.value = SF.CLOTHS[f.cloth].photo ? 1 : 0; o.mesh.material.userData.uDuo.value.set(SF.CLOTHS[f.cloth].duo || '#000'); o.mesh.material.userData.uDuoK.value = SF.CLOTHS[f.cloth].duo ? 1 : 0; o.mesh.material.userData.uLus.value = SF.CLOTHS[f.cloth].lustre ? 1 : 0; } o.mesh.material.metalness = SF.CLOTHS[f.cloth].metal || 0; o.mesh.material.iridescence = SF.CLOTHS[f.cloth].irid || 0; o.mesh.material.iridescenceThicknessMap = SF.CLOTHS[f.cloth].irid && (!SF.CLOTHS[f.cloth].metal || SF.CLOTHS[f.cloth].flat) ? iridMap() : null; o.mesh.material.iridescenceIOR = SF.CLOTHS[f.cloth].metal ? 1.6 : 2.3; o.mesh.material.envMap = clothEnv(SF.CLOTHS[f.cloth]); o.mesh.material.normalMap = clothRelief(SF.CLOTHS[f.cloth], o.p); clothGlow(o.mesh.material, SF.CLOTHS[f.cloth]); o.mesh.material.needsUpdate = true; }
   for (const m of lineMats) m.color.set(m.userData.own || S.thread);
   for (const o of trimObjs) for (const [k, id] of o.mesh.userData.knots || []) k.material.color.set(fabOf(id).colour);
   syncMachine(); uiFabric();
