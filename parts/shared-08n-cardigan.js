@@ -41,7 +41,7 @@
       { name: 'Sew on the buttons', machine: 'buttonsew', seam: 'button', bring: trims.map(t => t.id), note: `${['Seven', 'Eight', 'Nine'][nb - 7] || nb} small buttons, the top one on the neck band. Each has a second, flat button behind it on the inside, so that the pull does not come on the knit.` },
     ];
     if (o.cuffs) {
-      const t0 = clamp(fit.sleeve, 24, body.armLen - 0.5), tE = t0 + o.cuffs; for (const sgn of [1, -1]) pieces.push(cuffRing(body, sgn, 'cuff', 'Ribbed cuff', t0 - 0.4, tE, t => body.armR(clamp(t, 0, body.armLen)) + 0.75, { fab: { cloth: 'finerib' }, nv: 12 }));
+      const t0 = clamp(fit.sleeve, 24, body.armLen - 0.5), tE = t0 + o.cuffs; for (const sgn of [1, -1]) pieces.push(cuffRing(body, sgn, 'cuff', 'Ribbed cuff', t0 - 0.4, tE, t => body.armR(clamp(t, 0, body.armLen)) + 0.75, { fab: { cloth: 'finerib' }, nv: 14, on: { f: pieces.find(p => p.id === 'cap' + (sgn > 0 ? 'L' : 'R')).chart.f, t: t0 } }));
       ops.splice(ops.findIndex(p => p.name === 'Hem the sleeves'), 1, { name: 'Link on the cuffs', machine: 'overlock4', seam: 'elastic', bring: ['cuffL', 'cuffR'], joins: ['L', 'R'].flatMap(s => [J(`cuff${s}.l`, `cuff${s}.r`, 0.2), J(`cuff${s}.t`, `cap${s}.wrist`, 1)]), caught: ['cuffL.b', 'cuffR.b'], note: 'A deep fine rib, its lower edge the cast-on edge of the knitting.' });
     }
     return { pieces, trims, ops };

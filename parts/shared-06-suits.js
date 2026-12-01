@@ -140,8 +140,10 @@
   // Hazmat suit: a loose one-piece coverall with a hood worn up, elasticated at wrists, ankles and round the face,
   // and a zip down the front. Bodice and legs are joined at the waist.
   function hazmat(body, fit) {
-    const y = body.y, H = PI / 2, yW = y.waist, e = fit.ease, shell = SF.makeShell(body, { ease: e, loose: 0.55, hangTop: y.armpit }), tc = torsoChart(shell);
-    const low = trousers(body, { length: 100, rise: 2.5, ease: e, hem: fit.hem }, { knit: true, high: true, long: true });
+    const y = body.y, H = PI / 2, yW = y.waist, e = fit.ease, loose = SF.makeShell(body, { ease: e, loose: 0.55, hangTop: y.armpit }), legs = SF.makeShell(body, { ease: e, loose: 0, full: true });
+    // the elastic draws the bodice in on to the legs at the waist, so that there is no opening between them
+    const shell = (th, q) => { const P = loose(th, q), k = smooth(yW + 7, yW + 0.8, q); if (k <= 0) return P; const Q = legs(th, q), n = outOf(Q); return lerp3(P, [Q[0] + n[0] * 0.2, Q[1], Q[2] + n[2] * 0.2], k); }, tc = { ...torsoChart(shell), f0: torsoChart(loose).f };
+    const low = trousers(body, { length: 100, rise: 3.1, ease: e, hem: fit.hem }, { knit: true, high: true, long: true });
     const pieces = low.pieces.filter(p => p.id !== 'band'), lowOps = low.ops.filter(q => !/waistband/.test(q.name));
     const yU = y.armpit - 4.5, yS = y.shoulder + 0.6, yT = y.neck + 0.2, sc = sleeveScoop(body, shell, 0.42, yU, yS), ynF = neckFn(yT, 3, 1.5), ynB = neckFn(yT, 1.2, 2);
     const fr = (a, b) => [frac(a, yW, yT), frac(b, yW, yT)], sg = (a, b) => ({ ['side' + a]: ['L', ...fr(yW, yU)], ['arm' + a]: ['L', ...fr(yU, yS)], ['sh' + a]: ['L', ...fr(yS, yT)], ['side' + b]: ['R', ...fr(yW, yU)], ['arm' + b]: ['R', ...fr(yU, yS)], ['sh' + b]: ['R', ...fr(yS, yT)], waist: ['B', 0, 1], neck: ['T', 0, 1] });
