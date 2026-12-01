@@ -1,7 +1,7 @@
   // -------- garment catalogue
   const KNIT_RIB = { cloth: 'ribknit', print: 'melange', colour: '#9c8577' };   // the taupe rib of the knitted shorts
   SF.GARMENTS = {
-    hazmat: { name: 'Hazmat suit', cloth: 'coated', print: 'solid', colour: '#f0c31c', thread: '#d4aa12', stretch: [1, 1], usual: ['coated'], props: 'mask',
+    hazmat: { name: 'Hazmat suit', cloth: 'coated', print: 'solid', colour: '#f0c31c', thread: '#d4aa12', stretch: [1, 1], usual: ['coated'],
       fit: [{ key: 'ease', label: 'Ease', min: 3, max: 9, def: 5.5, step: 0.1, unit: 'cm' }, { key: 'hem', label: 'Leg opening', min: 36, max: 70, def: 50, step: 1, unit: 'cm' }],
       build: hazmat },
     jeans: { name: 'Jeans', cloth: 'denim', print: 'solid', colour: '#3a5378', thread: '#c98a2b', stretch: [1, 1], usual: ['denim', 'stretchdenim', 'chino'],

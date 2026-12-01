@@ -321,12 +321,6 @@ function buildFigure() {
     const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
     const hq = Object.fromEntries(SF.HEAD.map(d => [d.key, (b.M[d.key] ?? d.def) / (d.unit === '%' ? 100 : 1)]));
     { const hs = hq.head; head.add(headMesh(hr, hy, { r: b.neckR * 0.84 * 0.95 / (hr * hs), p: [0, -hy / hr, (-0.3 / hs - 0.5) / hr], nod: S.headNod }, hq)); }
-    if (SF.GARMENTS[S.garment].props === 'mask') {   // a respirator worn with the garment: face piece, visor and two filters. Ready-made, like the shoes.
-      const glass = new THREE.MeshStandardMaterial({ color: '#9fb4c2', roughness: 0.08, metalness: 0.3, envMap: metalEnv(), transparent: true, opacity: 0.75 }), zf = 0.5 + hr * (0.82 + 0.2 * Math.max(0, hq.hNoseP - 1));
-      head.add(ball(dark, hr * 0.56, hr * 0.5, hr * 0.34, 0, hy - hr * 0.28, zf)); head.add(ball(glass, hr * 0.52, hr * 0.24, hr * 0.22, 0, hy + hr * 0.16, zf + hr * 0.08));
-      for (const sx of [1, -1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(hr * 0.2, hr * 0.2, hr * 0.2, 18), dark); c.rotation.set(PI / 2, 0, -sx * 0.7); c.position.set(sx * hr * 0.46, hy - hr * 0.5, zf + hr * 0.12); head.add(c); }
-      head.add(ball(dark, hr * 0.14, hr * 0.14, hr * 0.16, 0, hy - hr * 0.42, zf + hr * 0.3));
-    }
     const skel = (S.xrayKind === 'robot' ? buildRobot : buildSkeleton)(b, head, hr, hy, footAt); skel.userData.bone = true; figure.add(skel);
     head.rotation.set(-S.headNod * PI / 180, S.headTurn * PI / 180, 0, 'YXZ'); head.scale.setScalar((b.M.head ?? 100) / 100); figure.add(head);
     if (S.hair.style !== 'none' && HEAD_BASE) {

@@ -169,9 +169,9 @@
       { name: 'Close side and underarm seams of the bodice', machine: 'safety5', seam: 'superimposed', joins: [J('front.sideL', 'back.sideL', 0.1), J('front.sideR', 'back.sideR', 0.1), J('sleeveL.underA', 'sleeveL.underB'), J('sleeveR.underA', 'sleeveR.underB')], note: 'One run from the waist, through the armpit and down to the wrist.' },
       ...lowOps,
       { name: 'Waist seam with elastic', machine: 'overlock4', seam: 'elastic', joins: [J('front.waist', 'frontR.waist+frontL.waist', 0.45), J('back.waist', 'backL.top+backR.top', 0.45)], note: 'The loose bodice is gathered on to the legs with elastic in the seam, which keeps the suit from riding up when the wearer bends.' },
-      { name: 'Attach the hood', machine: 'safety5', seam: 'superimposed', bring: ['hood'], stitch: [{ e: 'hood.b', in: 0.4 }], note: 'The hood is sewn round the neckline. It is worn up, over the straps of the respirator.' },
+      { name: 'Attach the hood', machine: 'safety5', seam: 'superimposed', bring: ['hood'], stitch: [{ e: 'hood.b', in: 0.4 }], note: 'The hood is sewn round the neckline. It is worn up.' },
       Z.op,
-      { name: 'Elasticate the wrists and the face opening', machine: 'zigzag', seam: 'elastic', stitch: ['sleeveL.wrist', 'sleeveR.wrist', 'hood.l', 'hood.r'].map(e => ({ e, in: 0.4, zig: true })), note: 'Elastic is zigzagged into the wrists and round the face opening so they close on the gloves and on the mask. The gaps that remain are sealed with tape when the suit is put on.' },
+      { name: 'Elasticate the wrists and the face opening', machine: 'zigzag', seam: 'elastic', stitch: ['sleeveL.wrist', 'sleeveR.wrist', 'hood.l', 'hood.r'].map(e => ({ e, in: 0.4, zig: true })), note: 'Elastic is zigzagged into the wrists and round the face opening so they close on the gloves and on the face. The gaps that remain are sealed with tape when the suit is put on.' },
     ];
     return { pieces, trims: [], ops, legs: low.legs };
   }
