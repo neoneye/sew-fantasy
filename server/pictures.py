@@ -119,10 +119,14 @@ def models():
 
 
 # ---- what the model is told
-def build_prompt(views, outfit, scene, aspect):
+# Who is shown; "" leaves it to the model.
+PEOPLE = {"woman": "a woman", "man": "a man", "other": "a non-binary person, neither a man nor a woman", "": "a person"}
+
+
+def build_prompt(views, outfit, scene, aspect, person=""):
     sides = "; ".join(f"picture {i + 1} from {VIEWS[v]}" for i, v in enumerate(views))
     one = len(views) == 1
-    return f"""Make one picture, with the aspect ratio {aspect}, of a person wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
+    return f"""Make one picture, with the aspect ratio {aspect}, of {PEOPLE[person]} wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
 
 The scene: {scene or 'a plain studio, photographed in soft light'}
 

@@ -147,6 +147,13 @@ class Case(unittest.TestCase):
         self.assertIn("a beach", body["prompt"])
         self.assertEqual(self.get("/pictures/" + r.json["file"]).data, PNG)
 
+    def test_who_is_shown(self):
+        for person, said in (("woman", "of a woman wearing"), ("man", "of a man wearing"), ("other", "of a non-binary person"), ("", "of a person wearing"), (None, "of a person wearing")):
+            Fake.seen.clear()
+            r = self.ask(model=FLUX, person=person)
+            self.assertEqual((r.status_code, r.json["person"]), (200, person or ""), r.text)
+            self.assertIn(said, Fake.seen[0][2]["prompt"])
+
     def test_errors_from_an_image_model(self):
         for mode, word in ((401, "key"), (402, "credit"), (403, "limit reached"), (500, "limit reached"), ("words", "without a picture"), ("svg", "without a picture")):
             Fake.mode = mode; Fake.seen.clear()
@@ -207,7 +214,7 @@ class Case(unittest.TestCase):
     def test_bad_requests(self):
         v = {"view": "front", "image": PNG_URL}
         for over in ({"views": []}, {"views": [v] * 6}, {"views": "x"}, {"views": [{"view": "inside", "image": PNG_URL}]}, {"views": [{"view": "front", "image": "http://x/y.png"}]},
-                     {"views": [{"view": "front", "image": PNG_URL.replace("png", "jpeg", 1)}]}, {"views": [{"view": "front"}]}, {"model": "b/text"}, {"model": None}, {"aspect": "7:1"}, {"scene": "x" * 5000}, {"outfit": 3}):
+                     {"views": [{"view": "front", "image": PNG_URL.replace("png", "jpeg", 1)}]}, {"views": [{"view": "front"}]}, {"model": "b/text"}, {"model": None}, {"aspect": "7:1"}, {"scene": "x" * 5000}, {"outfit": 3}, {"person": "robot"}, {"person": ["man"]}):
             r = self.ask(**over)
             self.assertEqual(r.status_code, 400, over)
             self.assertIn("error", r.json)

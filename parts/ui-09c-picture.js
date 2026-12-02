@@ -10,7 +10,10 @@ const PIC_SCENES = {
   'Oil painting': 'An oil painting in the manner of a formal 19th century portrait, full length, in a dim interior.',
   'Dream': 'A surreal dream: the person floats above an endless chequered plain, and huge spools of thread drift in a pink sky.',
 };
-const PIC = { views: new Set(['front', 'back']), shots: {}, shotKey: '', made: [], on: -1, busy: 0, timer: 0, status: null };
+// Who the model is asked to show: as the mannequin (Woman or Man in Model), chosen here, or left to the model.
+const PIC_PEOPLE = [['auto', 'Auto'], ['woman', 'Woman'], ['man', 'Man'], ['other', 'Other'], ['', 'Leave out']];
+const picPerson = () => PIC.person === 'auto' ? (SF.FORMS[S.form].sex === 'Man' ? 'man' : 'woman') : PIC.person;
+const PIC = { person: 'auto', views: new Set(['front', 'back']), shots: {}, shotKey: '', made: [], on: -1, busy: 0, timer: 0, status: null };
 
 // What the figure wears, in words, for what a picture leaves open: which cloth it is, and the shoes.
 function outfitText() {
@@ -41,6 +44,7 @@ function initPicture() {
   $('picTab').hidden = false;
   for (const [id, name] of PIC_VIEWS) { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'ck'; c.type = 'checkbox'; c.checked = PIC.views.has(id); c.onchange = () => { if (c.checked) PIC.views.add(id); else PIC.views.delete(id); showPicture(); }; l.append(c, name); $('picViews').append(l); }
   for (const [name, text] of Object.entries(PIC_SCENES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { $('picScene').value = text; picPaint(); }; $('picScenes').append(b); }
+  for (const [id, name] of PIC_PEOPLE) { const b = document.createElement('button'); b.textContent = name; b.dataset.p = id; b.onclick = () => { PIC.person = id; picPaint(); }; $('picPeople').append(b); }
   $('picScene').value = PIC_SCENES['Studio photo']; $('picScene').oninput = picPaint;
   $('picGo').onclick = picGo;
   $('picSave').onclick = () => { const m = PIC.made[PIC.on]; if (!m) return; const a = document.createElement('a'); a.href = 'pictures/' + m.file; a.download = `sew-fantasy-${m.file}`; document.body.appendChild(a); a.click(); a.remove(); };
@@ -71,6 +75,8 @@ function showPicture() {
 function picPaint() {
   const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0]));
   $('picSent').innerHTML = ''; for (const [id, name] of ids) if (PIC.shots[id]) { const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption'); im.src = PIC.shots[id]; im.alt = name; c.textContent = name; f.append(im, c); $('picSent').append(f); }
+  for (const b of $('picPeople').children) b.className = b.dataset.p === PIC.person ? 'on' : '';
+  const who = picPerson(); $('picPersonNote').textContent = PIC.person === 'auto' ? `As the mannequin: the picture shows a ${who}.` : who === 'other' ? 'The picture shows a person who is neither a man nor a woman.' : who ? `The picture shows a ${who}.` : 'The model is not told, and decides by itself.';
   for (const b of $('picScenes').children) b.className = PIC_SCENES[b.textContent] === $('picScene').value ? 'on' : '';
   const ready = PIC.status && PIC.status.key && ids.length && !PIC.busy; $('picGo').disabled = !ready;
   $('picGo').textContent = PIC.busy ? 'Waiting for the picture…' : 'Generate picture';
@@ -90,7 +96,7 @@ function picPaint() {
 async function picGo() {
   if (PIC.busy) return;
   picShots(); const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])).map(v => v[0]), t0 = performance.now();
-  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), scene: $('picScene').value, model: $('picModel').value, aspect: $('picAspect').value };
+  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: $('picAspect').value };
   PIC.busy = 1; picPaint(); const tell = () => picSay(`The model is at work: ${Math.round((performance.now() - t0) / 1000)} s`); tell(); PIC.timer = setInterval(tell, 1000);
   try {
     const r = await fetch('api/pictures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) }), d = await r.json().catch(() => ({}));

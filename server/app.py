@@ -85,12 +85,14 @@ def create_app(folder=None):
         q = request.get_json(silent=True)
         if not isinstance(q, dict):
             return jsonify(error="The request is not JSON."), 400
-        views, model, aspect = q.get("views"), q.get("model"), q.get("aspect")
+        views, model, aspect, person = q.get("views"), q.get("model"), q.get("aspect"), q.get("person") or ""
         texts = {k: q.get(k) or "" for k in ("title", "outfit", "scene")}
         if not isinstance(views, list) or not 1 <= len(views) <= MAX_VIEWS or not all(isinstance(v, dict) and v.get("view") in pictures.VIEWS for v in views):
             return jsonify(error=f"Between 1 and {MAX_VIEWS} views of the mannequin are needed."), 400
         if not all(isinstance(t, str) and len(t) <= 4000 for t in texts.values()):
             return jsonify(error="The text is too long."), 400
+        if not isinstance(person, str) or person not in pictures.PEOPLE:
+            return jsonify(error="Unknown person: woman, man, other or nothing."), 400
         known = next((m for m in pictures.models() if m["id"] == model), None)
         if not known:
             return jsonify(error="Unknown model."), 400
@@ -100,7 +102,7 @@ def create_app(folder=None):
             images = [pictures.decode_data_url(v.get("image")) for v in views]
         except (ValueError, TypeError) as e:
             return jsonify(error=f"A view of the mannequin could not be read: {e}."), 400
-        prompt = pictures.build_prompt([v["view"] for v in views], texts["outfit"].strip(), texts["scene"].strip(), aspect)
+        prompt = pictures.build_prompt([v["view"] for v in views], texts["outfit"].strip(), texts["scene"].strip(), aspect, person)
         try:
             r = pictures.generate(images, prompt, model, aspect, known["kind"])
         except pictures.PictureError as e:
@@ -108,7 +110,7 @@ def create_app(folder=None):
         # kept on disk: it has been paid for
         folder.mkdir(parents=True, exist_ok=True)
         stem = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3)
-        note = {"file": f"{stem}.{pictures.KINDS[r['mime']]}", "made": time.strftime("%Y-%m-%d %H:%M"), "title": texts["title"], "scene": texts["scene"],
+        note = {"file": f"{stem}.{pictures.KINDS[r['mime']]}", "made": time.strftime("%Y-%m-%d %H:%M"), "title": texts["title"], "scene": texts["scene"], "person": person,
                 "model": model, "aspect": aspect, "cost": r["cost"], "seconds": r["seconds"], "text": r["text"], "prompt": prompt}
         (folder / note["file"]).write_bytes(r["data"])
         (folder / f"{stem}.json").write_text(json.dumps(note, ensure_ascii=False, indent=1), encoding="utf-8")
