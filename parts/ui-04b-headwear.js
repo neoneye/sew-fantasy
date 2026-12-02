@@ -36,6 +36,8 @@ function hwFace() {
 const hwTent = (face, R, slope, n = 2) => (x, y) => { let m = -9; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const dx = a * R / n, dy = b * R / n, d = Math.hypot(dx, dy); if (d <= R * 1.01) m = Math.max(m, face(x + dx, y + dy) - slope * d); } return m; };
 // where a band meets the head: the angle down from the top at which the head's surface comes down to the band's height
 function hwPhB(rad, band, th) { const yb = band(th); let lo = 0.02, hi = PI * 0.97; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (rad(th, m) * Math.cos(m) > yb) lo = m; else hi = m; } return (lo + hi) / 2; }
+// how high the head's surface is above the point (x, z), for a dented crown to keep clear of it
+function hwTopAt(rad, x, z) { const d = Math.hypot(x, z), th = Math.atan2(x, z); let lo = 0, hi = PI / 2; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (rad(th, m) * Math.sin(m) < d) lo = m; else hi = m; } return rad(th, lo) * Math.cos(lo); }
 // a grid surface with some of its quads left out (keep(u, v) at each quad's middle)
 function hwGrid(nu, nv, fn, keep, closeU) {
   const g = gridGeo(nu, nv, fn, closeU); if (!keep) return g;
@@ -151,7 +153,7 @@ const HEADWEAR = {
     G.add(new THREE.Mesh(hwRev(160, 60, (th, v) => { const yb = band(th);
       if (v < 0.7) { const s = v / 0.7; return [side(th, s), yb + (Yt - c(1) - yb) * s]; }
       const s = (v - 0.7) / 0.3, rho = 1 - s, r = side(th, 1) * rho, x = r * Math.sin(th), z = r * Math.cos(th), round = c(1) * Math.sin(Math.min(1, s / 0.3) * PI / 2), crease = c(3.4) * Math.exp(-Math.pow(x / (0.16 + 0.08 * hwSm(0.5, -0.5, z)), 2)) * (1 - Math.pow(rho, 4));
-      return [r, Yt - c(1) + round - crease]; }), m.felt));
+      const a = Yt - c(1) + round - crease, b = hwTopAt(rad, x, z) + c(o.hair ? 1 : 0.6), k = c(0.8); return [r, (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2]; }), m.felt));   // the crease never reaches down to the head
     G.add(new THREE.Mesh(hwRev(160, 4, (th, v) => { const yb = band(th), s = c(3.2) * v / (Yt - c(1) - yb); return [side(th, s) + c(0.1), yb + c(3.2) * v]; }), m.feltBand));   // the ribbon
     const bow = new THREE.Mesh(new THREE.BoxGeometry(c(0.5), c(2.6), c(3)), m.feltBand), bt = PI / 2 + 0.25; bow.position.set((side(bt, 0.1) + c(0.3)) * Math.sin(bt), band(bt) + c(1.6), (side(bt, 0.1) + c(0.3)) * Math.cos(bt)); bow.rotation.y = bt; G.add(bow);   // a flat bow on the left
     G.add(new THREE.Mesh(hwBrim(rim, band, () => c(5.8), (th, t) => c(5.8) * t * (0.3 * Math.pow(Math.max(0, -Math.cos(th)), 1.5) - 0.32 * Math.pow(Math.max(0, Math.cos(th)), 1.5)) + c(0.6) * t * t * Math.pow(Math.sin(th), 2), c(0.35)), m.felt));   // snapped down in front, up behind
