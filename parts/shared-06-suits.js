@@ -28,22 +28,23 @@
         // bust panel
         const a0 = sgn > 0 ? 0.07 : -0.82, a1 = sgn > 0 ? 0.82 : -0.07, q0 = y.under - 0.5, q1 = y.bust + 7.5; gold.push('gold' + s);
         pieces.push({ id: 'gold' + s, name: `Gold bust panel, ${sgn > 0 ? 'left' : 'right'}`, chart: tc, grain: (a0 + a1) / 2, nu: 10, nv: 10, layer: 1, fab: GOLD, B: lin([a0, q0], [a1, q0]), T: u => [lerp(a0, a1, u), q1 - 5 * Math.abs(sgn > 0 ? 1 - u : u) * 0 - 4.5 * (sgn > 0 ? 1 - u : u) * 0 - 5 * (sgn > 0 ? Math.max(0, 0.5 - u) : Math.max(0, u - 0.5))], L: lin([a0, q0], [a0, sgn > 0 ? q1 - 2.5 : q1]), R: lin([a1, q0], [a1, sgn > 0 ? q1 : q1 - 2.5]) });
-        // the shoulder piece: a shell like a scallop's, fanned over the shoulder. Its ribs start together at a point on the outside
-        // of the arm, a hand's width down, and swirl up and over the shoulder to a wide rim that runs from the front, past the collar,
-        // to the back. It sits on the joint, so it follows most of the way when the arm is lifted; it is cut from the resting pose.
+        // the shoulder piece, after the owner's design sheet: a stiff shell like half a lemon, about 26 cm from beside the neck out
+        // over the shoulder, 20 cm from front to back and 18 cm deep down the arm. Its ribs run from a point beside the collar to a
+        // point on the outside of the arm, twisting as they go; each is a plate that laps over the next, and the front and back
+        // edges turn out in a lip. It sits on the joint, so it follows most of the way when the arm is lifted; it is cut from the resting pose.
         const sh = (A0, A1) => { const d = norm(A1 ? [0, 1, 2].map(i => 0.3 * A0.d[i] + 0.7 * A1.d[i]) : A0.d), u0 = A1 ? [0, 1, 2].map(i => 0.3 * A0.u[i] + 0.7 * A1.u[i]) : A0.u, k = u0[0] * d[0] + u0[1] * d[1] + u0[2] * d[2], u = norm([u0[0] - k * d[0], u0[1] - k * d[1], u0[2] - k * d[2]]), w = norm(cross(d, u)); return { S: A0.S, d, u, w: w[2] < 0 ? w.map(v => -v) : w }; };
-        const aR = body.armR(0), R0 = aR + 6, NR = 8;
-        const RT = 60 * PI / 180;   // turned round the upright, so that its back swings out: the ribs over the top run from the front of the collar out towards the back of the arm
-        const dome = (F0, ribs) => (p, q) => {
-          const v = (a, b) => [0, 1, 2].map(i => a[i] * b), add = (...a) => [0, 1, 2].map(i => a.reduce((t, x) => t + x[i], 0)), F = { ...F0, u: add(v(F0.u, Math.cos(RT)), v(F0.w, Math.sin(RT))), w: add(v(F0.w, Math.cos(RT)), v(F0.u, -Math.sin(RT))) };
-          const eH = norm(add(v(F.u, 1), v(F.d, 0.75), v(F.w, 0.12 * p))), b = 1.45 * p, eR = norm(add(v(add(v(F.d, -0.92), v(F.u, -0.3)), Math.cos(b)), v(F.w, Math.sin(b)), v(F.d, 0.25 * p * p)));
-          const dir = norm(add(v(eH, 1 - q), v(eR, q), v(norm(add(eH, eR)), 0.55 * Math.sin(PI * q)))), rim = smooth(0.62, 1, q);
-          const ph = 0.5 * NR * (p + 1) + 1.6 * q * q, rib = ribs ? (0.85 * Math.pow(Math.abs(Math.sin(PI * ph)), 0.45) - 0.45) * smooth(0, 0.25, q) * (1 - 0.5 * rim) : 0;
-          const R = lerp(aR + 1.3, R0, Math.sin(PI / 2 * Math.min(1, q / 0.45))) * (1 - 0.34 * rim * (0.4 + 0.6 * p * p)) + rib + 0.5 * Math.pow(smooth(0.9, 1, q), 2);
-          return add(F.S, v(F.d, -0.8), v(dir, R));
+        const aR = body.armR(0), RM = 11.5, NR = 8, TW = 1.7, PH = 1.6, WK = 0.82;
+        const dome = (F, ribs) => (p, q0) => {
+          const v = (a, b) => [0, 1, 2].map(i => a[i] * b), add = (...a) => [0, 1, 2].map(i => a.reduce((t, x) => t + x[i], 0)), dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+          const q = lerp(0.03, 0.97, q0), Pi = add(F.S, v(F.u, -9), v(F.d, -(aR + 4))), Po = add(F.S, v(F.u, aR + 1.8), v(F.d, 7)), A = norm(add(Po, v(Pi, -1)));
+          const up = add(v(F.u, 0.7), v(F.d, -1.3)), N = norm(add(up, v(A, -dt(up, A)))), W = norm(cross(A, N)), Wf = dt(W, F.w) < 0 ? v(W, -1) : W;
+          const ph = PH * p, lip = smooth(0.82, 1, Math.abs(p)), r = RM * Math.pow(Math.sin(PI * Math.pow(q, 0.9)), 0.55) * (1 + 0.1 * lip);
+          const s = ribs ? ((0.5 * NR * (p + 1) + TW * (q - 0.5)) % 1 + 1) % 1 : 0, rib = ribs ? 0.75 * (smooth(0, 0.82, s) - smooth(0.86, 1, s)) * Math.pow(Math.sin(PI * q), 0.5) : 0;
+          const R = r + rib + 0.9 * lip * Math.sin(PI * q);
+          return add(lerp3(Pi, Po, q), v(N, R * Math.cos(ph)), v(Wf, WK * R * Math.sin(ph)));
         };
         const pc = { orient: sgn, f: dome(sh(body.rest.arms[sgn], body.arms[sgn]), true), f0: dome(sh(body.rest.arms[sgn]), false) };
-        pieces.push({ id: 'pauldron' + s, name: `Shoulder piece, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 160, nv: 60, fab: GOLD, B: lin([-1, 0], [1, 0]), T: lin([-1, 1], [1, 1]), L: lin([-1, 0], [-1, 1]), R: lin([1, 0], [1, 1]) });
+        pieces.push({ id: 'pauldron' + s, name: `Shoulder piece, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 200, nv: 70, fab: GOLD, B: lin([-1, 0], [1, 0]), T: lin([-1, 1], [1, 1]), L: lin([-1, 0], [-1, 1]), R: lin([1, 0], [1, 1]) });
       }
     }
     if (o.gold) {
