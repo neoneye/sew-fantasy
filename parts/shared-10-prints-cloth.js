@@ -171,6 +171,21 @@
     });
     return scrollPic = { S, cov, lum };
   };
+  // Tartan: one sett across the tile, mirrored about its middle; the same stripes run both ways, and where a warp
+  // stripe crosses a weft stripe the colours alternate thread by thread along the diagonals of the twill.
+  const SETT = [[0.05, [24, 30, 66]], [0.012, [236, 200, 60]], [0.05, [24, 30, 66]], [0.13, 'g'], [0.04, [22, 74, 44]], [0.008, [240, 240, 236]], [0.04, [22, 74, 44]], [0.17, 'g']];
+  function tartanAt(x, y, g) { const tot = SETT.reduce((a, b) => a + b[0], 0), at = t => { t = t - Math.floor(t); let u = (t < 0.5 ? t : 1 - t) * 2 * tot; for (const [w, c] of SETT) { if (u < w) return c === 'g' ? g : c; u -= w; } return g; };
+    const i = Math.floor(x * 512), j = Math.floor(y * 512), a = at(x), b = at(y); return ((i + j) >> 1) & 1 ? a : b; }
+  // Big hibiscus flowers with five broad petals, among long dark palm leaves, scattered round a ground colour.
+  function hibiscusAt(x, y, g) {
+    let c = g;
+    for (let k = 0; k < 14; k++) { const lx = hash2(k, 1, 61), ly = hash2(k, 2, 61), a = hash2(k, 3, 61) * TAU, dx = wrapD(x - lx), dy = wrapD(y - ly), u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a), L = 0.17, W = 0.032 * Math.sqrt(Math.max(0, 1 - (u / L) ** 2));
+      if (Math.abs(u) < L && Math.abs(v) < W) { const rib = Math.abs(v) < 0.0016 || Math.abs(wrapD(u * 50 + Math.abs(v) * 70)) < 0.06; c = rib ? [70, 120, 70] : mix([22, 92, 52], [44, 132, 70], 0.5 + 0.5 * Math.sin(u * 40)); } }
+    for (let k = 0; k < 10; k++) { const fx = hash2(k, 4, 62), fy = hash2(k, 5, 62), R = 0.075 + 0.035 * hash2(k, 6, 62), dx = wrapD(x - fx), dy = wrapD(y - fy), r = Math.hypot(dx, dy), th = Math.atan2(dy, dx) + hash2(k, 7, 62) * TAU, edge = R * (0.72 + 0.28 * Math.abs(Math.cos(2.5 * th)));
+      if (r < edge) { const P = [[226, 40, 64], [240, 120, 60], [238, 82, 140], [236, 200, 70], [244, 240, 232]][k % 5]; c = r < R * 0.14 ? [120, 20, 40] : mix(P, [255, 255, 255], 0.18 * Math.pow(r / edge, 3)); if (Math.abs(wrapD(th * 5 / TAU)) < 0.03 && r > R * 0.14) c = mix(c, [0, 0, 0], 0.25); }
+      const st = Math.abs(dx * Math.sin(1.1) - dy * Math.cos(1.1)); if (r < R * 0.9 && st < 0.0018 && dx * Math.cos(1.1) + dy * Math.sin(1.1) > 0) c = [250, 220, 90]; }   /* the long stamen */
+    return c;
+  }
   function printAt(print, x, y, g) {
     switch (print) {
       case 'dragon': return dragonAt(x, y, g);
@@ -337,6 +352,11 @@
       case 'floral': return floralAt(x, y, g);
       case 'embroidery': return embroideryAt(x, y, g);
       case 'camo': return camoAt(x, y, g);
+      case 'seerstripe': return ((x * 20 + 0.25) % 1) < 0.5 ? [246, 246, 243] : g;   /* white puckered stripes between coloured flat ones, matching the weave */
+      case 'tartan': return tartanAt(x, y, g);
+      case 'hibiscus': return hibiscusAt(x, y, g);
+      case 'tweedmix': { const i = Math.floor(x * 512), j = Math.floor(y * 512), a = hash2(i >> 2, j >> 1, 91), b = hash2(i >> 1, j >> 2, 92); return a < 0.14 ? [246, 238, 226] : a < 0.22 ? [226, 120, 150] : b < 0.1 ? [32, 30, 34] : b < 0.16 ? mix(g, [255, 255, 255], 0.4) : mix(g, [0, 0, 0], 0.12 * hash2(i, j, 93)); }   /* a ground of the given colour with flecks of cream, pink and black yarn */
+      case 'hivistape': { const band = (a, b) => y > a && y < b; return band(0.52, 0.575) || band(0.7, 0.755) ? [214, 216, 218] : g; }   /* two bands of silver tape across every piece */
     }
     return g;
   }
@@ -539,6 +559,15 @@
       case 'softtulle': return 0.97 + 0.04 * h(i >> 1, j, 41) + 0.02 * ((i ^ j) & 1);
       case 'voile': return 0.95 + 0.05 * h(i >> 2, j, 31) + 0.05 * h(i, j >> 2, 32) + 0.12 * Math.pow(h(i, j, 33), 8);
       case 'tricot': return 0.97 + 0.05 * ((i & 3) === 0 ? -1 : 0.3) + 0.02 * ((j & 1) ? 1 : -1);
+      case 'latex': return 1;   /* a rubber sheet: no weave at all */
+      case 'neoprene': return 0.96 + 0.05 * h(i >> 1, j, 81) + 0.03 * ((i ^ (j >> 1)) & 1);   /* the jersey laminated to the foam */
+      case 'seersucker': { const u = (i * 20 / S + 0.25) % 1; return u < 0.5 ? 0.9 + 0.16 * (0.5 + 0.5 * Math.sin(TAU * (j * 36 / S + 0.3 * Math.sin(TAU * i * 7 / S)))) : ((i ^ j) & 1 ? 1.03 : 0.97); }   /* puckered stripes and flat ones, 6 mm each */
+      case 'pleat': { const u = (i * 64 / S) % 1; return 0.84 + 0.2 * Math.sin(Math.PI * u); }   /* pleats 4 mm apart, darker in the folds */
+      case 'delphos': { const u = i * 110 / S + 0.6 * Math.sin(TAU * (3 * j / S + i / S)) + 0.25 * Math.sin(TAU * (11 * j / S)), f = u - Math.floor(u); return 0.86 + 0.18 * Math.pow(Math.sin(Math.PI * f), 0.7) + 0.03 * h(i >> 4, j, 83); }   /* tiny pleats, a little uneven */
+      case 'crystal': { const N = 18, v = j * N / S, r = Math.floor(v), u = i * N / S + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy); return d < 0.13 ? 1.75 - 2 * d : 0.97 + 0.04 * ((i ^ j) & 1); }   /* small stones in a half-drop on a fine net */
+      case 'discs': { const N = 10, v = j * N / S, r = Math.floor(v), u = i * N / S + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy); if (d < 0.43) return 1.05 - 0.12 * d + 0.03 * Math.sin(TAU * 40 * d); const ring = Math.abs(Math.hypot(Math.abs(fx) - 0.5, fy) - 0.1); return ring < 0.03 ? 0.95 : 0.3; }   /* round plates with a wire ring between each pair, dark in the gaps */
+      case 'boucle': { const N = 64, x = i * N / S, y = j * N / S, cx = Math.floor(x), cy = Math.floor(y); let m = 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const gx = cx + a, gy = cy + c, wx = ((gx % N) + N) % N, wy = ((gy % N) + N) % N, r = Math.hypot(gx + h(wx, wy, 84) - x, (gy + h(wx, wy, 85) - y) * 1.2); m = Math.max(m, Math.exp(-(((r - 0.32 - 0.15 * h(wx, wy, 86)) / 0.11) ** 2))); } return 0.74 + 0.36 * m; }   /* little loops of yarn, jumbled */
+      case 'wax': { const d = (2 * i + j) & 3; return (d < 1 ? 1.06 : d < 2 ? 1 : 0.94) * (0.9 + 0.14 * h(i >> 4, j >> 4, 87) * h(i >> 2, j >> 3, 88)); }   /* a close twill, mottled where the wax lies thicker */
     }
     return 1;
   }
