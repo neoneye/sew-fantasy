@@ -62,7 +62,9 @@
     const aside = (P, sgn) => {
       const A = body.arms[sgn], k = broad * smooth(0.15, 0.7, A.d[2]) * smooth(0.5, 3.5, P[2]); if (k <= 0) return P;
       const t = (P[2] - A.S[2]) / A.d[2], ey = (P[1] - A.S[1] - A.d[1] * t) * A.d[2] / Math.hypot(A.d[1], A.d[2]), R = F.rArm(sgn, Math.max(0, t)) + 1.2; if (Math.abs(ey) >= R) return P;
-      const X = sgn * P[0], xc = xs - (xs - sgn * (A.S[0] + A.d[0] * t) + R) * Math.sqrt(1 - (ey / R) ** 2), a0 = xc - 4; if (X <= a0) return P;
+      // The edge is only ever drawn in. An arm held out as well as forward passes outside the armhole, and drawing the edge
+      // "in" to it pushed the cloth out, row by row, into a staircase under the arm.
+      const X = sgn * P[0], xc = xs - (xs - sgn * (A.S[0] + A.d[0] * t) + R) * Math.sqrt(1 - (ey / R) ** 2), a0 = xc - 4; if (xc >= xs || X <= a0) return P;
       return [sgn * lerp(X, a0 + 4 * (X - a0) / (Math.max(xs, X) - a0), k), P[1], P[2]];
     };
     return P => { const sgn = P[0] >= 0 ? 1 : -1; if (P[1] < F.y0 + 4 || P[1] > F.yTop) return P; const Q = aside(P, sgn), A = F.arm(sgn, Q); if (A.d > F.K + 1) return Q; const h = F.hang[sgn], w = smooth(yU - lerp(7, -1, h), yU + lerp(-1, 4.5, h), Q[1]); /* under a hanging arm only what is in front of it and behind it */ return w > 0 ? SF.vec.lerp3(Q, clearOf(F, sgn, Q, 0.35, false), w) : Q; };

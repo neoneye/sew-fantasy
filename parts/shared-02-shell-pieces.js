@@ -5,7 +5,7 @@
     const close = full && loose > 0 && loose < 0.6;
     const NT = 96, DY = 0.5, y1 = body.y.neck + 3, NY = Math.ceil(y1 / DY) + 2, yLow = body.y.crotch - body.CAP;
     const off = yLow - Math.floor(yLow / DY) * DY;   // the rows are aligned to the crotch line, so the keel is a row of its own whatever the inside leg
-    const px = new Float32Array(NT * NY), pz = new Float32Array(NT * NY);
+    const px = new Float32Array(NT * NY), pz = new Float32Array(NT * NY), ang = new Float32Array(NT * NY), hung = new Uint8Array(NT * NY);
     for (let i = 0; i < NT; i++) {
       const th = -PI + TAU * i / NT;
       let run = 0, last = 0, dx = Math.sin(th), dz = Math.cos(th);
@@ -23,8 +23,16 @@
         // the hips down and falls on from what it has at the crotch; going over to the hips' full width there made a ledge.
         if (yy <= hangTop) { run = Math.max(run, base); if (yy >= yLow - 1e-9) last = g = lerp(base, run, close ? lerp(loose, 0.6, smooth(body.y.hip, yLow, yy)) : loose); else g = close ? last : loose > 0 ? run : 0; }
         g += flare * Math.max(0, flareTop - yy);
-        px[j * NT + i] = dx * g; pz[j * NT + i] = dz * g;
+        px[j * NT + i] = dx * g; pz[j * NT + i] = dz * g; ang[j * NT + i] = Math.atan2(dx, dz); hung[j * NT + i] = loose > 0 && yy <= hangTop ? 1 : 0;
       }
+    }
+    // Where the body comes out again below a hanging part (the hips), a column takes the body's direction again all at once, by a
+    // few degrees in one row and in a different row for each column, which showed as short horizontal creases. So down the hanging
+    // part each column's direction is smoothed over a couple of centimetres; how far out it lies is kept.
+    if (loose > 0) for (let i = 0; i < NT; i++) for (let j = 0; j < NY; j++) {
+      const c = j * NT + i; if (!hung[c]) continue;
+      let s = 0, w = 0; for (let k = -4; k <= 4; k++) { const jj = j + k; if (jj < 0 || jj >= NY || !hung[jj * NT + i]) continue; let d = ang[jj * NT + i] - ang[c]; d -= TAU * Math.round(d / TAU); const g = 5 - Math.abs(k); s += g * d; w += g; }
+      const a = ang[c] + s / w, g = Math.hypot(px[c], pz[c]); px[c] = Math.sin(a) * g; pz[c] = Math.cos(a) * g;
     }
     return (th, yy) => {
       let ft = ((th + PI) / TAU) % 1; if (ft < 0) ft += 1;
