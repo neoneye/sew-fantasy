@@ -102,7 +102,13 @@ function setGarment(id) {
 // is first opened. The groups the chosen garment is in are marked.
 let catIds = null;   // the garments of the group last picked from, which the arrow keys step through
 function paintCats() { for (const d of $('cats').querySelectorAll('details')) { d.classList.toggle('has', d._ids.includes(S.garment)); for (const b of d.querySelectorAll('button')) b.className = b.dataset.g === S.garment ? 'on' : ''; } }
-function setCat(on) { S.cat = on; document.body.dataset.cat = on ? '1' : '0'; for (const b of $('subtC').children) if (S.stage === 4 && +b.dataset.s === 4) b.className = !!b.dataset.cat === on ? 'on' : ''; }
+function setCat(on) { S.cat = on; document.body.dataset.cat = on ? '1' : '0'; for (const b of $('subtC').children) if (S.stage === 4 && +b.dataset.s === 4) b.className = !!b.dataset.cat === on ? 'on' : ''; pageTitle(); }
+// The tab's title names the page and its subpage, as the buttons that are lit: "Cloth → Lab". A still render keeps its own.
+function pageTitle() {
+  if (STILL) return;
+  const name = el => el && el.lastChild.textContent.trim(), step = name($('steps').querySelector('.on')), sub = name([...$('subt').children, ...$('subtC').children].find(b => b.className === 'on'));
+  if (step) document.title = `${step}${sub && sub !== step ? ` → ${sub}` : ''} · Sew Fantasy`;
+}
 // Cloth → Lab: the garment's name and, if it came out of Randomize, what is different from its design
 function paintLab(L) {
   const el = $('labNote'); el.innerHTML = ''; if (!SF.GARMENTS[S.garment]) return;
@@ -196,6 +202,7 @@ function setStage(s, now) {
   S.stage = s; document.body.dataset.stage = s;
   for (const b of $('steps').children) b.className = +b.dataset.s === s || ((s === 6 || s === 8 || s === 10) && +b.dataset.s === 7) || (s === 5 && +b.dataset.s === 4) ? 'on' : '';   // Sew is a subtab of Finished, Customize of Cloth
   for (const b of [...$('subt').children, ...$('subtC').children]) b.className = +b.dataset.s === s && (s !== 4 || !!b.dataset.cat === !!S.cat) ? 'on' : '';
+  pageTitle();
   if (s !== 5 && S.sel) select(null);
   if (s === 6) { S.playing = !STILL && !Q.has('op'); uiPlay(); }
   tapes.visible = s === 1; tableG.visible = s === 5; cloth.visible = s > 1 || S.dress; figure.visible = blob.visible = s !== 5;
