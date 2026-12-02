@@ -432,6 +432,23 @@ function tuckIn() {
     for (let k = 0; k < p.pos.length; k += 3) if (p.pos[k + 1] < yMax) { const Q = fn([p.pos[k], p.pos[k + 1], p.pos[k + 2]]); p.pos[k] = Q[0]; p.pos[k + 1] = Q[1]; p.pos[k + 2] = Q[2]; } }
   for (const t of garment.trims) { const fn = bootTuck[t.pos[0] < 0 ? -1 : 1]; if (fn && t.pos[1] < body.y.knee) t.pos = fn(t.pos); }
 }
+// A hood worn up turns and nods with the head. Like the boots above, only how it is worn changes: it is drafted round
+// the head held straight, and here it is turned about the head's own pivot (where the head meets the neck) by the head's
+// turn and nod: not at all along the seam to the neckline, more and more up its first stretch, and in full from there up.
+// A hood that is not up (lying on the back) does not reach the head and is left alone.
+function headUp() {
+  const turn = (S.headTurn || 0) * PI / 180, nod = -(S.headNod || 0) * PI / 180; if (!turn && !nod) return;
+  const py = body.y.chin - 1.5, pz = 0.3;
+  const rot = (x, y, z, w) => { const a = turn * w, b = nod * w;
+    /* as the head's own rotation (Euler YXZ): about x by the nod, then about y by the turn */
+    const dy = y - py, dz = z - pz, y2 = dy * Math.cos(b) - dz * Math.sin(b), z2 = dy * Math.sin(b) + dz * Math.cos(b);
+    return [x * Math.cos(a) + z2 * Math.sin(a), py + y2, pz - x * Math.sin(a) + z2 * Math.cos(a)]; };
+  for (const p of garment.pieces) { if (!/^(hood|cowl|faceH)/.test(p.id) && !/^hood\b/i.test(p.spec.name || '')) continue;   /* faceH: the facing inside a hood's face edge */
+    let top = -1e9; for (let k = 1; k < p.pos.length; k += 3) top = Math.max(top, p.pos[k]); if (top < py + 4) continue;
+    const W = p.nu + 1;
+    for (let k = 0; k < p.pos.length / 3; k++) { const t = Math.min(1, Math.floor(k / W) / p.nv / 0.35), w = t * t * (3 - 2 * t); if (!w) continue;
+      const Q = rot(p.pos[3 * k], p.pos[3 * k + 1], p.pos[3 * k + 2], w); p.pos[3 * k] = Q[0]; p.pos[3 * k + 1] = Q[1]; p.pos[3 * k + 2] = Q[2]; } }
+}
 function rebuild() {
   const fresh = needBody;
   if (needBody) { saveSettings(); body = SF.makeBody(S.mode === 'stand' ? { ...S.M, ...Object.fromEntries(SF.POSE.map(d => [d.key, d.def])), ...Object.fromEntries(SF.POSE_R.map(d => [d.key, undefined])) } : S.M);   // a dress form has no limbs to pose
@@ -441,7 +458,7 @@ function rebuild() {
     needGarment = false;
     garment = SF.buildGarment(S.garment, body, S.fit); marker = SF.makeMarker(garment.pieces);
     buildFigure();   // after the garment: stand or hanging rail, and how much of a boot shows, depend on it
-    tuckIn();
+    tuckIn(); headUp();
     const keep = objs.map(o => [o.p.id, o.f, o.w]), keepT = trimObjs.map(o => [o.t.id, o.f, o.w]);
     buildTable(); buildPieces();
     S.op = clamp(S.op, 0, garment.ops.length - 1);
