@@ -232,6 +232,11 @@ function initUI() {
   for (const [id, h] of Object.entries(HEADWEAR)) { const b = document.createElement('button'); b.textContent = h.name; b.dataset.hat = id; b.onclick = () => { S.hat = id; needBody = true; paintHats(); uiMeasures(); }; $('hats').appendChild(b); }
   if (!HEADWEAR[S.hat]) S.hat = 'none'; paintHats();
   $('rndHat').onclick = () => { const ids = Object.keys(HEADWEAR).filter(id => id !== S.hat), b = $('hats').querySelector(`[data-hat="${ids[Math.floor(Math.random() * ids.length)]}"]`); if (b) b.click(); };
+  // glasses, worn with or without a hat
+  const paintGlasses = () => { for (const c of $('glasses').querySelectorAll('button')) c.className = c.dataset.gl === S.glasses ? 'on' : ''; };
+  for (const [id, g] of Object.entries(GLASSES)) { const b = document.createElement('button'); b.textContent = g.name; b.dataset.gl = id; b.onclick = () => { S.glasses = id; needBody = true; paintGlasses(); uiMeasures(); }; $('glasses').appendChild(b); }
+  if (!GLASSES[S.glasses]) S.glasses = 'none'; paintGlasses();
+  $('rndGlasses').onclick = () => { const ids = Object.keys(GLASSES).filter(id => id !== S.glasses), b = $('glasses').querySelector(`[data-gl="${ids[Math.floor(Math.random() * ids.length)]}"]`); if (b) b.click(); };
   // On the Shoes tab the left and right arrow keys step through the shoes, wrapping round at the ends.
   window.addEventListener('keydown', e => {
     if (S.stage !== 3 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;

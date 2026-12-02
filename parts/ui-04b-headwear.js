@@ -166,7 +166,7 @@ const HEADWEAR = {
       return [Math.max(0, mm) * rim(th), yb + hh * hc]; }), m.beret));
     const st = new THREE.Mesh(new THREE.CylinderGeometry(c(0.2), c(0.3), c(1.4), 10), m.beret); st.position.set(0, Ytop + c(0.6), 0); G.add(st);   // the little stalk in the middle
   } },
-  helmet: { name: 'Red full-face motorbike helmet', cover: true, hideHair: true, hideEars: true, build(o) {
+  helmet: { name: 'Red full-face motorbike helmet', cover: true, hideHair: true, hideEars: true, noGlasses: true, build(o) {
     const { c, G } = o, m = hwMats(); let xm = 0, zf = 0, zb = 0; for (const P of HEAD_BASE) { xm = Math.max(xm, Math.abs(P[0])); if (P[1] > -0.8) zf = Math.max(zf, P[2]); zb = Math.min(zb, P[2]); }
     const cy = -0.08, cz = 0.1, mg = c(2.6), ax = xm + 0.1 + mg, ayT = 1.04 - cy + mg, ayB = cy + 1.35, azF = zf - cz + c(2.2), azB = cz - zb + mg, p = 2.15;
     const R = (th, ph) => { const D = hwDir(th, ph); return 1 / Math.pow(Math.pow(Math.abs(D[0]) / ax, p) + Math.pow(Math.abs(D[1]) / (D[1] > 0 ? ayT : ayB), p) + Math.pow(Math.abs(D[2]) / (D[2] > 0 ? azF : azB), p), 1 / p); };
@@ -179,7 +179,7 @@ const HEADWEAR = {
     const edge = []; for (let i = 0; i < NU; i += 2) edge.push(at(i / NU, 0.995, -c(0.2))); G.add(new THREE.Mesh(hwCord(edge, c(0.55), true), m.rubber));   // a rubber edge round the bottom
     for (const sx of [1, -1]) { const th = sx * 1.12, u = (((-th / TAU) % 1) + 1) % 1, P = at(u, 0.38 / 1, c(0.1)), pv = new THREE.Mesh(new THREE.CylinderGeometry(c(1.5), c(1.5), c(0.5), 24), m.rubber); pv.position.set(P[0], 0.12, P[2]); pv.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(th), 0, Math.cos(th))); G.add(pv); }   // the visor's pivots
   } },
-  smilemask: { name: 'White grinning mask with moustache', cover: true, build(o) {
+  smilemask: { name: 'White grinning mask with moustache', cover: true, under: 0.6, build(o) {
     const { c, G, rad } = o, face = hwFace(), tent = hwTent(face, 0.06, 0.8), W = 0.74;
     const yT = x => 0.8 - 0.55 * Math.pow(x / W, 2), yB = x => -1.24 + 1.08 * Math.pow(Math.abs(x / W), 1.25);   // the outline: a high brow, the cheeks, and the chin drawn down to the point of the beard
     const z = (x, y) => { const yy = Math.max(y, -0.98), z0 = tent(x, yy) + c(0.4) + 0.05 * hwG(Math.abs(x), 0.33, 0.14) * hwG(y, -0.2, 0.16); return y < -0.98 ? z0 - 0.15 * (-0.98 - y) : z0; };
@@ -190,7 +190,7 @@ const HEADWEAR = {
     const yb = 0.36, xe = W * Math.sqrt((0.8 - yb) / 0.55) * 0.97, pts = [[xe, yb, z(xe, yb) - c(0.1)]]; for (let k = 0; k <= 40; k++) { const th = lerp(1.15, TAU - 1.15, k / 40), pb = hwPhB(rad, () => yb, th), r = rad(th, pb) + c(o.hair ? 0.5 : 0.2), D = hwDir(th, pb); pts.push([r * D[0], r * D[1], r * D[2]]); }
     pts.push([-xe, yb, z(-xe, yb) - c(0.1)]); G.add(new THREE.Mesh(hwCord(pts, c(0.15)), hwMats().band));
   } },
-  surgical: { name: 'Blue surgical face mask', cover: true, build(o) {
+  surgical: { name: 'Blue surgical face mask', cover: true, under: 0.9, build(o) {
     const { c, G, hq } = o, m = hwMats(), face = hwFace(), W = 0.66;
     const yT = x => 0.03 + 0.07 * Math.cos(x / W * PI / 2), yB = x => -1.0 + 0.24 * Math.pow(x / W, 2);   // over the bridge of the nose to under the chin
     const fold = v => { const f = (v * 3.2 + 0.4) % 1; return v > 0.18 && v < 0.84 ? f : 0; };   // three pleats, folded down
@@ -211,7 +211,7 @@ const HEADWEAR = {
     for (const sx of [1, -1]) { const xe = sx * (0.75 * hq.hW + 0.04), ze = -0.08 * hq.hD, uu = sx > 0 ? 1 : 0, top = [sx * W * 0.99, yT(W) - 0.01, zAt(uu, 0.99) + c(0.3)], bot = [sx * W * 0.99, yB(W) + 0.02, zAt(uu, 0.02) + c(0.3)];
       G.add(new THREE.Mesh(hwCord([top, [xe + sx * 0.02, 0.12, ze + 0.12], [xe + sx * 0.01, 0.2, ze - 0.02], [xe - sx * 0.02, 0.08, ze - 0.17], [xe - sx * 0.03, -0.2, ze - 0.12], [xe, -0.34, ze + 0.02], bot], c(0.13)), m.elastic)); }
   } },
-  balaclava: { name: 'Black knitted balaclava', cover: true, hideHair: true, hideEars: true, build(o) {
+  balaclava: { name: 'Black knitted balaclava', cover: true, hideHair: true, hideEars: true, under: 0.5, build(o) {
     const { c, G, hq, neck } = o, m = hwMats(), Pg = HEAD_GEO.attributes.position, Ng = HEAD_GEO.attributes.normal, n = Pg.count, NU = 200, W = NU + 1;
     const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [], ex = 0.75 * hq.hW, ez = -0.08 * hq.hD;
     for (let k = 0; k < n; k++) { const B = HEAD_BASE[k] || [0, 0, 0], ear = 0.045 * Math.exp(-(Math.pow(Math.abs(B[0]) - ex, 2) + Math.pow(B[1] + 0.06, 2) / 1.6 + Math.pow(B[2] - ez, 2)) / 0.012), off = c(0.4) + ear;   // over the ears, a soft bump each side
@@ -233,4 +233,75 @@ function buildHeadwear(id, o) {
   const rad = hwRad(); it.build.call(it, { ...o, G, rad, c: cm => cm / o.hr });
   const band = it.band ? hwBand(...it.band) : null;
   return { G, hideHair: !!it.hideHair, hideEars: !!it.hideEars, hat: band ? { band: (x, z) => band(Math.atan2(x, z)), rad } : null };
+}
+// -------- glasses
+// Worn on the face, with or without a hat; under the full-face helmet they are left off. The front is drawn in a gently
+// wrapped plane in front of the eyes, far enough out to clear the brow and cheeks of the face as the Head sliders leave it;
+// each lens is an outline round its middle (x outwards from the nose, y up). The arms run back from the hinges, clear of
+// the head, to the tops of the ears and bend down behind them.
+let _glMats = null;
+function glMats() {
+  if (_glMats) return _glMats;
+  const M = o => { const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...o }); m.userData.shared = true; return m; };
+  const tort = (() => { const W = 128, cv = document.createElement('canvas'); cv.width = cv.height = W; const c = cv.getContext('2d'); c.fillStyle = '#6b3a14'; c.fillRect(0, 0, W, W);
+    let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 90; k++) { const x = r() * W, y = r() * W, s = 4 + r() * 14; c.fillStyle = r() < 0.55 ? 'rgba(30,14,6,0.8)' : 'rgba(196,128,52,0.75)'; for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) { c.beginPath(); c.ellipse(x + dx, y + dy, s, s * 0.6, r() * PI, 0, TAU); c.fill(); } }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 1); return t; })();   // tortoiseshell: dark and amber patches, wrapping round
+  return (_glMats = {
+    gold: M({ color: '#d0aa52', roughness: 0.22, metalness: 0.95, envMap: metalEnv(), envMapIntensity: 1.2 }),
+    black: M({ color: '#0d0d0f', roughness: 0.18, envMap: metalEnv(), envMapIntensity: 0.9 }),
+    red: M({ color: '#b3121d', roughness: 0.2, envMap: metalEnv(), envMapIntensity: 0.8 }),
+    tortoise: M({ map: tort, roughness: 0.2, envMap: metalEnv(), envMapIntensity: 0.7 }),
+    pad: M({ color: '#e8eef0', roughness: 0.1, transparent: true, opacity: 0.6 }),
+    green: M({ color: '#26362b', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.88, envMap: metalEnv(), envMapIntensity: 1.6 }),
+    smoke: M({ color: '#0f1012', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.92, envMap: metalEnv(), envMapIntensity: 1.6 }),
+    brown: M({ color: '#2e1a12', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.86, envMap: metalEnv(), envMapIntensity: 1.6 }),
+    clear: M({ color: '#ffffff', roughness: 0.02, transparent: true, opacity: 0.1, envMap: metalEnv(), envMapIntensity: 1.4, depthWrite: false }),
+  });
+}
+const glSuper = (a, b, p) => f => { const c = Math.cos(f), s = Math.sin(f); return [a * Math.sign(c) * Math.pow(Math.abs(c), 2 / p), b * Math.sign(s) * Math.pow(Math.abs(s), 2 / p)]; };
+// Each pair: its name; the lens outline (lens(f): a point of it at angle f, x outwards), how far out the lens middle is from
+// the nose (cx, as a share of the eyes' spacing) and how high (cy); the rim's thickness in cm and its material, an optional
+// thicker top bar along the brow (brow: [from, to] angles), the lens material, whether it has a second bar across the top
+// (aviators) and nose pads (metal frames), and the arms' material and thickness.
+const GLASSES = {
+  none: { name: 'None' },
+  aviators: { name: 'Gold aviator sunglasses', sun: true, cx: 0.31, cy: 0.04, rim: 0.07, frame: 'gold', lens: 'green', pads: true, topBar: true, arm: 0.07,
+    shape: f => { const s = Math.sin(f), c = Math.cos(f); return [0.25 * c - 0.07 * Math.max(0, -s) * Math.max(0, -c), s > 0 ? 0.17 * Math.pow(s, 0.75) : -0.25 * Math.pow(-s, 0.9)]; } },   // a teardrop: a straight top, the bottom drawn down towards the nose
+  squaresun: { name: 'Black square sunglasses', sun: true, cx: 0.3, cy: 0.07, rim: 0.28, frame: 'black', lens: 'smoke', arm: 0.2,
+    shape: f => { const [x, y] = glSuper(0.25, 0.19, 4)(f); return [x * (1 + 0.1 * Math.sin(f)), y]; } },   // a little wider at the top than at the bottom
+  cateye: { name: 'Red cat-eye sunglasses', sun: true, cx: 0.3, cy: 0.07, rim: 0.24, frame: 'red', lens: 'brown', arm: 0.18,
+    shape: f => { const [x, y] = glSuper(0.24, 0.16, 2.4)(f), up = Math.pow(Math.max(0, Math.cos(f)), 2) * Math.pow(Math.max(0, Math.sin(f)), 0.6); return [x + 0.07 * up, y + 0.15 * up]; } },   // the outer top corner swept up into a point
+  roundwire: { name: 'Round gold wire glasses', cx: 0.29, cy: 0.07, rim: 0.06, frame: 'gold', lens: 'clear', pads: true, arm: 0.06, shape: f => [0.2 * Math.cos(f), 0.2 * Math.sin(f)] },
+  rectblack: { name: 'Black rectangular glasses', cx: 0.29, cy: 0.07, rim: 0.22, frame: 'black', lens: 'clear', arm: 0.17, shape: glSuper(0.25, 0.15, 5) },
+  browline: { name: 'Tortoiseshell browline glasses', cx: 0.29, cy: 0.07, rim: 0.06, frame: 'gold', lens: 'clear', pads: true, arm: 0.17, armMat: 'tortoise', brow: [0.15, PI - 0.25], browMat: 'tortoise',
+    shape: f => { const [x, y] = glSuper(0.24, 0.18, 3)(f); return [x, Math.sin(f) > 0 ? y * 0.8 : y]; } },   // a heavy top along the brows over thin gold rims
+};
+function buildGlasses(id, o) {
+  const it = GLASSES[id]; if (!it || !it.shape || !HEAD_BASE) return null;
+  const { hr, hq } = o, c = cm => cm / hr, m = glMats(), face = hwFace(), rad = hwRad(), G = new THREE.Group(); G.position.set(0, o.hy, 0.5); G.scale.setScalar(hr);
+  const cx = it.cx * hq.hEyeD + 0.02, cy = it.cy, wrap = x => 0.26 * Math.pow(x / 0.6, 2), rimR = c(it.rim / 2 + 0.03);
+  const at = (sx, f, k = 1) => { const [ox, oy] = it.shape(f); return [sx * (cx + k * ox), cy + k * oy]; };
+  // how far forward the front stands: clear of the face everywhere behind the lenses, and of the nose under the bridge
+  let z0 = 0; for (let i = 0; i < 48; i++) for (const k of [0, 0.35, 0.7, 1]) { const [x, y] = at(1, TAU * i / 48, k); z0 = Math.max(z0, face(x, y) + wrap(x) + c(0.45 + (o.under || 0))); }   // over a mask, out by its thickness
+  const by = cy + 0.75 * it.shape(PI / 2)[1], zf = x => z0 - wrap(x), zb = Math.max(zf(0), face(0, by - 0.02) + c(0.5));
+  const P3 = (x, y, dz = 0) => [x, y, zf(x) + dz];
+  for (const sx of [1, -1]) {
+    // the lens, bulging a little, and the rim round it
+    G.add(new THREE.Mesh(gridGeo(64, 6, (u, v) => { const [x, y] = at(sx, sx * TAU * u, v); return [x, y, zf(x) + c(0.15) * (1 - v * v)]; }, true), m[it.lens]));
+    const ring = []; for (let i = 0; i < 64; i++) { const [x, y] = at(sx, TAU * i / 64); ring.push(P3(x, y, c(0.05))); }
+    G.add(new THREE.Mesh(hwCord(ring, rimR, true), m[it.frame]));
+    if (it.brow) { const br = []; for (let i = 0; i <= 24; i++) { const f = lerp(it.brow[0], it.brow[1], i / 24), [x, y] = at(sx, f); br.push(P3(x, y + c(0.12), c(0.1))); } G.add(new THREE.Mesh(hwCord(br, c(0.26)), m[it.browMat])); }
+    if (it.pads) { const [x, y] = at(sx, PI + 0.5); const pd = new THREE.Mesh(new THREE.SphereGeometry(c(0.45), 12, 8), m.pad); pd.scale.set(0.35, 1, 0.6); const px = sx * Math.max(0.07, Math.abs(x) - 0.02); pd.position.set(px, y + 0.02, Math.max(face(px, y + 0.02) + c(0.2), zf(px) - c(0.6))); G.add(pd); }
+    // the arm: from the hinge at the outer top of the lens back along the side of the head, over the ear and down behind it
+    const [hx, hy] = at(sx, 0.35), xe = sx * (0.75 * hq.hW + 0.02 + c(o.under || 0)), ze = -0.08 * hq.hD, yE = 0.16, pts = [[hx + sx * rimR, hy, zf(hx)]];
+    for (let k = 1; k <= 8; k++) { const t = k / 8, P = new THREE.Vector3(lerp(hx, xe, t), lerp(hy, yE, t), lerp(zf(hx), ze, t)), l = P.length(), R = rad(Math.atan2(P.x, P.z), Math.acos(clamp(P.y / l, -1, 1))) + c(0.6 + (o.under || 0)); if (l < R) P.multiplyScalar(R / l); pts.push([P.x, P.y, P.z]); }
+    pts.push([xe - sx * 0.01, yE - 0.06, ze - 0.12], [xe - sx * 0.025, yE - 0.2, ze - 0.15]);
+    const arm = new THREE.Mesh(hwCord(pts, c(it.arm)), m[it.armMat || it.frame]); arm.scale.set(1, it.arm > 0.1 ? 1 : 1, 1); G.add(arm);
+    if (it.arm > 0.1) { const hb = new THREE.Mesh(new THREE.BoxGeometry(c(0.5), c(it.rim + 0.25), c(1.2)), m[it.armMat || it.frame]); hb.position.set(hx + sx * rimR, hy, zf(hx) - c(0.5)); G.add(hb); }   // the hinge block of a heavy frame
+  }
+  // the bridge over the nose, and on aviators a straight bar across the top
+  const [bx] = at(1, PI - 0.25); G.add(new THREE.Mesh(hwCord([[bx, by, zf(bx)], [0, by + 0.02, zb], [-bx, by, zf(bx)]], it.rim > 0.15 ? c(it.rim / 2) : c(0.06)), m[it.frame]));
+  if (it.topBar) { const [tx, ty] = at(1, PI / 2 + 0.6), [ox] = at(1, 0.6); G.add(new THREE.Mesh(hwCord([[ox, ty, zf(ox)], [tx, ty + 0.005, zf(tx)], [0, ty + 0.01, zb + c(0.1)], [-tx, ty + 0.005, zf(tx)], [-ox, ty, zf(ox)]], c(0.06)), m[it.frame])); }
+  return { G };
 }

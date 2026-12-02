@@ -339,6 +339,7 @@ function buildFigure() {
     const hooded = S.dress && garment && Object.keys(garment.byId || {}).some(id => /^hood/i.test(id));   // under a hood worn up the hair is tucked away: only the hairline shows
     const hw = HEADWEAR[S.hat] && !(hooded && !HEADWEAR[S.hat].cover) ? buildHeadwear(S.hat, { hr, hy, hq, neck, hair: S.hair.style !== 'none' }) : null;
     if (hw) { head.add(hw.G); if (hw.hideEars) for (const e of hm.children) e.visible = false; }
+    if (!(hw && HEADWEAR[S.hat].noGlasses)) { const gl = buildGlasses(S.glasses, { hr, hy, hq, under: hw ? HEADWEAR[S.hat].under : 0 }); if (gl) head.add(gl.G); }   // glasses: left off under the full-face helmet
     const skel = (S.xrayKind === 'robot' ? buildRobot : buildSkeleton)(b, head, hr, hy, footAt); skel.userData.bone = true; figure.add(skel);
     head.rotation.set(-S.headNod * PI / 180, S.headTurn * PI / 180, 0, 'YXZ'); head.scale.setScalar((b.M.head ?? 100) / 100); figure.add(head);
     if (S.hair.style !== 'none' && HEAD_BASE && !(hw && hw.hideHair)) {
