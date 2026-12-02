@@ -190,12 +190,18 @@ function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat
   const c1 = new THREE.Color(H.c1), c2 = new THREE.Color(H.c2), tmp = new THREE.Color();
   // where hair grows: above a hairline that runs from the forehead down in front of the ear and round to the nape
   const above = P => { const a = Math.atan2(Math.abs(P[0]), P[2]); return P[1] - lerp(lerp(0.6, -0.02, sm(0.75, 1.45, a)), -0.42, sm(1.5, 2.5, a)); }, grows = P => above(P) > 0;
+  // Feathered layers (the shag of the early 1980s): the crown is cut shorter and stands off the head, the hair at the temples is
+  // swept back off the face, a short wispy fringe falls forward over the forehead to the brows, and only the hair at the back
+  // keeps the whole length, with ragged ends. Where the fringe parts from the crown the scalp would show between them, so the
+  // cap under the locks is drawn as hair lying flat, combed out from the crown.
+  const shag = H.cut === 'shag';
   // the scalp cap
-  const cap = new THREE.BufferGeometry(), cp = new Float32Array(base.length * 3), cc = new Float32Array(base.length * 4), ci = [], inR = new Uint8Array(base.length);
-  for (let k = 0; k < base.length; k++) { const P = base[k]; const ab = above(P); cp[3 * k] = P[0] * 1.02; cp[3 * k + 1] = P[1] * 1.02; cp[3 * k + 2] = P[2] * 1.02; inR[k] = ab > -0.06 ? 1 : 0; tmp.copy(H.mix === 'split' && P[0] > 0 ? c2 : c1).multiplyScalar(0.8); cc[4 * k] = tmp.r; cc[4 * k + 1] = tmp.g; cc[4 * k + 2] = tmp.b; cc[4 * k + 3] = clamp(0.5 + ab * 14, 0, 1); }   // the fourth value fades the cap out at the hairline, so its edge is a smooth line and not the steps of the mesh
+  const cap = new THREE.BufferGeometry(), cp = new Float32Array(base.length * 3), cc = new Float32Array(base.length * 4), cu = new Float32Array(base.length * 2), ci = [], inR = new Uint8Array(base.length);
+  for (let k = 0; k < base.length; k++) { const P = base[k]; const ab = above(P); cp[3 * k] = P[0] * 1.02; cp[3 * k + 1] = P[1] * 1.02; cp[3 * k + 2] = P[2] * 1.02; inR[k] = ab > -0.06 ? 1 : 0; tmp.copy(H.mix === 'split' && P[0] > 0 ? c2 : c1).multiplyScalar(shag ? 0.9 : 0.8);
+    cu[2 * k] = Math.atan2(P[0], P[2]) / TAU * 14; cu[2 * k + 1] = 0.1 + 0.5 * Math.acos(clamp(P[1] / (Math.hypot(P[0], P[1], P[2]) || 1), -1, 1)) / PI; cc[4 * k] = tmp.r; cc[4 * k + 1] = tmp.g; cc[4 * k + 2] = tmp.b; cc[4 * k + 3] = clamp(0.5 + ab * 14, 0, 1); }   // the fourth value fades the cap out at the hairline, so its edge is a smooth line and not the steps of the mesh
   for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; if (inR[a] && inR[b] && inR[c] && inR[d]) ci.push(a, b, d, a, d, c); }
-  cap.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cap.setAttribute('color', new THREE.BufferAttribute(cc, 4)); cap.setIndex(ci); cap.computeVertexNormals();
-  const capMesh = new THREE.Mesh(cap, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, alphaTest: 0.5 })); capMesh.scale.setScalar(hr); capMesh.position.set(0, hy, 0.5);
+  cap.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cap.setAttribute('color', new THREE.BufferAttribute(cc, 4)); if (shag) cap.setAttribute('uv', new THREE.BufferAttribute(cu, 2)); cap.setIndex(ci); cap.computeVertexNormals();
+  const capMesh = new THREE.Mesh(cap, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, alphaTest: 0.5, ...(shag ? { map: hairMat().map } : {}) })); capMesh.scale.setScalar(hr); capMesh.position.set(0, hy, 0.5);
   // head space <-> the figure's space
   const qi = o.quat.clone().invert(), V = new THREE.Vector3(), ctr = new THREE.Vector3(0, hy, 0.5);
   const out = P => V.set(P[0] * hr, P[1] * hr + hy, P[2] * hr + 0.5).multiplyScalar(hs).applyQuaternion(o.quat).add(o.pos);
@@ -203,23 +209,34 @@ function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat
   const pos = [], col = [], uv = [], idx = [];
   const amp = 3.2 * curl * (1 - 0.7 * curl), lam = lerp(17, 2.4, Math.pow(curl, 0.7)), ramp = lerp(10, 1.2, curl), shrink = 1 / Math.sqrt(1 + Math.pow(TAU * amp * 0.7 / lam, 2));
   const kg = 0.5 - 0.24 * vol, ds = Math.max(H.len / 110, Math.min(Math.max(1, H.len / 46), lam / 7)), wide = 1.5 + 0.5 * vol;
-  const N = 1700, t = new THREE.Vector3(), n = new THREE.Vector3(), bn = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), prev = new THREE.Vector3(), q = new THREE.Vector3(), w = new THREE.Vector3(), hc = out([0, 0, 0]).clone();
+  const N = shag ? 2100 : 1700, t = new THREE.Vector3(), n = new THREE.Vector3(), bn = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), prev = new THREE.Vector3(), q = new THREE.Vector3(), w = new THREE.Vector3(), hc = out([0, 0, 0]).clone();
   for (let k = 0; k < N; k++) {
     const dy = 1 - 2 * (k + 0.5) / N, rr = Math.sqrt(1 - dy * dy), al = k * 2.399963, dx = rr * Math.cos(al), dz = rr * Math.sin(al);
     const j = Math.round(Math.acos(dy) / PI * NV), i = Math.round((((-Math.atan2(dx, dz) / TAU) % 1) + 1) % 1 * NU), P = base[j * W + i];
     const r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd(), r5 = rnd();
     if (!P || !grows(P)) continue;
-    const side = Math.abs(P[0]) < 0.05 ? (r1 < 0.5 ? -1 : 1) : Math.sign(P[0]), off = 0.3 + (3.2 * vol + 1.2 * curl) * Math.pow(r2, 1.4);
+    const side = Math.abs(P[0]) < 0.05 ? (r1 < 0.5 ? -1 : 1) : Math.sign(P[0]);
+    // shag: what part of the head the lock grows from. fringe: the front of the top, between the temples, combed forward and down
+    // over the forehead; wing: the temples, swept back off the face; crown: the top. Each is cut to its own length.
+    const fringe = shag && Math.abs(P[0]) < 0.4 && P[2] > 0.25 && P[1] < 0.9, wing = shag && !fringe && P[2] > 0.05 && P[1] < 0.75, crown = shag && !fringe ? sm(0.6, 0.95, P[1]) : 0;
+    const off = fringe ? 0.3 + 0.6 * r2 : 0.3 + (3.2 * vol + 1.2 * curl) * Math.pow(r2, 1.4) * (1 + 0.4 * crown);
     const two = H.mix === 'split' ? side > 0 : H.mix === 'streaks' ? r3 < 0.28 : false, shade = 0.94 + 0.12 * r4;
     p.copy(out(P)); n.set(P[0] / (A * A), P[1] / (B * B), P[2] / (C * C)).normalize().applyQuaternion(o.quat);
-    const fr = sm(-0.45, 0.15, P[2]); v.set(side * (0.15 + 0.75 * fr), -0.35, -0.25 - 0.8 * (1 - fr)).applyQuaternion(o.quat);   // combed sideways from the parting in front, straight back and down behind the crown v.addScaledVector(n, -v.dot(n)).normalize(); p.addScaledVector(n, 0.15);
-    const L = H.len * (0.82 + 0.18 * r5) * shrink, steps = Math.max(2, Math.ceil(L / ds)), path = [p.clone()];
+    const fr = sm(-0.45, 0.15, P[2]); v.set(side * (0.15 + 0.75 * fr), -0.35, -0.25 - 0.8 * (1 - fr));
+    if (fringe) v.set(side * 0.25 * Math.abs(P[0]) / 0.4 + 0.3 * (r3 - 0.5), -0.5, 0.7);   // forward and down, over the hairline
+    else if (wing) v.set(side * 0.75, 0, -0.75);   // back off the face
+    else if (shag) v.x += 0.5 * (r3 - 0.5) * crown;   // tousled: no sharp parting
+    v.applyQuaternion(o.quat);   // combed sideways from the parting in front, straight back and down behind the crown v.addScaledVector(n, -v.dot(n)).normalize(); p.addScaledVector(n, 0.15);
+    const cutTo = !shag ? 1 : fringe ? 0.5 : (lerp(wing ? 0.78 : 1, 0.62, crown) * (0.72 + 0.34 * r5) / (0.82 + 0.18 * r5)), browY = 0.24 + 0.14 * r5;   // layered: the shorter the higher it grows; ragged ends
+    const L = H.len * cutTo * (0.82 + 0.18 * r5) * shrink, steps = Math.max(2, Math.ceil(L / ds)), path = [p.clone()];
     for (let m = 0; m < steps; m++) {
       prev.copy(p); v.y -= kg * ds; v.normalize(); p.addScaledVector(v, ds);
       q.copy(p).sub(o.pos).divideScalar(hs).applyQuaternion(qi).sub(ctr).divideScalar(hr);   // against the head, a little off it
-      { const keep = 0.66 * A * sm(0, 0.3, q.z) * sm(0.7, 0.45, q.y); if (Math.abs(q.x) < keep) q.x = side * keep; }   // the face stays clear: hair that would fall across it is held to the side, as a curtain beside the cheek
+      if (fringe && q.y < browY && path.length > 2) break;   // the fringe is cut at the brows
+      if (!fringe || q.y < browY + 0.05) { const keep = 0.66 * A * sm(0, 0.3, q.z) * sm(0.7, 0.45, q.y); if (Math.abs(q.x) < keep) q.x = side * keep; }   // the face stays clear: hair that would fall across it is held to the side, as a curtain beside the cheek
       const a2 = A + off / hr, b2 = B + off / hr, c2e = C + off / hr, e = Math.sqrt(q.x * q.x / (a2 * a2) + q.y * q.y / (b2 * b2) + q.z * q.z / (c2e * c2e));
-      const moved = e < 1 || q.z > 0; if (e < 1) q.multiplyScalar(1 / e); if (moved) { p.copy(q).multiplyScalar(hr).add(ctr).applyQuaternion(o.quat).multiplyScalar(hs).add(o.pos); }
+      const held = fringe && e > 1 && q.y > browY;   // the fringe lies on the forehead, or it stood out from it like the peak of a cap
+      const moved = e < 1 || q.z > 0 || held; if (e < 1 || held) q.multiplyScalar(1 / e); if (moved) { p.copy(q).multiplyScalar(hr).add(ctr).applyQuaternion(o.quat).multiplyScalar(hs).add(o.pos); }
       if (p.y < o.yTop) { const r = Math.hypot(p.x, p.z), R = o.bodyAt(Math.atan2(p.x, p.z), p.y) + 0.7 + off; if (r < R) { if (r < 1e-3) p.z = -R; else { p.x *= R / r; p.z *= R / r; } } }   // against the neck, shoulders and body
       v.copy(p).sub(prev); const l = v.length(); if (l < 1e-4) v.set(0, -1, 0); else v.multiplyScalar(1 / l);
       path.push(p.clone());
