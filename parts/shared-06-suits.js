@@ -33,7 +33,7 @@
         // point on the outside of the arm, twisting as they go; each is a plate that laps over the next, and the front and back
         // edges turn out in a lip. It sits on the joint, so it follows most of the way when the arm is lifted; it is cut from the resting pose.
         const sh = (A0, A1) => { const d = norm(A1 ? [0, 1, 2].map(i => 0.3 * A0.d[i] + 0.7 * A1.d[i]) : A0.d), u0 = A1 ? [0, 1, 2].map(i => 0.3 * A0.u[i] + 0.7 * A1.u[i]) : A0.u, k = u0[0] * d[0] + u0[1] * d[1] + u0[2] * d[2], u = norm([u0[0] - k * d[0], u0[1] - k * d[1], u0[2] - k * d[2]]), w = norm(cross(d, u)); return { S: A0.S, d, u, w: w[2] < 0 ? w.map(v => -v) : w }; };
-        const aR = body.armR(0), RM = 11.5, NR = 8, TW = 1.7, PH = 1.6, WK = 0.82;
+        const aR = body.armR(0), RM = 11.5, NR = 8, TW = 1.7, PH = 1.6, WK = 0.82, T1 = PI / 2, T2 = PI / 6;
         const dome = (F, ribs) => (p, q0) => {
           const v = (a, b) => [0, 1, 2].map(i => a[i] * b), add = (...a) => [0, 1, 2].map(i => a.reduce((t, x) => t + x[i], 0)), dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
           const q = lerp(0.03, 0.97, q0), Pi = add(F.S, v(F.u, -9), v(F.d, -(aR + 4))), Po = add(F.S, v(F.u, aR + 1.8), v(F.d, 7)), A = norm(add(Po, v(Pi, -1)));
@@ -41,7 +41,10 @@
           const ph = PH * p, lip = smooth(0.82, 1, Math.abs(p)), r = RM * Math.pow(Math.sin(PI * Math.pow(q, 0.9)), 0.55) * (1 + 0.1 * lip);
           const s = ribs ? ((0.5 * NR * (p + 1) + TW * (q - 0.5)) % 1 + 1) % 1 : 0, rib = ribs ? 0.75 * (smooth(0, 0.82, s) - smooth(0.86, 1, s)) * Math.pow(Math.sin(PI * q), 0.5) : 0;
           const R = r + rib + 0.9 * lip * Math.sin(PI * q);
-          return add(lerp3(Pi, Po, q), v(N, R * Math.cos(ph)), v(Wf, WK * R * Math.sin(ph)));
+          // then turned about its own middle: a quarter turn round the upright (its back end swings out), and tipped 30° outwards
+          const X = add(lerp3(Pi, Po, q), v(N, R * Math.cos(ph)), v(Wf, WK * R * Math.sin(ph))), O = add(lerp3(Pi, Po, 0.5), v(N, 0.45 * RM)), D = add(X, v(O, -1)), Up = v(F.d, -1);
+          let a = dt(D, F.u), b = dt(D, F.w), c = dt(D, Up); [a, b] = [a * Math.cos(T1) - b * Math.sin(T1), a * Math.sin(T1) + b * Math.cos(T1)]; [a, c] = [a * Math.cos(T2) + c * Math.sin(T2), c * Math.cos(T2) - a * Math.sin(T2)];
+          return add(O, v(F.u, a), v(F.w, b), v(Up, c));
         };
         const pc = { orient: sgn, f: dome(sh(body.rest.arms[sgn], body.arms[sgn]), true), f0: dome(sh(body.rest.arms[sgn]), false) };
         pieces.push({ id: 'pauldron' + s, name: `Shoulder piece, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 200, nv: 70, fab: GOLD, B: lin([-1, 0], [1, 0]), T: lin([-1, 1], [1, 1]), L: lin([-1, 0], [-1, 1]), R: lin([1, 0], [1, 1]) });
