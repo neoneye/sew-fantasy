@@ -66,7 +66,7 @@ const SPHERE = new THREE.SphereGeometry(1, 28, 18);
 // The head, sculpted as one smooth surface like a shop mannequin's: hollow eye sockets with no eyes in them, a brow, a
 // nose with a rounded ridge and tip, closed lips, a chin and a jaw that narrows from the skull, and two plain ears. It is shaped once
 // for a head of half-height 1 and scaled to the figure, so the sliders do not rebuild it.
-let HEAD_GEO = null, EAR_GEO = null, HEAD_KEY = '', HEAD_QKEY = '', HEAD_BASE = null;
+let HEAD_GEO = null, EAR_GEO = null, EAR_FIT = null, HEAD_KEY = '', HEAD_QKEY = '', HEAD_BASE = null;
 function headMesh(hr, hy, neck, q) {
   const g = (v, c, w) => Math.exp(-Math.pow((v - c) / w, 2)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // Under the skull and jaw the surface is drawn down along the neck, the more the nearer it lies to the neck, so the
@@ -116,15 +116,42 @@ function headMesh(hr, hy, neck, q) {
   // line, and the more so the further down it was drawn. The two surfaces still meet at an angle, but the light no
   // longer breaks there, which is what shows as a hard line on a polished finish.
   if (pulled.length) { const N = HEAD_GEO.attributes.normal; for (let k = 0; k < pulled.length && k < N.count; k++) { const u = pulled[k]; if (!u) continue; const t = sm(0.1, 0.5, u[0]), x = lerp(N.getX(k), u[1], t), y = lerp(N.getY(k), u[2], t), z = lerp(N.getZ(k), u[3], t), l = Math.hypot(x, y, z) || 1; N.setXYZ(k, x / l, y / l, z / l); } N.needsUpdate = true; }
-  if (!EAR_GEO) EAR_GEO = gridGeo(28, 24, (u, v) => {
+  if (!EAR_GEO) EAR_GEO = gridGeo(48, 24, (u, v) => {
     const th = -TAU * u, ph = PI * v, dx = Math.sin(ph) * Math.sin(th), dy = Math.cos(ph), dz = Math.sin(ph) * Math.cos(th);
-    const x = 0.032 * dx * (dx > 0 ? 1 - 0.75 * g(dy, 0.1, 0.55) * g(dz, 0, 0.5) : 1);   // the outer face is dished, which leaves a rim round it
+    const rx = Math.sin(ph) * Math.sign(dx) * Math.pow(Math.abs(Math.sin(th)), 0.55);   // across the ear it is a rounded slab, not a lens, so its edges are rolled and not sharp
+    const x = 0.032 * rx * (dx > 0 ? 1 - 0.75 * g(dy, 0.1, 0.55) * g(dz, 0, 0.5) : 1);   // the outer face is dished, which leaves a rim round it
     const r = Math.pow(1 - Math.pow(Math.abs(dy), 2.8), 1 / 2.8) / Math.max(1e-6, Math.sin(ph));                 // a rounded top, not a point
     return [x * 1.2 * r, 0.22 * dy, 0.125 * dz * r * (0.72 + 0.28 * sm(-1, 0.1, dy))];                      // narrower at the lobe
   }, true);
   const m = new THREE.Mesh(HEAD_GEO, skin); m.userData.keepGeo = true; m.scale.setScalar(hr); m.position.set(0, hy, 0.5);
   // each ear leans back at the top and stands off the head at its rear edge, so its dished face looks forward and out; the far one is the same shape turned half round, so its tilt is turned too
-  for (const sx of [1, -1]) { const e = new THREE.Mesh(EAR_GEO, skin); e.userData.keepGeo = true; e.scale.setScalar(q.hEar); e.position.set(sx * (0.75 * q.hW - 0.03 * (1 - q.hEar)), -0.06, -0.08 * q.hD); e.rotation.set(sx * -0.2, (sx > 0 ? 0 : PI) - sx * q.hEarA * PI / 180, -0.06, 'YXZ'); m.add(e); }
+  const place = (e, sx) => { e.scale.setScalar(q.hEar); e.position.set(sx * (0.75 * q.hW - 0.03 * (1 - q.hEar)), -0.06, -0.08 * q.hD); e.rotation.set(sx * -0.2, (sx > 0 ? 0 : PI) - sx * q.hEarA * PI / 180, -0.06, 'YXZ'); return e; };
+  // Where an ear goes into the head its faces would meet the skin at an angle, a crease that a polished finish shows as a
+  // hard line. So near the skin each ear is eased out on to it: its height above the skin is replaced by a smooth maximum
+  // of that height and none, which leaves it untouched a little above the skin and below it, and in between rises out of
+  // the head as a fillet that meets it flat. Where it meets it, it is shaded as the head is. Both ears are redone when a
+  // Head slider changes the sculpt.
+  if (!EAR_FIT || EAR_FIT.key !== HEAD_QKEY) {
+    if (EAR_FIT) pendingDispose.push(...EAR_FIT.geos);
+    const HN = HEAD_GEO.attributes.normal, src = EAR_GEO.attributes.position, K = 0.08;
+    EAR_FIT = { key: HEAD_QKEY, geos: [1, -1].map(sx => {
+      const o = place(new THREE.Object3D(), sx); o.updateMatrix(); const inv = o.matrix.clone().invert(), qi = o.quaternion.clone().invert(), c = o.position;
+      const near = []; for (let k = 0; k < HEAD_BASE.length; k++) { const P = HEAD_BASE[k]; if (Math.abs(P[0] - c.x) < 0.3 && Math.abs(P[1] - c.y) < 0.45 && Math.abs(P[2] - c.z) < 0.45) near.push(k); }
+      const V = new THREE.Vector3(), Nv = new THREE.Vector3(), out = [], nor = [];
+      for (let i = 0; i < src.count; i++) {
+        V.fromBufferAttribute(src, i).applyMatrix4(o.matrix);
+        let kb = -1, bd = 1e9; for (const k of near) { const P = HEAD_BASE[k], d = (P[0] - V.x) ** 2 + (P[1] - V.y) ** 2 + (P[2] - V.z) ** 2; if (d < bd) { bd = d; kb = k; } }
+        let w = 0;
+        if (kb >= 0) { const P = HEAD_BASE[kb]; Nv.fromBufferAttribute(HN, kb); const h = (V.x - P[0]) * Nv.x + (V.y - P[1]) * Nv.y + (V.z - P[2]) * Nv.z;
+          if (Math.abs(h) < K) { const t = (K - Math.abs(h)) / K, hp = Math.max(h, 0) + K * t * t / 4; V.addScaledVector(Nv, hp - h); w = 1 - sm(0, 0.5 * K, hp); } }
+        V.applyMatrix4(inv); out.push([V.x, V.y, V.z]); nor.push(w ? [Nv.clone().applyQuaternion(qi), w] : null);
+      }
+      let n = 0; const g = gridGeo(48, 24, () => out[n++], true), N = g.attributes.normal;
+      for (let i = 0; i < nor.length; i++) { const u = nor[i]; if (!u) continue; const [hn, t] = u, x = lerp(N.getX(i), hn.x, t), y = lerp(N.getY(i), hn.y, t), z = lerp(N.getZ(i), hn.z, t), l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); }
+      return g;
+    }) };
+  }
+  for (const sx of [1, -1]) { const e = place(new THREE.Mesh(EAR_FIT.geos[sx > 0 ? 0 : 1], skin), sx); e.userData.keepGeo = true; m.add(e); }
   return m;
 }
 // Hair. Each lock is a ribbon that starts on the scalp, is combed away from a centre parting and then hangs: at every
