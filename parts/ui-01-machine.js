@@ -508,8 +508,8 @@ function createMachineView(canvas) {
       r.clothX = x; r.clothZ = z; r.cloth.position.set(x, 0, z); r.clampG.position.set(x, P.done ? 2.5 * smooth(0.66, 0.8, P.u) * (1 - smooth(0.9, 1, P.u)) : 0, z);
     } else {
       r.clothZ = -(n + f) * r.step;
-      const tile = (SF.TILE_CM || 10) * 10, off = (-r.clothZ / tile) % 1;
-      if (M.clothTop.map) M.clothTop.map.offset.y = off; if (M.clothBottom.map) M.clothBottom.map.offset.y = off;
+      const tile = (SF.TILE_CM || 10) * 10;
+      for (const t of [M.clothTop.map, M.clothBottom.map]) if (t) t.offset.y = (-r.clothZ / tile * t.repeat.y) % 1;   // a print with a long repeat is drawn smaller (repeat < 1)
       if (r.teeth) r.teeth.position.z = -(((-r.clothZ) % r.teethPitch));
     }
     // needle bar (with zigzag swing), take-up, foot, feed dogs

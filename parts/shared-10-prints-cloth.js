@@ -101,10 +101,14 @@
     return mix(mix(c, g, 0.3 + 0.25 * smooth(-0.6, 0.8, m[0])), [255, 244, 248], 0.22 * smooth(0.1, 1, n[1]));
   }
   // Crumpled tie-dye: the cloth was scrunched and bound before dyeing, so the dye ran in along the folds and left pale veins
-  // and blotches where it could not reach, the colour deepest in the middle of each crumpled patch.
+  // and blotches where it could not reach, the colour deepest in the middle of each crumpled patch. Its tile is three cloth
+  // tiles (72 cm) on a side, and no wave in it repeats sooner, so the same blotch does not come round again down a torso.
+  const tN = waves(171, 2, 6, 12), tM = waves(183, 2, 5, 10), tF = waves(197, 6, 14, 12);
   function tiedyeAt(x, y, g) {
-    const n = rN(x, y), m = rM(x, y), c1 = 0.5 + 0.5 * Math.sin(TAU * (x + y) + 2.6 * n[0] + 1.8 * m[1]), c2 = 0.5 + 0.5 * Math.sin(TAU * (2 * x - y) + 2.2 * m[0] + 1.6 * n[1]), c3 = 0.5 + 0.5 * Math.sin(TAU * (x + 2 * y) + 2.4 * n[1] - 1.5 * m[0]), t = 0.36 * c1 + 0.34 * c2 + 0.3 * c3 + 0.18 * m[0];
-    const pale = smooth(0.5, 0.97, t), deep = smooth(0.42, 0.05, t) * 0.7, haze = 0.18 * smooth(0.2, 0.9, 0.5 + 0.5 * n[1]);   // broad bleached patches with soft edges, a faint haze between them
+    const n = tN(x, y), m = tM(x, y), f = tF(x, y);
+    const c1 = 0.5 + 0.5 * Math.sin(TAU * (3 * x + 2 * y) + 2.8 * n[0] + 1.9 * m[1]), c2 = 0.5 + 0.5 * Math.sin(TAU * (4 * x - 3 * y) + 2.4 * m[0] + 1.7 * n[1]), c3 = 0.5 + 0.5 * Math.sin(TAU * (x + 5 * y) + 2.5 * n[1] - 1.6 * m[0]);
+    const cloud = 0.5 + 0.3 * (m[0] + 0.7 * n[0]), t = 0.55 * cloud + 0.45 * (0.36 * c1 + 0.34 * c2 + 0.3 * c3) + 0.05 * f[0];   // broad clouds where the dye was kept out, crossed by the folds; a little finer noise frays the edges
+    const pale = smooth(0.49, 0.83, t), deep = smooth(0.45, 0.12, t) * 0.7, haze = 0.18 * smooth(0.2, 0.9, 0.5 + 0.5 * n[1]);   // broad bleached patches with soft edges, a faint haze between them
     return mix(mix(g, [g[0] * 0.9, g[1] * 0.78, g[2] * 0.8], 0.4 * deep), [251, 243, 241], clamp(0.92 * pale + haze * (1 - pale), 0, 1));
   }
   // Paisley stripes: lengthwise bands in turn teal (the ground colour), terracotta and charcoal, each carrying a
@@ -505,7 +509,7 @@
       case 'brushed': return 0.94 + 0.12 * h(i, j) * (0.6 + 0.4 * h(i >> 2, j >> 2, 1));
       case 'satin': return 0.97 + 0.06 * h(i >> 4, j, 1) + (((i * 3 + j) % 8) === 0 ? -0.04 : 0);
       case 'crepe': return 0.93 + 0.14 * h(i, j) * h(i >> 1, j >> 1, 2);
-      case 'jersey': { const u = i & 7, v = j & 7, a = Math.abs(u - 3.5) / 3.5; return 0.9 + 0.2 * Math.abs(((v / 8 + a * 0.5) % 1) - 0.5); }
+      case 'jersey': { const u = i & 3, v = j & 3, a = Math.abs(u - 1.5) / 1.5; return 0.94 + 0.14 * Math.abs(((v / 4 + a * 0.5) % 1) - 0.5); }   // V-shaped loops four pixels (2 mm) apart
       case 'stones': { const N = 26, u = i * N / S, v = j * N / S, fx = u - Math.floor(u) - 0.5, fy = v - Math.floor(v) - 0.5, d = Math.hypot(fx, fy) * 2, k = Math.abs(fx) + Math.abs(fy) < 0.22 ? 1.3 : 1; return d < 0.8 ? (1.05 + 0.45 * h(Math.floor(u), Math.floor(v), 7)) * k * (fx + fy < 0 ? 1.12 : 0.9) : d < 0.92 ? 0.5 : 0.86; }   /* rows of round stones in claws, each cut in facets, on satin */
       case 'sequin': { const N = 40, r = j * N / S, row = Math.floor(r), c = i * N / S + (row & 1) * 0.5, cx = Math.floor(c), d = Math.hypot(c - cx - 0.5, r - row - 0.5) * 2; return d < 0.94 ? 0.7 + 0.75 * h(cx % N, row, 9) : 0.42; }
       case 'sequinrows': { const N = 40, u = i * N / S, cx = Math.floor(u), fx = u - cx - 0.5, v = j * 64 / S + (cx & 1) * 0.5, r = Math.floor(v) % 64, fy = v - Math.floor(v), on = smooth(1.04, 0.86, Math.hypot(fx / 0.47, (fy - 0.5) / 0.6)), p = h(cx, r, 9); return lerp(0.64, 0.84 + 0.42 * p * p, on); }   // upright rows of small overlapping discs, bare mesh between
@@ -548,19 +552,20 @@
     if (Math.abs(w) < 1.25) { const p = y * 8 + (n & 1) * 0.5, e = Math.sqrt(Math.max(0, 1 - (w / 1.25) ** 2)), s = p + 0.62 * (w / 1.25) + 0.12 * Math.sin(Math.PI * w / 1.25), l = Math.abs(s - Math.floor(s) - 0.5) * 2; k = e * (0.45 + 0.55 * Math.pow(Math.max(0, 1 - Math.pow(l, 2.4)), 0.7)); }
     else { const r = Math.abs(w) - 2.35; if (Math.abs(r) < 0.36) k = 0.62 * Math.sqrt(Math.max(0, 1 - (r / 0.36) ** 2)); }
     const u = x * 24 / 0.42, v = y * 24 / 0.34 + Math.abs(u - Math.floor(u) - 0.5) * 1.1, st = 0.5 + 0.5 * Math.cos(TAU * v); return [clamp(k * (0.9 + 0.1 * st) + 0.06 * st, 0, 1)]; };
-  SF.fabricTile = function (clothId, printId, colour, S = 512) {
-    const cloth = SF.CLOTHS[clothId] || SF.CLOTHS.poplin, g = SF.hexRgb(colour), out = new Uint8ClampedArray(S * S * 4);
+  // span: the print repeats only every span × span cloth tiles; the tile is then span·S pixels on a side, the weave still S to a cloth tile.
+  SF.fabricTile = function (clothId, printId, colour, S0 = 512, span = 1) {
+    const S = S0 * span, cloth = SF.CLOTHS[clothId] || SF.CLOTHS.poplin, g = SF.hexRgb(colour), out = new Uint8ClampedArray(S * S * 4);
     const ox = clothId === 'oxford', sym = !!(SF.PRINTS[printId] || {}).mirror, row = [];   // mirror: a picture that is the same on both sides of the middle is drawn once
     // soft: a print with no fine detail is drawn at half the size and spread out; the weave over it is still full size
     const half = (SF.PRINTS[printId] || {}).soft && S >= 512, M = S >> 1, H = half ? new Float32Array(M * M * 3) : null; if (half) for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const c = printAt(printId, (i + 0.25) / M, (j + 0.25) / M, g), k = 3 * (j * M + i); H[k] = c[0]; H[k + 1] = c[1]; H[k + 2] = c[2]; }
     const halfAt = (i, j) => { const a = i >> 1, b = j >> 1, a1 = (a + 1) % M, b1 = (b + 1) % M, u = (i & 1) * 0.5, v = (j & 1) * 0.5, p = 3 * (b * M + a), q = 3 * (b * M + a1), r = 3 * (b1 * M + a), t = 3 * (b1 * M + a1), f = n => lerp(lerp(H[p + n], H[q + n], u), lerp(H[r + n], H[t + n], u), v); return [f(0), f(1), f(2)]; };
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
       let c = printId === 'solid' ? g : sym && i > S / 2 ? row[S - i] : half ? halfAt(i, j) : printAt(printId, i / S, j / S, g); if (sym) row[i] = c;
-      let w = weaveAt(cloth.weave, i, j, S);
+      let w = weaveAt(cloth.weave, i % S0, j % S0, S0);
       if (ox && w > 1) c = mix(c, [250, 250, 250], 0.45);
       if (c.raised) w = lerp(w, 1, c.raised);
       const k = 4 * (j * S + i);
-      let a = c.length > 3 ? clamp(c[3], 0, 1) : 1; if (cloth.weave === 'rings') a *= 1 - smooth(0.75, 1.25, ringAt(i / S, j / S)[0]);
+      let a = c.length > 3 ? clamp(c[3], 0, 1) : 1; if (cloth.weave === 'rings') a *= 1 - smooth(0.75, 1.25, ringAt(i % S0 / S0, j % S0 / S0)[0]);
       if (a < 1) c = a > 0.02 ? [(c[0] - (1 - a) * SKIN[0]) / a, (c[1] - (1 - a) * SKIN[1]) / a, (c[2] - (1 - a) * SKIN[2]) / a] : g;   // the cloth's own colour at a hole's edge, with the stand-in for skin taken out again
       out[k] = c[0] * w; out[k + 1] = c[1] * w; out[k + 2] = c[2] * w; out[k + 3] = Math.round(255 * a);
     }

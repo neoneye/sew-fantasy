@@ -80,9 +80,9 @@ let sockMat = null;
 function sockOpen() { const open = !!(sockMat.map && sockMat.map.userData.open); if (sockMat.transparent !== open) { sockMat.transparent = open; sockMat.depthWrite = !open; sockMat.alphaTest = open ? 0.04 : 0; sockMat.polygonOffset = open; sockMat.polygonOffsetFactor = -2; sockMat.polygonOffsetUnits = -2; sockMat.needsUpdate = true; } }
 function fabTex(f) {
   const k = fabKey(f); if (texCache.has(k)) return texCache.get(k);
-  const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
-  c.getContext('2d').putImageData(new ImageData(SF.fabricTile(f.cloth, f.print, f.colour, N), N, N), 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO;
+  const span = (SF.PRINTS[f.print] || {}).span || 1, N = 512 * span, c = document.createElement('canvas'); c.width = c.height = N;   // a print with a long repeat: a bigger texture, drawn smaller on the cloth
+  c.getContext('2d').putImageData(new ImageData(SF.fabricTile(f.cloth, f.print, f.colour, 512, span), N, N), 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO; t.repeat.set(1 / span, 1 / span);
   { const d = c.getContext('2d').getImageData(0, 0, N, N).data; let open = false; for (let i = 3; i < d.length; i += 4 * 7) if (d[i] < 250) { open = true; break; } t.userData.open = open; }   // a net, lace or punched cloth: its holes are really holes
   texCache.set(k, t); if (texCache.size > 40) { const first = texCache.keys().next().value; texCache.get(first).dispose(); texCache.delete(first); }
   return t;
@@ -125,6 +125,8 @@ function buildPieces() {
     const W = p.nu + 1, N = W * (p.nv + 1), zip = p.spec.kind === 'zip';
     const T = new Float32Array(N * 3), F = new Float32Array(N * 3), uv = new Float32Array(N * 2);
     const [tx, tz] = tableXZ(p, zip ? nZip++ : 0);
+    // each piece starts a whole number of tiles further along the cloth: no change to an ordinary print, but one with a long repeat (tie-dye) is not the same on the front, the back and both sleeves
+    const ph = [...p.id].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0, du = ph % 5, dv = (ph >>> 8) % 7;
     // exploded frame: keep the piece upright and facing away from the body
     const fr = p.frame; let nh = [fr.n[0], 0, fr.n[2]]; if (Math.hypot(nh[0], nh[2]) < 0.2) nh = [fr.c[0], 0, fr.c[2] || 1]; nh = SF.vec.norm(nh);
     let ax, ay;
@@ -136,7 +138,7 @@ function buildPieces() {
       const X = p.flat[2 * k], Y = p.flat[2 * k + 1], uX = p.worn ? p.worn.flat[2 * k] : X, uY = p.worn ? p.worn.flat[2 * k + 1] : Y;   /* a piece cut wider than it is worn keeps the scale of its cloth on the figure */
       T[3 * k] = tx + Y; T[3 * k + 1] = TY + 0.5 + 0.01 * n - turnG.position.y; T[3 * k + 2] = tz + X;   // the figure's group moves up and down with heels and stance; the table does not
       for (let a = 0; a < 3; a++) F[3 * k + a] = c[a] + ax[a] * X + ay[a] * Y;
-      uv[2 * k] = zip || p.spec.place ? (X / p.w + 0.5) : uX / SF.TILE_CM; uv[2 * k + 1] = zip ? Y / 1.6 : p.spec.place ? Y / p.h + 0.5 : uY / SF.TILE_CM;   /* place: a placement print, one picture across the whole piece */
+      uv[2 * k] = zip || p.spec.place ? (X / p.w + 0.5) : uX / SF.TILE_CM + du; uv[2 * k + 1] = zip ? Y / 1.6 : p.spec.place ? Y / p.h + 0.5 : uY / SF.TILE_CM + dv;   /* place: a placement print, one picture across the whole piece */
     }
     const idx = [];
     for (let j = 0; j < p.nv; j++) for (let i = 0; i < p.nu; i++) { const a = j * W + i, b = a + 1, cc = a + W, d = cc + 1; idx.push(a, b, d, a, d, cc); }

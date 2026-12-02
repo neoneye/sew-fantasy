@@ -629,7 +629,7 @@
     goldlame: { name: 'Gold lamé jacket, rhinestone shawl collar', cloth: 'lame', print: 'solid', colour: '#d8b453', thread: '#a8862f', stretch: [1, 1], usual: ['lame', 'smoothfoil', 'foil'],
       fit: [{ key: 'length', label: 'Length below the hip', min: 0, max: 25, def: 12, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 40, max: 66, def: 60, step: 1, unit: 'cm' }, { key: 'lapel', label: 'Width of the shawl', min: 4, max: 12, def: 8, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 1, max: 3.5, def: 2, step: 0.1, unit: 'cm' }],
       build: goldlame },
-    tiedyehenley: { name: 'Salmon-pink tie-dye henley', cloth: 'jersey', print: 'tiedye', colour: '#eda39b', thread: '#d98c84', stretch: [0.92, 0.96], usual: ['jersey', 'finerib', 'tricot'],
+    tiedyehenley: { name: 'Salmon-pink tie-dye henley', cloth: 'jersey', print: 'tiedye', colour: '#eda39b', thread: '#c98179', stretch: [0.92, 0.96], usual: ['jersey', 'finerib', 'tricot'],
       fit: [{ key: 'length', label: 'Length below the hip', min: -8, max: 10, def: 2, step: 0.5, unit: 'cm' }, { key: 'placket', label: 'Depth of the placket', min: 8, max: 20, def: 14, step: 0.5, unit: 'cm' }, { key: 'open', label: 'Buttons left open', min: 0, max: 3, def: 2, step: 1 }, { key: 'sleeve', label: 'Sleeve length', min: 30, max: 66, def: 62, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.4, max: 3, def: 1.2, step: 0.1, unit: 'cm' }],
       build: tiedyehenley },
     // After the owner's photos: a black vinyl lace-up halter on a sheer mesh body, a lace band at the waist and long hanging panels.

@@ -146,7 +146,9 @@
     // the collar: a small flat knit collar folded over, open at the placket
     const ynF = th => B.ring.at(th), c0 = thE, c1 = TAU - thE, fc = foldCollar(body, B.shell, ynF, ynF, 6);
     // knit, it lies flatter than a shirt collar: the stand is lower and the fall spreads out over the shoulders
-    const flat = { ...fc, f0: fc.f, f: (th, sv) => { const P = fc.f(th, sv), N = B.shell(th, ynF(th)), n = norm([N[0], 0, N[2]]), k = smooth(0, 0.6, sv); return [N[0] + (P[0] - N[0]) + n[0] * 1.6 * k, N[1] + (P[1] - N[1]) * 0.45, N[2] + (P[2] - N[2]) + n[2] * 1.6 * k]; } };
+    // its points are rounded off: near either end the part that falls is shorter, most at the very end
+    const rsv = (th, sv) => { const e = clamp(Math.min(th - c0, c1 - th) / 0.32, 0, 1); return sv <= 0.4 ? sv : 0.4 + (sv - 0.4) * (0.5 + 0.5 * Math.sqrt(1 - (1 - e) * (1 - e))); };
+    const flat = { ...fc, f0: (th, sv) => fc.f(th, rsv(th, sv)), f: (th, sv0) => { const sv = rsv(th, sv0), P = fc.f(th, sv), N = B.shell(th, ynF(th)), n = norm([N[0], 0, N[2]]), k = smooth(0, 0.6, sv); return [N[0] + (P[0] - N[0]) + n[0] * 1.6 * k, N[1] + (P[1] - N[1]) * 0.45, N[2] + (P[2] - N[2]) + n[2] * 1.6 * k]; } };
     pieces.push({ id: 'collar', name: 'Collar', chart: flat, grain: PI, nu: 60, nv: 8, layer: 1.2, turned: 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
     const LR = f => ['L', 'R'].flatMap(f), ops = [
       { name: 'Face the slit and sew on the placket', machine: 'lock', seam: 'topstitch', lay: true, bring: ['placket', ...strips], parts: [{ name: 'Under placket', n: 1, w: 4, h: Math.round(pTop - pBot + 2) }], stitch: [{ e: 'front.slitL', in: 0.4 }, { e: 'front.slitR', in: 0.4 }, ...['b', 't', 'l', 'r'].map(e => ({ e: 'placket.' + e, in: 0.25 })), ...strips.map(id => ({ e: id + '.t', in: 0.3 }))], note: 'The front is slashed down the middle; a strip is sewn to each side, folded, and the top one laps over the under one. The bottom is boxed with a square of stitching.' },
