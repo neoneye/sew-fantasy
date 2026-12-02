@@ -155,3 +155,58 @@
     ];
     return { pieces, trims, ops };
   }
+
+  // Cuts a piece in two across, at height q. Its two sides must climb the piece with height in step (as fnq lines do). The
+  // lower part keeps the piece's id; the cut edge is 'cutTop' on it and 'cutLow' on the upper part.
+  function splitAcross(p, q, upId, upName) {
+    const at = e => { const f = p[e], up = f(1)[1] > f(0)[1]; let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if ((f(m)[1] < q) === up) lo = m; else hi = m; } return (lo + hi) / 2; };
+    const sL = at('L'), sR = at('R'), part = (f, a, b) => s => f(lerp(a, b, s)), cut = lin(p.L(sL), p.R(sR));
+    const remap = keep => { const out = {}; for (const [k, [e, a, b]] of Object.entries(p.segs || {})) { if (e === 'B' || e === 'T') { if ((e === 'T') === keep) out[k] = [e, a, b]; continue; } const s0 = e === 'L' ? sL : sR, [lo, hi] = keep ? [s0, 1] : [0, s0], A = clamp((a - lo) / (hi - lo), 0, 1), Z = clamp((b - lo) / (hi - lo), 0, 1); if (Z - A > 1e-4) out[k] = [e, A, Z]; } return out; };
+    const upper = { ...p, id: upId, name: upName, B: cut, L: part(p.L, sL, 1), R: part(p.R, sR, 1), nv: Math.max(8, Math.round(p.nv * (1 - (sL + sR) / 2))), segs: { ...remap(true), cutLow: ['B', 0, 1] } };
+    const lower = { ...p, B: p.B, T: cut, L: part(p.L, 0, sL), R: part(p.R, 0, sR), nv: Math.max(8, Math.round(p.nv * (sL + sR) / 2)), segs: { ...remap(false), cutTop: ['T', 0, 1] } };
+    return [upper, lower];
+  }
+
+  // A one-piece in two cloths, after the owner's photos: a high-necked black vinyl halter, laced up the front over a keyhole
+  // between the cups, on a body of sheer black mesh cut high at the hips, with a band of black guipure lace round the waist
+  // where the two meet, and a long panel of the mesh hanging in front and behind, the front one with lace down its middle.
+  function meshlace(body, fit) {
+    const y = body.y, VINYL = { cloth: 'vinyl', print: 'solid', colour: '#0e0e10' }, LACE = { cloth: 'satin', print: 'guipure', colour: '#0d0d0f' }, yW = y.under - 1.5;
+    const g = cutoutsuit(body, { leg: fit.leg, open: 62, back: fit.back }, { oval: true, ovalB: y.under + 0.6, ovalN: y.bust + 5.5 });
+    const { shell } = swimChart(body), P = id => g.pieces.find(p => p.id === id);
+    dropParts(g, ['zip']); g.ops = g.ops.filter(q => !/front zip/i.test(q.name));
+    // the vinyl top and the mesh body: each piece cut across under the bust
+    const split = {}; for (const id of ['frontL', 'frontR', 'back']) { const p = P(id), [up, lo] = splitAcross(p, yW, id + 'Top', `${p.name}, vinyl top`); up.fab = VINYL; lo.name = `${p.name}, mesh`; g.pieces.splice(g.pieces.indexOf(p), 1, lo, up); split[id] = { up, lo }; }
+    const ref = s => s.split('+').flatMap(t => { const [id, seg] = t.split('.'), S = split[id]; if (!S || !seg) return [t]; const a = S.lo.segs[seg] ? [`${id}.${seg}`] : [], b = S.up.segs[seg] ? [`${S.up.id}.${seg}`] : []; return [...a, ...b]; }).join('+');
+    for (const q of g.ops) {
+      if (q.joins) q.joins = q.joins.map(j => J(ref(j.a.map(x => x.join('.')).join('+')), ref(j.b.map(x => x.join('.')).join('+')), j.tol));
+      if (q.stitch) q.stitch = q.stitch.flatMap(st => st.e ? ref(st.e).split('+').map(e => ({ ...st, e })) : [st]);
+      if (q.caught) q.caught = q.caught.flatMap(c => ref(c).split('+'));
+      if (q.bring) q.bring = q.bring.flatMap(i => split[i] ? [i, split[i].up.id] : [i]);
+    }
+    // the lace band over the join
+    const bs = (th, q) => { const Q = shell(th, q), n = outOf(Q); return [Q[0] + n[0] * 0.25, Q[1], Q[2] + n[2] * 0.25]; }, b0 = yW - 2.4, b1 = yW + 1.8;
+    g.pieces.push({ id: 'laceBand', name: 'Lace band at the waist', chart: torsoChart(bs), grain: 0, nu: 120, nv: 6, layer: 1, fab: LACE, rot: true, B: lin([-PI, b0], [PI, b0]), T: lin([-PI, b1], [PI, b1]), L: lin([-PI, b0], [-PI, b1]), R: lin([PI, b0], [PI, b1]) });
+    // eyelets each side of the opening above the keyhole, and a lace criss-crossed through them, its ends hanging in the keyhole
+    const yN = y.bust + 5.5, qTop = y.neck - 3, ne = 6, eye = [], path = [], trims = g.trims;
+    for (let i = 0; i < ne; i++) { const q = lerp(qTop, yN + 1, i / (ne - 1)); for (const sg of [1, -1]) { const Q = shell(sg * 0.1, q), n = outOf(Q), id = `eye${sg > 0 ? 'L' : 'R'}${i + 1}`; trims.push({ ...button(id, sg > 0 ? 'frontLTop' : 'frontRTop', [Q[0] + n[0] * 0.3, Q[1], Q[2] + n[2] * 0.3], n, 0.42, 'ring'), colour: '#c9ccd2' }); eye.push(id); }
+    }
+    // two strands, each going from side to side down the eyelets, so that they cross between every pair; their ends hang in the keyhole
+    const strand = (k, d) => { const pts = []; for (let i = 0; i < ne; i++) { const q = lerp(qTop, yN + 1, i / (ne - 1)), sg = (i + k) % 2 ? 1 : -1, Q = shell(sg * 0.1, q); pts.push([Q[0], Q[1], Q[2] + d]); } const e = pts[pts.length - 1]; for (let j = 1; j <= 5; j++) pts.push([e[0] * (1 - j / 5) + (k ? 0.5 : -0.5) * j / 5, e[1] - 1.5 * j, e[2] - 0.3 * j]); return pts; };
+    for (const [k, d] of [[0, 0.55], [1, 0.7]]) g.pieces.push({ id: 'lace' + (k ? 'B' : 'A'), name: 'Lace through the eyelets', ribbon: true, width: 0.35, nv: 80, small: true, fab: { cloth: 'satin', print: 'solid', colour: '#0c0c0e' }, path: strand(k, d), out: () => [0, 0, 1] });
+    // the hanging panels: down from the band, in front of the thighs and behind them, to below the knee
+    const yE = y.knee - fit.panel, legF = q => { const S = body.legSect(q); return S.cz + S.rz; }, legB = q => { const S = body.legSect(q); return S.cz - S.rz; };
+    const zF = q => q >= y.crotch + 2 ? shell(0, q)[2] : legF(q), zB = q => q >= y.crotch + 2 ? shell(PI, q)[2] : legB(q), hang = (z, sg) => { const pts = []; let m = sg > 0 ? -1e9 : 1e9; for (let i = 0; i <= 24; i++) { const q = lerp(b0 + 0.5, yE, i / 24); m = sg > 0 ? Math.max(m, z(q)) : Math.min(m, z(q)); pts.push([0, q, m + sg * 0.7]); } return pts; };
+    const pF = hang(zF, 1), pB = hang(zB, -1), wid = (w0, w1) => t => lerp(w0, w1, Math.pow(t, 0.8));
+    g.pieces.push({ id: 'panelF', name: 'Front panel', ribbon: true, width: 22, widthAt: wid(fit.width + 4, fit.width), nv: 48, fab: { cloth: 'tulle', print: 'solid', colour: '#141416' }, path: pF, out: () => [0, 0, 1] },
+      { id: 'panelB', name: 'Back panel', ribbon: true, width: 22, widthAt: wid(fit.width + 6, fit.width), nv: 48, fab: { cloth: 'tulle', print: 'solid', colour: '#141416' }, path: pB, out: () => [0, 0, -1] },
+      { id: 'panelLace', name: 'Lace down the front panel', ribbon: true, width: 7, widthAt: t => 6 + 3 * Math.sin(PI * t) + 1.5 * Math.sin(9 * t), nv: 60, fab: LACE, path: pF.map(Q => [Q[0], Q[1], Q[2] + 0.35]), out: () => [0, 0, 1] });
+    g.ops.push(
+      { name: 'Join the vinyl top to the mesh', machine: 'overlock4', seam: 'superimposed', joins: ['frontL', 'frontR', 'back'].map(id => J(`${id}Top.cutLow`, `${id}.cutTop`, 0.3)), note: 'Under the bust the vinyl meets the sheer stretch mesh of the body. The seam is hidden under the lace band.' },
+      { name: 'Sew on the lace band', machine: 'zigzag', seam: 'topstitch', lay: true, bring: ['laceBand'], stitch: ['b', 't', 'l', 'r'].map(e => ({ e: 'laceBand.' + e, in: 0.4, zig: true })), note: 'A band of black guipure lace, its flowers standing proud of the edges, is zigzagged on over the join so that it still stretches.' },
+      { name: 'Set the eyelets and lace the front', machine: null, seam: 'button', bring: [...eye, 'laceA', 'laceB'], note: 'Small metal eyelets are pressed through each edge of the vinyl above the keyhole, and a thin black lace is criss-crossed through them and tied, its ends left to hang in the keyhole.' },
+      { name: 'Sew on the hanging panels', machine: 'zigzag', seam: 'topstitch', lay: true, bring: ['panelF', 'panelB', 'panelLace'], stitch: [{ e: 'panelF.t', in: 0.5 }, { e: 'panelB.t', in: 0.5 }, { e: 'panelLace.t', in: 0.5 }], note: 'Two long straight panels of the same mesh hang from under the lace band, one in front and one behind, open at the sides. The front one has a long lace appliqué down its middle. Their edges are left raw: the mesh does not fray.' },
+    );
+    for (const q of g.ops) if (/Bind every edge/.test(q.name)) q.note = 'Every edge of the vinyl is bound with a narrow strip of the same cloth folded over it; the mesh edges are turned once and coverstitched.';
+    return g;
+  }

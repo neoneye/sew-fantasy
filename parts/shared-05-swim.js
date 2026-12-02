@@ -526,7 +526,7 @@
     const uNeck = d => { const aW = shell(H, yT)[0];
       return th => { let lo = yT - d, hi = yT; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (Math.abs(shell(th, m)[0]) > aW * Math.sqrt(Math.max(0, 1 - Math.pow((yT - m) / d, 2)))) lo = m; else hi = m; } return (lo + hi) / 2; }; };
     if (o.oval) { ynF = uNeck(3.4); ynB = planeNeck(PI, 1.2); }
-    const fr = (a, b) => [frac(a, yK, yT), frac(b, yK, yT)], t0 = lcF(yK), yC = ynF(0), yB = o.oval ? y.waist - 7.5 : y.waist - 7, yN = o.oval ? y.under - 0.5 : yC - 2.6, big = fit.open / 100;
+    const fr = (a, b) => [frac(a, yK, yT), frac(b, yK, yT)], t0 = lcF(yK), yC = ynF(0), yB = o.oval ? (o.ovalB ?? y.waist - 7.5) : y.waist - 7, yN = o.oval ? (o.ovalN ?? y.under - 0.5) : yC - 2.6, big = fit.open / 100;
     // inner edge of a front half: three lobes, widest over the bust, closing to the centre line at each ring
     const lobes = o.oval ? [0.3] : [0.2, 0.3, 0.42], inner = q => { if (q <= yB || q >= yN) return 0; const t = (q - yB) / (yN - yB) * lobes.length, i = Math.min(lobes.length - 1, Math.floor(t)); return big * lobes[i] * (o.oval ? Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * (t - i) - 1), 2.6)), 1 / 2.6) /* a true oval, rounded at both ends */ : Math.pow(Math.sin(PI * (t - i)), 0.75)); };
     const fc = (a, b) => [frac(a, yK, yC), frac(b, yK, yC)], sideF = fnq(q => lcF(q) - sc(q), yK, yT), sideB = fnq(q => PI - (lcB(q) - sc(q)), yK, yT), inF = fnq(inner, yK, yC);
