@@ -280,7 +280,7 @@ function buildTable() {
 function targets() {
   const set = (o) => {
     if (S.stage === 5 || (S.stage === 1 && !S.dress)) { o.tf = 0; o.tw = 0; }
-    else if (S.stage >= 7 || S.stage < 5 || o.first <= S.op) { o.tf = 1; o.tw = 1; }   // on the Model, Pose, Shoes and Cloth pages the garment is worn, as on the Finished page
+    else if (S.stage >= 7 || S.stage < 5 || o.first <= S.op) { o.tf = 1; o.tw = 1; }   // on the Model, Pose, Accessories and Cloth pages the garment is worn, as on the Finished page
     else { o.tf = 1; o.tw = 0; }
   };
   objs.forEach(set); trimObjs.forEach(set);
