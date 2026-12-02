@@ -135,7 +135,7 @@
     const B = softBlock(body, { shell, yHem, neck: 2.4, neckB: 1, nk: 1.8, lift: 0.7, NR: 150, legs: true }), qN = B.ring.at(0), qZ = qN - fit.placket, nOpen = fit.open | 0, qV = lerp(qZ, qN, 1 - 0.27 * nOpen), xw = 1.2, gx = xw + 1.3 * nOpen, thE = neckAngle(B, gx), qE = B.ring.at(thE);
     // the slit: narrow where the placket is buttoned, and above the last button done up it opens into a V
     const slit = B.line(false, x => x < xw ? qZ + (qV - qZ) * x / xw : x < gx ? qV + (qE - qV) * (x - xw) / (gx - xw) : 1e4), NU = 120, uE = (() => { let u = 0.5; while (u > 0.02 && slit(u) < 0.9999) u -= 1 / NU; return Math.round(u * NU) / NU; })();
-    const F = B.cell('front', 'Front', { v1: slit, nu: NU }); delete F.segs.neck; delete F.segs.top; F.segs = { ...F.segs, neckR: ['T', 0, uE], slitR: ['T', uE, 0.5], slitL: ['T', 0.5, 1 - uE], neckL: ['T', 1 - uE, 1] }; pieces.push(F, B.cell('back', 'Back', { back: true, nu: 64 }));
+    const F = B.cell('front', 'Front', { v1: slit, nu: NU, level: true }); delete F.segs.neck; delete F.segs.top; F.segs = { ...F.segs, neckR: ['T', 0, uE], slitR: ['T', uE, 0.5], slitL: ['T', 0.5, 1 - uE], neckL: ['T', 1 - uE, 1] }; pieces.push(F, B.cell('back', 'Back', { back: true, nu: 64 }));
     const L0 = body.armLen, tE = Math.min(fit.sleeve, L0 - 0.5); for (const sgn of [1, -1]) pieces.push(B.sleeve(sgn, tE, 1.2, 1.25));
     // the placket: a strip over the slit where it is buttoned (the one under it is hidden); above that, a narrow strip along each
     // edge of the V, the buttons on the left one undone

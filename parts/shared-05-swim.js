@@ -378,7 +378,11 @@
     return (u, v) => {
       const s = Math.abs(2 * u - 1), g = Math.sign(2 * u - 1), q0 = lerp(y0, yT, v), E = edge(q0); let a = E, q = q0;
       if (s < 1 - 1e-9) {
-        q -= v ** 3 * top(s); a = s * E;   // the rows stay level until they come near the neck
+        // the rows stay level until they come near the neck. The columns follow the side edge, but where it turns in sharply at the
+        // bottom of the armhole the inner ones follow it smoothed over a few centimetres; followed exactly, every column turned at
+        // that one height, and with the rows already drawn down towards the neck there a column could cross its neighbour
+        let Es = 0; for (let k = -4; k <= 4; k++) Es += edge(clamp(q0 + 0.6 * k, y0, yT)); Es /= 9;
+        q -= v ** 3 * top(s); a = s * lerp(Es, E, s ** 3);
         const w = smooth(qA - 4, lerp(qA, yT, 0.45), q0), m = clamp((q0 - qA) / (yT - qA), 0, 1) ** 2, xE = sh(E, q0), xI = lerp(xE, xN, m);   // the columns lean in towards the neck and spread out along its curve, all but the outermost, which keep to the armhole
         if (w > 0) a = lerp(a, SF.angOut(shell, q, xI * lerp(s, fan(s), m) + s ** 10 * (xE - xI), back), w);
       }

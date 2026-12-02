@@ -16,9 +16,14 @@
     const upright = (back, sgn, x) => { const F = back ? fB : fF, k = back ? -sgn : sgn; return table(V => { let lo = 0, hi = 0.5; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2, c = F(0.5 + k * m, V), P = shell(c[0], c[1]); if (Math.abs(P[0]) < x(P[1])) lo = m; else hi = m; } return 0.5 + k * lo; }, 400); };
     // one piece: the part of the front (or back) between the columns u0, u1 and the rows v0, v1, each a number or one of the lines above.
     // names: what its edges are called ({ l, r, b, t }); an edge that is the garment's own side is cut into side, armhole and shoulder.
-    const cell = (id, name, { back = false, u0 = 0, u1 = 1, v0 = 0, v1 = 1, nu = 48, names = {}, ...more }) => {
-      const fn = k => typeof k === 'function' ? k : () => k, a0 = fn(u0), a1 = fn(u1), b0 = fn(v0), b1 = fn(v1), F = back ? fB : fF;
-      const at = (s, t) => { let V = lerp(b0(lerp(a0(0.5), a1(0.5), s)), b1(lerp(a0(0.5), a1(0.5), s)), t), U = 0; for (let i = 0; i < 6; i++) { U = lerp(a0(V), a1(V), s); V = lerp(b0(U), b1(U), t); } return [U, V]; }, memo = new Map(), fill = (s, t) => { const k = s * 4001 + t; let c = memo.get(k); if (!c) { c = F(...at(s, t)); memo.set(k, c); } return c; };
+    // level: the rows stay level across a sudden step in the top line (where a slit meets the neck): the step is taken up in the
+    // top rows only, and lower down each column is spread by the top line smoothed over a few columns. Spread right down,
+    // a step of a centimetre or two put the two columns either side of it at different heights in the same row, and where
+    // the columns lean in towards the neck the higher one crossed over the lower and the cloth folded back on itself.
+    const cell = (id, name, { back = false, u0 = 0, u1 = 1, v0 = 0, v1 = 1, nu = 48, names = {}, level = false, ...more }) => {
+      const fn = k => typeof k === 'function' ? k : () => k, a0 = fn(u0), a1 = fn(u1), b0 = fn(v0), b1v = fn(v1), F = back ? fB : fF;
+      const sm = U => { let a = 0; for (let k = -4; k <= 4; k++) a += b1v(clamp(U + 0.015 * k, 0, 1)); return a / 9; }, b1 = level ? (U, t) => { const m = sm(U); return m + (b1v(U) - m) * t ** 5; } : b1v;
+      const at = (s, t) => { let V = lerp(b0(lerp(a0(0.5), a1(0.5), s)), b1(lerp(a0(0.5), a1(0.5), s), t), t), U = 0; for (let i = 0; i < 6; i++) { U = lerp(a0(V), a1(V), s); V = lerp(b0(U), b1(U, t), t); } return [U, V]; }, memo = new Map(), fill = (s, t) => { const k = s * 4001 + t; let c = memo.get(k); if (!c) { c = F(...at(s, t)); memo.set(k, c); } return c; };
       const side = (e, s, w) => { const va = at(w, 0)[1], vb = at(w, 1)[1], f = q => clamp((Vof(q) - va) / (vb - va), 0, 1); return Object.fromEntries(Object.entries({ ['side' + s]: [f(yHem), f(yU)], ['arm' + s]: [f(yU), f(qc)], ['sh' + s]: [f(qc), f(yT)] }).filter(([, r]) => r[1] - r[0] > 1e-4).map(([k, r]) => [k, [e, ...r]])); };
       const own = { l: u0 === 0, r: u1 === 1 }, L = back ? 'L' : 'R', R = back ? 'R' : 'L', segs = { ...(own.l ? side('L', L, 0) : { [names.l || 'inL']: ['L', 0, 1] }), ...(own.r ? side('R', R, 1) : { [names.r || 'inR']: ['R', 0, 1] }), [names.b || (v0 === 0 ? 'hem' : 'low')]: ['B', 0, 1], [names.t || (v1 === 1 ? 'neck' : 'top')]: ['T', 0, 1] };
       const va = at(0.5, 0)[1], vb = at(0.5, 1)[1], ug = at(0.5, 0.5)[0], top = Math.max(at(0, 1)[1], at(1, 1)[1], vb), vU = Vof(yU);
