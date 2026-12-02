@@ -1,7 +1,7 @@
   // Catsuit (jumpsuit): the leggings and a long-sleeved, high-necked bodice joined by a waist seam, with a stand
   // collar and a zip down the front or the back. Skin-tight from neck to ankle.
   function catsuit(body, fit, o = {}) {
-    const GOLD = { cloth: 'foil', print: 'solid', colour: '#d9ab3c' }, gold = [];   // o.gold: gold panels and giant shoulder pieces on top
+    const GOLD = { cloth: 'smoothfoil', print: 'solid', colour: '#d9ab3c' }, gold = [];   // o.gold: gold panels and giant shoulder pieces on top
     // o.sleeveless: round armholes and no sleeves; o.noCollar; o.neckF, o.neckK, o.neckB: how deep the front and back necklines are; o.neckOut: an oval neckline, this much wider than the neck; o.cutIn (with neckOut): armholes cut in, this share of the shoulder is left, o.corner: how high their round corner is; o.front, o.back: fabrics of the bodice pieces
     const y = body.y, H = PI / 2, yW = y.waist, SC = swimChart(body, !!o.sleeveless), { shell, chart: tc } = o.cutIn ? liftShoulder(body, SC, 0.25) : SC;
     const low = trousers(body, { length: fit.length, rise: 2.5, ease: 0.4 }, { knit: true, high: true, close: true, long: true });   // rise 2.5 puts the top edge exactly on the waist
@@ -45,9 +45,10 @@
       pieces.push({ id: 'goldBand', name: 'Gold under-bust band', chart: tc, grain: 0, nu: 24, nv: 2, layer: 1.2, fab: GOLD, rot: true, B: lin([-0.95, y.under - 4], [0.95, y.under - 4]), T: lin([-0.95, y.under - 0.8], [0.95, y.under - 0.8]), L: lin([-0.95, y.under - 4], [-0.95, y.under - 0.8]), R: lin([0.95, y.under - 4], [0.95, y.under - 0.8]) });
       pieces.push({ id: 'belt', name: 'Gold belt', chart: tc, grain: 0, nu: 40, nv: 2, layer: 1.2, fab: GOLD, rot: true, B: lin([-PI, yW - 0.5], [PI, yW - 0.5]), T: lin([-PI, yW + 2.6], [PI, yW + 2.6]), L: lin([-PI, yW - 0.5], [-PI, yW + 2.6]), R: lin([PI, yW - 0.5], [PI, yW + 2.6]) });
     }
-    // stand collar: a straight band round the neck; it opens where the zip is
-    const zf = (fit.zip | 0) === 1, c0 = zf ? 0.05 : -PI + 0.05, c1 = zf ? TAU - 0.05 : PI - 0.05, yc0 = y.neck - 0.6, yc1 = y.neck + 3;
-    if (!o.noCollar) pieces.push({ id: 'collar', name: 'Stand collar', chart: torsoChart(SF.makeShell(body, { ease: 0.7, loose: 0 })), grain: zf ? PI : 0, nu: 36, nv: 3, layer: 1, rot: true, B: lin([c0, yc0], [c1, yc0]), T: lin([c0, yc1], [c1, yc1]), L: lin([c0, yc0], [c0, yc1]), R: lin([c1, yc0], [c1, yc1]) });
+    // stand collar: a band round the neck; it opens where the zip is. It stands on the neckline all the way round and leans in to the neck.
+    const zf = (fit.zip | 0) === 1, c0 = zf ? 0.05 : -PI + 0.05, c1 = zf ? TAU - 0.05 : PI - 0.05, yc1 = y.neck + 3, ns = SF.makeShell(body, { ease: 0.7, loose: 0 });
+    const stand = (th, v) => { const N0 = shell(th, (Math.cos(th) > 0 ? ynF(th) : ynB(th)) - 0.35), n = outOf(N0), N = [N0[0] + n[0] * 0.25, N0[1], N0[2] + n[2] * 0.25], T = ns(th, yc1), k = 1 - Math.pow(1 - v, 1.5); return [lerp(N[0], T[0], k), lerp(N[1], T[1], v), lerp(N[2], T[2], k)]; };
+    if (!o.noCollar) pieces.push({ id: 'collar', name: 'Stand collar', chart: { orient: 1, f: stand }, grain: zf ? PI : 0, nu: 72, nv: 8, layer: 0.6, rot: true, ...(o.gold ? { fab: GOLD } : {}), B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
     // The zip goes all the way down and round: from the collar down the centre, through the crotch and up the other
     // side to the waist, so the suit opens completely. It lies along the centre seams of bodice and legs.
     let Z = null;
@@ -103,7 +104,7 @@
       ops.push({ name: 'Finish the armholes', machine: 'cover', seam: 'hem', stitch: ['front.armL', 'front.armR', 'back.armL', 'back.armR'].map(e => ({ e, in: 0.6, rows: 2 })), note: 'Each armhole is turned once over narrow elastic and coverstitched, like the leg hems.' });
     }
     if (o.gold) {
-      ops.push({ name: 'Topstitch the gold panels', machine: 'lock', seam: 'topstitch', lay: true, bring: gold, stitch: gold.map(id => ['t', 'b', 'l', 'r'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))).flat(), note: 'Bust panels, band, belt and cuffs are cut from gold foil cloth, their edges turned under, and stitched flat on top of the black suit. On a factory line they would go on while each panel is still flat; they are shown last here so the suit can be seen first.' });
+      ops.push({ name: 'Topstitch the gold panels', machine: 'lock', seam: 'topstitch', lay: true, bring: gold, stitch: gold.map(id => ['t', 'b', 'l', 'r'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))).flat(), note: 'Bust panels, band, belt and cuffs are cut from smooth gold foil lycra, their edges turned under, and stitched flat on top of the black suit. On a factory line they would go on while each panel is still flat; they are shown last here so the suit can be seen first.' });
       ops.push({ name: 'Attach the shoulder pieces', machine: 'bartack', seam: 'bartack', bring: ['pauldronL', 'pauldronR'], tacks: [['pauldronL', 0.5, 0.06], ['pauldronL', 0.5, 0.5], ['pauldronR', 0.5, 0.06], ['pauldronR', 0.5, 0.5]], note: 'Each shoulder piece is a stiff shell: gold cloth over shaped foam, with rows of stitching forming the ribs. It is made up separately and bartacked to the shoulder seam and the top of the sleeve.' });
     }
     if (o.legPanels) {   // each front leg is cut in two along one bowed curve from the side seam, a hand's width under the waist, in and down to the crotch: a centre panel and an outer panel

@@ -149,7 +149,7 @@
     catsuitbeige: { name: 'Beige catsuit', cloth: 'vinyl', print: 'solid', colour: '#c9a57e', thread: '#a88560', stretch: [0.9, 0.95], usual: ['vinyl', 'gloss', 'pu'],
       fit: [{ key: 'length', label: 'Leg length', min: 55, max: 100, def: 97, step: 1, unit: '%' }, { key: 'sleeve', label: 'Sleeve length', min: 16, max: 70, def: 70, step: 1, unit: 'cm' }, { key: 'zip', label: 'Zip', choices: ['None', 'Front', 'Back'], min: 0, max: 2, def: 1, step: 1 }],
       build: catsuit },
-    goldsuit: { name: 'Gold-shoulder suit', cloth: 'gloss', print: 'solid', colour: '#17181c', thread: '#c9a13a', stretch: [0.9, 0.95], usual: ['gloss', 'vinyl', 'tricot'],
+    goldsuit: { name: 'Gold-shoulder suit', cloth: 'satinlycra', print: 'solid', colour: '#16171b', thread: '#c9a13a', stretch: [0.9, 0.95], usual: ['satinlycra', 'tricot', 'gloss'],
       fit: [{ key: 'length', label: 'Leg length', min: 55, max: 100, def: 97, step: 1, unit: '%' }, { key: 'sleeve', label: 'Sleeve length', min: 16, max: 70, def: 70, step: 1, unit: 'cm' }, { key: 'zip', label: 'Zip', choices: ['None', 'Front', 'Back'], min: 0, max: 2, def: 1, step: 1 }],
       build: (b, f) => catsuit(b, f, { gold: true }) },
     hololeggings: { name: 'Holographic leggings', cloth: 'holo', print: 'solid', colour: '#0d0d10', thread: '#0d0d10', stretch: [0.9, 0.95], usual: ['holo', 'vinyl', 'gloss'],
