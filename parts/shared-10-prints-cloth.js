@@ -103,9 +103,9 @@
   // Crumpled tie-dye: the cloth was scrunched and bound before dyeing, so the dye ran in along the folds and left pale veins
   // and blotches where it could not reach, the colour deepest in the middle of each crumpled patch.
   function tiedyeAt(x, y, g) {
-    const n = rN(x, y), m = rM(x, y), c1 = 0.5 + 0.5 * Math.sin(TAU * (x + y) + 2.2 * n[0] + 1.6 * m[1]), c2 = 0.5 + 0.5 * Math.sin(TAU * (2 * y - x) + 1.9 * m[0] + 1.4 * n[1]), t = 0.55 * c1 + 0.45 * c2 + 0.16 * m[0];
-    const streak = 0.45 * smooth(0.16, 0.03, Math.abs(Math.sin(TAU * 2 * x + 1.3 * n[0]))) * smooth(0.35, 0.75, c2), pale = clamp(smooth(0.58, 0.93, t) + streak, 0, 1), deep = smooth(0.42, 0.08, t) * 0.8;
-    return mix(mix(g, [g[0] * 0.86, g[1] * 0.72, g[2] * 0.72], 0.45 * deep), [252, 240, 236], pale * 0.88);
+    const n = rN(x, y), m = rM(x, y), c1 = 0.5 + 0.5 * Math.sin(TAU * (x + y) + 2.6 * n[0] + 1.8 * m[1]), c2 = 0.5 + 0.5 * Math.sin(TAU * (2 * x - y) + 2.2 * m[0] + 1.6 * n[1]), c3 = 0.5 + 0.5 * Math.sin(TAU * (x + 2 * y) + 2.4 * n[1] - 1.5 * m[0]), t = 0.36 * c1 + 0.34 * c2 + 0.3 * c3 + 0.18 * m[0];
+    const pale = smooth(0.5, 0.97, t), deep = smooth(0.42, 0.05, t) * 0.7, haze = 0.18 * smooth(0.2, 0.9, 0.5 + 0.5 * n[1]);   // broad bleached patches with soft edges, a faint haze between them
+    return mix(mix(g, [g[0] * 0.9, g[1] * 0.78, g[2] * 0.8], 0.4 * deep), [251, 243, 241], clamp(0.92 * pale + haze * (1 - pale), 0, 1));
   }
   // Paisley stripes: lengthwise bands in turn teal (the ground colour), terracotta and charcoal, each carrying a
   // column of teardrop motifs, with dotted borders between the bands.

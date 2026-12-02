@@ -132,25 +132,30 @@
   function tiedyehenley(body, fit) {
     const y = body.y, H = PI / 2, yHem = y.hip - fit.length, pieces = [], trims = [];
     const shell = SF.makeShell(body, { ease: fit.ease, loose: 0.8, hangTop: y.armpit, soft: true, full: true });
-    const B = softBlock(body, { shell, yHem, neck: 2.4, neckB: 1, nk: 1.8, lift: 0.7, NR: 150, legs: true }), qN = B.ring.at(0), qZ = qN - fit.placket, gx = 1.2, thE = neckAngle(B, gx), qE = B.ring.at(thE);
-    const slit = B.line(false, x => x < gx ? qZ + (qE - qZ) * x / gx : 1e4), NU = 120, uE = (() => { let u = 0.5; while (u > 0.02 && slit(u) < 0.9999) u -= 1 / NU; return Math.round(u * NU) / NU; })();
+    const B = softBlock(body, { shell, yHem, neck: 2.4, neckB: 1, nk: 1.8, lift: 0.7, NR: 150, legs: true }), qN = B.ring.at(0), qZ = qN - fit.placket, nOpen = fit.open | 0, qV = lerp(qZ, qN, 1 - 0.27 * nOpen), xw = 1.2, gx = xw + 1.3 * nOpen, thE = neckAngle(B, gx), qE = B.ring.at(thE);
+    // the slit: narrow where the placket is buttoned, and above the last button done up it opens into a V
+    const slit = B.line(false, x => x < xw ? qZ + (qV - qZ) * x / xw : x < gx ? qV + (qE - qV) * (x - xw) / (gx - xw) : 1e4), NU = 120, uE = (() => { let u = 0.5; while (u > 0.02 && slit(u) < 0.9999) u -= 1 / NU; return Math.round(u * NU) / NU; })();
     const F = B.cell('front', 'Front', { v1: slit, nu: NU }); delete F.segs.neck; delete F.segs.top; F.segs = { ...F.segs, neckR: ['T', 0, uE], slitR: ['T', uE, 0.5], slitL: ['T', 0.5, 1 - uE], neckL: ['T', 1 - uE, 1] }; pieces.push(F, B.cell('back', 'Back', { back: true, nu: 64 }));
     const L0 = body.armLen, tE = Math.min(fit.sleeve, L0 - 0.5); for (const sgn of [1, -1]) pieces.push(B.sleeve(sgn, tE, 1.2, 1.25));
-    // the placket: a strip over the slit that carries the buttons; the one under it is hidden
-    const pw = 1.5, pc = { orient: 1, f: (x, q) => B.pt(x, q, 0.32) }, pTop = qN - 0.15, pBot = qZ - 1;
-    pieces.push({ id: 'placket', name: 'Button placket', chart: pc, grain: 0, nu: 8, nv: 24, layer: 1, B: lin([-pw, pBot], [pw, pBot]), T: lin([-pw, pTop], [pw, pTop]), L: lin([-pw, pBot], [-pw, pTop]), R: lin([pw, pBot], [pw, pTop]) });
-    const nB = 4, holes = []; for (let i = 0; i < nB; i++) { const q = lerp(pTop - 1.6, pBot + 1.6, i / (nB - 1)), P = B.pt(0, q, 0.62); trims.push({ ...button('btn' + (i + 1), 'placket', P, [0, 0, 1], 0.42, 'sewn'), colour: '#f4ddd2' }); holes.push(['placket', 0.5, (q - pBot) / (pTop - pBot), 1]); }
+    // the placket: a strip over the slit where it is buttoned (the one under it is hidden); above that, a narrow strip along each
+    // edge of the V, the buttons on the left one undone
+    const pw = 1.5, pc = { orient: 1, f: (x, q) => B.pt(x, q, 0.32) }, pTop = qV + 0.8, pBot = qZ - 1, nB = 4, step = (qN - 1.6 - (pBot + 1.6)) / (nB - 1), holes = [];
+    pieces.push({ id: 'placket', name: 'Button placket', chart: pc, grain: 0, nu: 8, nv: 18, layer: 1, B: lin([-pw, pBot], [pw, pBot]), T: lin([-pw, pTop], [pw, pTop]), L: lin([-pw, pBot], [-pw, pTop]), R: lin([pw, pBot], [pw, pTop]) });
+    const strips = []; if (nOpen) for (const sg of [1, -1]) { const path = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * 0.86, x = lerp(xw, gx, t) + 0.55, q = lerp(qV, qE, t); path.push(B.pt(sg * x, q - 0.1, 0.35)); } const id = 'vstrip' + (sg > 0 ? 'L' : 'R'); strips.push(id); pieces.push({ id, name: `Placket along the V, ${sg > 0 ? 'left' : 'right'}`, ribbon: true, width: 1.7, nv: 24, small: true, path, out: P => outOf(P) }); }
+    for (let i = 0; i < nB; i++) { const q = pBot + 1.6 + step * i, open = q > pTop, t = clamp((q - qV) / (qE - qV), 0, 1), x = open ? lerp(xw, gx, t) + 0.55 : 0, P = B.pt(x, q, 0.62); trims.push({ ...button('btn' + (i + 1), open ? 'vstripL' : 'placket', P, outOf(P), 0.42, 'sewn'), colour: '#f6e2da' }); holes.push(open ? ['vstripR', 0.5, t, 1] : ['placket', 0.5, (q - pBot) / (pTop - pBot), 1]); }
     // the collar: a small flat knit collar folded over, open at the placket
-    const ynF = th => B.ring.at(th), c0 = thE, c1 = TAU - thE;
-    pieces.push({ id: 'collar', name: 'Collar', chart: foldCollar(body, B.shell, ynF, ynF, 3.4), grain: PI, nu: 60, nv: 8, layer: 1.2, turned: 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
+    const ynF = th => B.ring.at(th), c0 = thE, c1 = TAU - thE, fc = foldCollar(body, B.shell, ynF, ynF, 6);
+    // knit, it lies flatter than a shirt collar: the stand is lower and the fall spreads out over the shoulders
+    const flat = { ...fc, f0: fc.f, f: (th, sv) => { const P = fc.f(th, sv), N = B.shell(th, ynF(th)), n = norm([N[0], 0, N[2]]), k = smooth(0, 0.6, sv); return [N[0] + (P[0] - N[0]) + n[0] * 1.6 * k, N[1] + (P[1] - N[1]) * 0.45, N[2] + (P[2] - N[2]) + n[2] * 1.6 * k]; } };
+    pieces.push({ id: 'collar', name: 'Collar', chart: flat, grain: PI, nu: 60, nv: 8, layer: 1.2, turned: 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
     const LR = f => ['L', 'R'].flatMap(f), ops = [
-      { name: 'Face the slit and sew on the placket', machine: 'lock', seam: 'topstitch', lay: true, bring: ['placket'], parts: [{ name: 'Under placket', n: 1, w: 4, h: Math.round(pTop - pBot + 2) }], stitch: [{ e: 'front.slitL', in: 0.4 }, { e: 'front.slitR', in: 0.4 }, ...['b', 't', 'l', 'r'].map(e => ({ e: 'placket.' + e, in: 0.25 }))], note: 'The front is slashed down the middle; a strip is sewn to each side, folded, and the top one laps over the under one. The bottom is boxed with a square of stitching.' },
+      { name: 'Face the slit and sew on the placket', machine: 'lock', seam: 'topstitch', lay: true, bring: ['placket', ...strips], parts: [{ name: 'Under placket', n: 1, w: 4, h: Math.round(pTop - pBot + 2) }], stitch: [{ e: 'front.slitL', in: 0.4 }, { e: 'front.slitR', in: 0.4 }, ...['b', 't', 'l', 'r'].map(e => ({ e: 'placket.' + e, in: 0.25 })), ...strips.map(id => ({ e: id + '.t', in: 0.3 }))], note: 'The front is slashed down the middle; a strip is sewn to each side, folded, and the top one laps over the under one. The bottom is boxed with a square of stitching.' },
       { name: 'Shoulder seams', machine: 'overlock4', seam: 'superimposed', bring: ['back'], joins: LR(s => [J(`front.sh${s}`, `back.sh${s}`, 0.3)]), note: 'Taped, so that the knit does not stretch at the shoulder.' },
       { name: 'Set in the sleeves', machine: 'overlock4', seam: 'superimposed', bring: ['capL', 'capR'], joins: LR(s => [J(`cap${s}.cap`, `front.arm${s}+back.arm${s}`, 0.3)]), note: 'Flat, before the sides are closed.' },
       { name: 'Side and underarm seams', machine: 'overlock4', seam: 'superimposed', joins: LR(s => [J(`front.side${s}`, `back.side${s}`, 0.2), J(`cap${s}.underA`, `cap${s}.underB`)]), note: 'In one run from hem to wrist.' },
       { name: 'Attach the collar', machine: 'overlock4', seam: 'superimposed', bring: ['collar'], joins: [J('collar.b', 'front.neckL+back.neck+front.neckR', 1.5)], stitch: [{ e: 'collar.b', in: 0.3 }], caught: ['collar.l', 'collar.r', 'collar.t'], note: 'A small collar of the same jersey, folded double, sewn round the neckline from one side of the placket to the other.' },
       { name: 'Hem the body and the sleeves', machine: 'cover', seam: 'hem', stitch: [{ e: 'front.hem', in: 1.5, rows: 2 }, { e: 'back.hem', in: 1.5, rows: 2 }, ...LR(s => [{ e: `cap${s}.wrist`, in: 1.5, rows: 2 }])], note: 'Turned once and coverstitched, which stretches with the knit.' },
-      { name: 'Buttonholes', machine: 'buttonhole', seam: 'buttonhole', holes, note: 'Four small buttonholes up the placket.' },
+      { name: 'Buttonholes', machine: 'buttonhole', seam: 'buttonhole', holes, note: 'Four small buttonholes up the placket. The top ones are worn undone, so the neck opens into a V.' },
       { name: 'Sew on the buttons', machine: 'buttonsew', seam: 'button', bring: trims.map(t => t.id), note: 'Small pale pink buttons.' },
     ];
     return { pieces, trims, ops };
