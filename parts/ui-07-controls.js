@@ -107,7 +107,7 @@ function setCat(on) { S.cat = on; document.body.dataset.cat = on ? '1' : '0'; fo
 function pageTitle() {
   if (STILL) return;
   const name = el => el && el.lastChild.textContent.trim(), step = name($('steps').querySelector('.on')), sub = name([...$('subt').children, ...$('subtC').children].find(b => b.className === 'on'));
-  if (step) document.title = `${step}${sub && sub !== step ? ` → ${sub}` : ''} · Sew Fantasy`;
+  if (step) document.title = `${step}${sub && sub !== step ? ` → ${sub}` : ''}`;
 }
 // Cloth → Lab: the garment's name and, if it came out of Randomize, what is different from its design
 function paintLab(L) {
