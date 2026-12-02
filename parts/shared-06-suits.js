@@ -28,20 +28,21 @@
         // bust panel
         const a0 = sgn > 0 ? 0.07 : -0.82, a1 = sgn > 0 ? 0.82 : -0.07, q0 = y.under - 0.5, q1 = y.bust + 7.5; gold.push('gold' + s);
         pieces.push({ id: 'gold' + s, name: `Gold bust panel, ${sgn > 0 ? 'left' : 'right'}`, chart: tc, grain: (a0 + a1) / 2, nu: 10, nv: 10, layer: 1, fab: GOLD, B: lin([a0, q0], [a1, q0]), T: u => [lerp(a0, a1, u), q1 - 5 * Math.abs(sgn > 0 ? 1 - u : u) * 0 - 4.5 * (sgn > 0 ? 1 - u : u) * 0 - 5 * (sgn > 0 ? Math.max(0, 0.5 - u) : Math.max(0, u - 0.5))], L: lin([a0, q0], [a0, sgn > 0 ? q1 - 2.5 : q1]), R: lin([a1, q0], [a1, sgn > 0 ? q1 : q1 - 2.5]) });
-        // the shoulder piece: a rounded shell domed over the shoulder joint, from beside the collar out over the shoulder and a
-        // hand's width down the arm, made of rolled ribs that run round the arm. It sits on the joint, so it
-        // follows most of the way when the arm is lifted (as a padded shoulder does); it is cut from the resting pose.
+        // the shoulder piece: a shell like a scallop's, fanned over the shoulder. Its ribs start together at a point on the outside
+        // of the arm, a hand's width down, and swirl up and over the shoulder to a wide rim that runs from the front, past the collar,
+        // to the back. It sits on the joint, so it follows most of the way when the arm is lifted; it is cut from the resting pose.
         const sh = (A0, A1) => { const d = norm(A1 ? [0, 1, 2].map(i => 0.3 * A0.d[i] + 0.7 * A1.d[i]) : A0.d), u0 = A1 ? [0, 1, 2].map(i => 0.3 * A0.u[i] + 0.7 * A1.u[i]) : A0.u, k = u0[0] * d[0] + u0[1] * d[1] + u0[2] * d[2], u = norm([u0[0] - k * d[0], u0[1] - k * d[1], u0[2] - k * d[2]]), w = norm(cross(d, u)); return { S: A0.S, d, u, w: w[2] < 0 ? w.map(v => -v) : w }; };
-        // its profile down the arm: from a small ring on top of the shoulder it swells out to its widest a little above the joint
-        // and comes in again a hand's width down to lie on the sleeve. The rolls are rings round the arm, stacked down it.
-        const aR = body.armR(0), hT = -(aR + 2.4), hB = 9.5, R0 = aR + 4.4, NR = 6, TH = 2.3;
+        const aR = body.armR(0), R0 = aR + 6, NR = 8;
         const dome = (F, ribs) => (p, q) => {
-          const h = lerp(hT, hB, q), rE = body.armR(hB) + 2, k = q < 0.4 ? Math.sin(PI / 2 * q / 0.4) : 1, r = q < 0.4 ? lerp(2.5, R0, k) : lerp(R0, rE, Math.pow(smooth(0.4, 1, q), 1.6)), th = TH * p;
-          const rib = ribs ? 0.42 * Math.pow(Math.abs(Math.sin(PI * NR * q)), 0.8) - 0.2 : 0, rr = (r + rib * smooth(0.02, 0.12, q)) * (1 - 0.08 * p * p), hh = h - rib * 0.3 * (q < 0.3 ? 1 - k : 0);
-          return [0, 1, 2].map(i => F.S[i] + F.d[i] * hh + rr * (F.u[i] * Math.cos(th) + F.w[i] * Math.sin(th)));
+          const v = (a, b) => [0, 1, 2].map(i => a[i] * b), add = (...a) => [0, 1, 2].map(i => a.reduce((t, x) => t + x[i], 0));
+          const eH = norm(add(v(F.u, 1), v(F.d, 0.75), v(F.w, 0.12 * p))), b = 1.45 * p, eR = norm(add(v(add(v(F.d, -0.92), v(F.u, -0.3)), Math.cos(b)), v(F.w, Math.sin(b)), v(F.d, 0.25 * p * p)));
+          const dir = norm(add(v(eH, 1 - q), v(eR, q), v(norm(add(eH, eR)), 0.55 * Math.sin(PI * q)))), rim = smooth(0.62, 1, q);
+          const ph = 0.5 * NR * (p + 1) + 1.6 * q * q, rib = ribs ? (0.85 * Math.pow(Math.abs(Math.sin(PI * ph)), 0.45) - 0.45) * smooth(0, 0.25, q) * (1 - 0.5 * rim) : 0;
+          const R = lerp(aR + 1.3, R0, Math.sin(PI / 2 * Math.min(1, q / 0.45))) * (1 - 0.34 * rim * (0.4 + 0.6 * p * p)) + rib + 0.5 * Math.pow(smooth(0.9, 1, q), 2);
+          return add(F.S, v(F.d, -0.8), v(dir, R));
         };
         const pc = { orient: sgn, f: dome(sh(body.rest.arms[sgn], body.arms[sgn]), true), f0: dome(sh(body.rest.arms[sgn]), false) };
-        pieces.push({ id: 'pauldron' + s, name: `Shoulder piece, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 30, nv: 84, fab: GOLD, B: lin([-1, 0], [1, 0]), T: lin([-1, 1], [1, 1]), L: lin([-1, 0], [-1, 1]), R: lin([1, 0], [1, 1]) });
+        pieces.push({ id: 'pauldron' + s, name: `Shoulder piece, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 160, nv: 60, fab: GOLD, B: lin([-1, 0], [1, 0]), T: lin([-1, 1], [1, 1]), L: lin([-1, 0], [-1, 1]), R: lin([1, 0], [1, 1]) });
       }
     }
     if (o.gold) {
