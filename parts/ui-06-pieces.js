@@ -92,7 +92,7 @@ function zipTexture(style) {
   const k = ZIPS[style] ? style : 'metal'; if (zipTexs[k]) return zipTexs[k];
   const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'), black = k === 'black';
   g.fillStyle = ZIPS[k][0]; g.fillRect(0, 0, 64, 32); g.fillStyle = ZIPS[k][1];
-  for (let i = 0; i < 4; i++) { const wide = black || /silver/.test(k); g.fillRect(wide ? 18 : 24, i * 8 + 1, wide ? 16 : 10, 3); g.fillRect(30, i * 8 + 5, wide ? 16 : 10, 3); }
+  for (let i = 0; i < 4; i++) { const wide = black || /silver|blackgold/.test(k); g.fillRect(wide ? 18 : 24, i * 8 + 1, wide ? 16 : 10, 3); g.fillRect(30, i * 8 + 5, wide ? 16 : 10, 3); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO; return zipTexs[k] = t;
 }
 const masks = {};

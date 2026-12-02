@@ -28,7 +28,7 @@
         // bust panel, with a gold strap from the shoulder (under the inner edge of the shell) down to its inner top corner; the two
         // straps make a V. The panel itself reaches up beside its strap, to two fifths of the way up it, and from there straight down
         // to its outer corner. t: the distance round from the centre front, on this side.
-        const a0 = sgn > 0 ? 0.07 : -0.82, a1 = sgn > 0 ? 0.82 : -0.07, q0 = y.under - 0.5, q1 = y.bust + 7.5, aI = 0.07, aO = 0.82; gold.push('gold' + s, 'strap' + s);
+        const aI = 0.035, aO = 0.82, a0 = sgn > 0 ? aI : -aO, a1 = sgn > 0 ? aO : -aI, q0 = y.under - 0.5, q1 = y.bust + 7.5;   // aI: the panel meets the zip tape gold.push('gold' + s, 'strap' + s);
         const oldTop = t => q1 - 5 * Math.max(0, 0.5 - (t - aI) / (aO - aI)), w = 0.14, qB = oldTop(0.16) - 0.6, qT = y.shoulder - 2.5, cen = q => 0.16 + 0.6 * (q - qB) / (qT - qB), qM = lerp(qB, qT, 0.4), tb = cen(qB) + w / 2, tM = cen(qM) + w / 2;
         const top = t => t <= tb ? lerp(oldTop(aI), qB, (t - aI) / (tb - aI)) : t <= tM ? qB + (t - tb) * (qT - qB) / 0.6 : lerp(qM, q1, (t - tM) / (aO - tM));
         pieces.push({ id: 'gold' + s, name: `Gold bust panel, ${sgn > 0 ? 'left' : 'right'}`, chart: tc, grain: (a0 + a1) / 2, nu: 30, nv: 12, layer: 1, fab: GOLD, B: lin([a0, q0], [a1, q0]), T: u => { const th = lerp(a0, a1, u); return [th, top(Math.abs(th))]; }, L: lin([a0, q0], [a0, top(Math.abs(a0))]), R: lin([a1, q0], [a1, top(Math.abs(a1))]) });
@@ -129,7 +129,7 @@
     }
     if (o.gold) {
       // the zip: brass teeth on black tape, and it runs on up the front of the gold collar to its top edge
-      const zp = pieces.find(q => q.id === 'zip' && q.path); if (zp && (fit.zip | 0) === 1 && !o.noCollar) { zp.zipStyle = 'blackgold'; zp.width = 1.7; const up = []; for (let i = 10; i >= 1; i--) { const P = stand(0, i / 10 * 0.97); up.push([0, P[1], P[2] + 0.35]); } zp.path.unshift(...up); }
+      const zp = pieces.find(q => q.id === 'zip' && q.path); if (zp && (fit.zip | 0) === 1 && !o.noCollar) { zp.zipStyle = 'blackgold'; zp.width = 1.1; const up = []; for (let i = 10; i >= 1; i--) { const P = stand(0, i / 10 * 0.97); up.push([0, P[1], P[2] + 0.35]); } zp.path.unshift(...up); }
       ops.push({ name: 'Topstitch the gold panels', machine: 'lock', seam: 'topstitch', lay: true, bring: gold, stitch: gold.map(id => ['t', 'b', 'l', 'r'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))).flat(), note: 'Bust panels, which reach up beside the V of straps above them, band, belt and cuffs are cut from smooth gold foil lycra, their edges turned under, and stitched flat on top of the black suit. On a factory line they would go on while each panel is still flat; they are shown last here so the suit can be seen first.' });
       ops.push({ name: 'Attach the shoulder pieces', machine: 'bartack', seam: 'bartack', bring: ['pauldronL', 'pauldronR'], tacks: [['pauldronL', 0.5, 0.06], ['pauldronL', 0.5, 0.5], ['pauldronR', 0.5, 0.06], ['pauldronR', 0.5, 0.5]], note: 'Each shoulder piece is a rounded, stiff shell: gold cloth over moulded foam, with rows of stitching between rolls of padding forming the ribs. It is made up separately and bartacked to the shoulder seam and the top of the sleeve.' });
     }
