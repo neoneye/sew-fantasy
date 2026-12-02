@@ -151,7 +151,7 @@
       build: catsuit },
     goldsuit: { name: 'Gold-shoulder suit', cloth: 'satinlycra', print: 'solid', colour: '#16171b', thread: '#c9a13a', stretch: [0.9, 0.95], usual: ['satinlycra', 'tricot', 'gloss'],
       fit: [{ key: 'length', label: 'Leg length', min: 55, max: 100, def: 97, step: 1, unit: '%' }, { key: 'sleeve', label: 'Sleeve length', min: 16, max: 70, def: 70, step: 1, unit: 'cm' }, { key: 'zip', label: 'Zip', choices: ['None', 'Front', 'Back'], min: 0, max: 2, def: 1, step: 1 }],
-      build: (b, f) => catsuit(b, f, { gold: true }) },
+      build: (b, f) => catsuit(b, f, { gold: true, shortZip: 0.4 }) },
     hololeggings: { name: 'Holographic leggings', cloth: 'holo', print: 'solid', colour: '#0d0d10', thread: '#0d0d10', stretch: [0.9, 0.95], usual: ['holo', 'vinyl', 'gloss'],
       fit: [{ key: 'length', label: 'Leg length', min: 55, max: 100, def: 97, step: 1, unit: '%' }, { key: 'rise', label: 'Waistband, from the natural waist', min: -8, max: 6, def: 4, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.3, max: 2, def: 0.4, step: 0.05, unit: 'cm' }],
       build: (b, f) => trousers(b, f, { knit: true, high: true, close: true, long: true }) },
