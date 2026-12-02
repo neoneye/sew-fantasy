@@ -15,6 +15,15 @@ const PIC_PEOPLE = [['auto', 'Auto'], ['woman', 'Woman'], ['man', 'Man'], ['othe
 const picPerson = () => PIC.person === 'auto' ? (SF.FORMS[S.form].sex === 'Man' ? 'man' : 'woman') : PIC.person;
 const PIC = { person: 'auto', views: new Set(['front', 'back']), shots: {}, shotKey: '', made: [], on: -1, busy: 0, timer: 0, status: null };
 
+// The choices on this page are kept in the browser: the views, the person, the scene, the model and the shape.
+const PIC_KEY = 'sew-fantasy:picture:v1';
+function picStored() { try { const o = JSON.parse(localStorage.getItem(PIC_KEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function picKeep() {
+  const o = picStored(); o.views = [...PIC.views]; o.person = PIC.person; o.scene = $('picScene').value;
+  if ($('picModel').value) o.model = $('picModel').value; if ($('picAspect').value) o.aspect = $('picAspect').value;   // not while the server has yet to list them
+  try { localStorage.setItem(PIC_KEY, JSON.stringify(o)); } catch (e) { /* no storage */ }
+}
+
 // What the figure wears, in words, for what a picture leaves open: which cloth it is, and the shoes.
 function outfitText() {
   const groups = new Map(); for (const p of garment.pieces) if (p.spec.kind !== 'zip') { const f = fabOf(p.id), k = fabKey(f); if (!groups.has(k)) groups.set(k, { f, n: [] }); groups.get(k).n.push(p.name); }
@@ -48,11 +57,14 @@ function picShots() {
 function initPicture() {
   if (!SERVER) return;
   $('picTab').hidden = false;
+  const o = picStored();
+  if (Array.isArray(o.views)) PIC.views = new Set(o.views.filter(v => PIC_VIEWS.some(w => w[0] === v)));
+  if (PIC_PEOPLE.some(p => p[0] === o.person)) PIC.person = o.person;
   PIC.lamp = new THREE.DirectionalLight('#fff4e2', 0); scene.add(PIC.lamp, PIC.lamp.target);   // always there, dark but for the views, so no shader is rebuilt for them
   for (const [id, name] of PIC_VIEWS) { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'ck'; c.type = 'checkbox'; c.checked = PIC.views.has(id); c.onchange = () => { if (c.checked) PIC.views.add(id); else PIC.views.delete(id); showPicture(); }; l.append(c, name); $('picViews').append(l); }
   for (const [name, text] of Object.entries(PIC_SCENES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { $('picScene').value = text; picPaint(); }; $('picScenes').append(b); }
   for (const [id, name] of PIC_PEOPLE) { const b = document.createElement('button'); b.textContent = name; b.dataset.p = id; b.onclick = () => { PIC.person = id; picPaint(); }; $('picPeople').append(b); }
-  $('picScene').value = PIC_SCENES['Studio photo']; $('picScene').oninput = picPaint;
+  $('picScene').value = typeof o.scene === 'string' && o.scene.length <= 4000 ? o.scene : PIC_SCENES['Studio photo']; $('picScene').oninput = picPaint;
   $('picGo').onclick = picGo;
   $('picSave').onclick = () => { const m = PIC.made[PIC.on]; if (!m) return; const a = document.createElement('a'); a.href = 'pictures/' + m.file; a.download = `sew-fantasy-${m.file}`; document.body.appendChild(a); a.click(); a.remove(); };
   picLoad();
@@ -64,8 +76,9 @@ async function picLoad() {
     const fill = (el, list) => { el.innerHTML = ''; for (const [v, t] of list) { const o = document.createElement('option'); o.value = v; o.textContent = t; el.append(o); } };
     const M = $('picModel'); M.innerHTML = '';
     for (const [kind, label] of [['images', 'Fixed price for each picture'], ['chat', 'Paid by the token']]) { const g = document.createElement('optgroup'); g.label = label; for (const m of st.models.filter(q => q.kind === kind)) { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; g.append(o); } if (g.children.length) M.append(g); }
-    if (st.models.length) M.value = st.models[0].id;
-    M.onchange = () => { const a = $('picAspect').value, m = picModel(); fill($('picAspect'), m ? m.aspects.map(x => [x, x]) : []); if (m && m.aspects.includes(a)) $('picAspect').value = a; picPaint(); };
+    const o = picStored(); M.value = st.models.some(m => m.id === o.model) ? o.model : st.models.length ? st.models[0].id : '';
+    $('picAspect').onchange = picKeep;
+    M.onchange = () => { const a = $('picAspect').value || o.aspect, m = picModel(); fill($('picAspect'), m ? m.aspects.map(x => [x, x]) : []); if (m && m.aspects.includes(a)) $('picAspect').value = a; picPaint(); };
     M.onchange();
     PIC.made = await (await fetch('api/pictures')).json(); if (PIC.on < 0 && PIC.made.length) PIC.on = 0;
   } catch (e) { PIC.status = null; picSay('The server does not answer. Is server/app.py still running?', true); }
@@ -80,7 +93,7 @@ function showPicture() {
   if (!PIC.warm) { PIC.warm = true; setTimeout(() => { PIC.shotKey = ''; if (S.stage === 10) showPicture(); }, 900); }   // once more, in case the page was still starting up
 }
 function picPaint() {
-  const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0]));
+  const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])); picKeep();
   $('picSent').innerHTML = ''; for (const [id, name] of ids) if (PIC.shots[id]) { const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption'); im.src = PIC.shots[id]; im.alt = name; c.textContent = name; f.append(im, c); $('picSent').append(f); }
   for (const b of $('picPeople').children) b.className = b.dataset.p === PIC.person ? 'on' : '';
   const who = picPerson(); $('picPersonNote').textContent = PIC.person === 'auto' ? `As the mannequin: the picture shows a ${who}.` : who === 'other' ? 'The picture shows a person who is neither a man nor a woman.' : who ? `The picture shows a ${who}.` : 'The model is not told, and decides by itself.';
