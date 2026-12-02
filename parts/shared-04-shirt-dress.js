@@ -122,7 +122,7 @@
       const E = path[7]; trims.push(button('ebtn' + sd, 'epaulette' + sd, [E[0], E[1] + 0.25, E[2]], [0, 1, 0], 0.55, 'steel'));
     }
     if (!jk && !un) pieces.push({ id: 'pocket', name: 'Chest pocket', chart: tc, grain: 0.62, nu: 6, nv: 6, layer: 2.2, B: u => [lerp(0.3, 0.95, u), y.bust - 9.5 + 1.4 * Math.abs(2 * u - 1)], T: lin([0.3, y.bust + 3], [0.95, y.bust + 3]), L: lin([0.3, y.bust - 8.1], [0.3, y.bust + 3]), R: lin([0.95, y.bust - 8.1], [0.95, y.bust + 3]) });
-    const holes = [], nb = 7, yb0 = ynF(0) - 2, yb1 = yHem + (un ? 7 : 13);
+    const holes = [], nb = o.buttons || 7, yb0 = ynF(0) - 2, yb1 = yHem + (un ? 7 : 13);
     for (let i = 0; i < (jk ? 0 : nb); i++) {
       const q = lerp(yb0, yb1, i / (nb - 1)), P = shell(0, q);
       trims.push(button('btn' + (i + 1), 'frontL', [P[0], P[1], P[2] + 0.45], [0, 0, 1], 0.55, un ? 'dark' : undefined));

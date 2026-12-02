@@ -100,6 +100,13 @@
     const i = Math.min(RAINBOW.length - 2, Math.floor(t)), c = mix(RAINBOW[i], RAINBOW[i + 1], smooth(0, 1, t - i));
     return mix(mix(c, g, 0.3 + 0.25 * smooth(-0.6, 0.8, m[0])), [255, 244, 248], 0.22 * smooth(0.1, 1, n[1]));
   }
+  // Crumpled tie-dye: the cloth was scrunched and bound before dyeing, so the dye ran in along the folds and left pale veins
+  // and blotches where it could not reach, the colour deepest in the middle of each crumpled patch.
+  function tiedyeAt(x, y, g) {
+    const n = rN(x, y), m = rM(x, y), c1 = 0.5 + 0.5 * Math.sin(TAU * (x + y) + 2.2 * n[0] + 1.6 * m[1]), c2 = 0.5 + 0.5 * Math.sin(TAU * (2 * y - x) + 1.9 * m[0] + 1.4 * n[1]), t = 0.55 * c1 + 0.45 * c2 + 0.16 * m[0];
+    const streak = 0.45 * smooth(0.16, 0.03, Math.abs(Math.sin(TAU * 2 * x + 1.3 * n[0]))) * smooth(0.35, 0.75, c2), pale = clamp(smooth(0.58, 0.93, t) + streak, 0, 1), deep = smooth(0.42, 0.08, t) * 0.8;
+    return mix(mix(g, [g[0] * 0.86, g[1] * 0.72, g[2] * 0.72], 0.45 * deep), [252, 240, 236], pale * 0.88);
+  }
   // Paisley stripes: lengthwise bands in turn teal (the ground colour), terracotta and charcoal, each carrying a
   // column of teardrop motifs, with dotted borders between the bands.
   const BOHO = [null, [214, 122, 72], [52, 56, 66], null, [52, 56, 66], [214, 122, 72]];
@@ -166,6 +173,7 @@
       case 'boho': return bohoAt(x, y, g);
       case 'zebragrey': return mix(g, [26, 26, 30], zebraAt(x, y));
       case 'rainbow': return rainbowAt(x, y, g);
+      case 'tiedye': return tiedyeAt(x, y, g);
       // heather yarn: fibres of two shades spun together, which shows as short flecks along the courses
       case 'crochetstripe': { const [k, d, t, u] = SF.shellAt(x, y), C = [[92, 28, 50], [212, 150, 48], g, [160, 137, 124]][k % 4], i = Math.floor(x * 512), j = Math.floor(y * 512), n = hash2(i >> 1, j >> 1, 5), yarn = 0.5 + 0.5 * Math.cos(TAU * (3 * u + (u % 1 < 0.5 ? 1 : -1) * t * 1.2)); return mix(mix(C, [20, 10, 8], 0.34 * (1 - smooth(0, 0.26, d)) + 0.08 * yarn), [245, 235, 220], 0.16 * n * n); }
       case 'greycheck': { const yarn = t => { const s0 = t * 17 + 0.85, u = s0 - Math.floor(s0); return u < 0.22 ? [58, 54, 62] : u > 0.34 && u < 0.4 ? [66, 62, 70] : u > 0.52 && u < 0.68 ? [232, 230, 228] : g; }, A = yarn(x), B = yarn(y), w = ((Math.floor(x * 512) + Math.floor(y * 512)) & 1) ? 0.56 : 0.44; return mix(A, B, w); }   // a small plaid: dark, pale and middle yarns both ways
@@ -498,6 +506,7 @@
       case 'satin': return 0.97 + 0.06 * h(i >> 4, j, 1) + (((i * 3 + j) % 8) === 0 ? -0.04 : 0);
       case 'crepe': return 0.93 + 0.14 * h(i, j) * h(i >> 1, j >> 1, 2);
       case 'jersey': { const u = i & 7, v = j & 7, a = Math.abs(u - 3.5) / 3.5; return 0.9 + 0.2 * Math.abs(((v / 8 + a * 0.5) % 1) - 0.5); }
+      case 'stones': { const N = 26, u = i * N / S, v = j * N / S, fx = u - Math.floor(u) - 0.5, fy = v - Math.floor(v) - 0.5, d = Math.hypot(fx, fy) * 2, k = Math.abs(fx) + Math.abs(fy) < 0.22 ? 1.3 : 1; return d < 0.8 ? (1.05 + 0.45 * h(Math.floor(u), Math.floor(v), 7)) * k * (fx + fy < 0 ? 1.12 : 0.9) : d < 0.92 ? 0.5 : 0.86; }   /* rows of round stones in claws, each cut in facets, on satin */
       case 'sequin': { const N = 40, r = j * N / S, row = Math.floor(r), c = i * N / S + (row & 1) * 0.5, cx = Math.floor(c), d = Math.hypot(c - cx - 0.5, r - row - 0.5) * 2; return d < 0.94 ? 0.7 + 0.75 * h(cx % N, row, 9) : 0.42; }
       case 'sequinrows': { const N = 40, u = i * N / S, cx = Math.floor(u), fx = u - cx - 0.5, v = j * 64 / S + (cx & 1) * 0.5, r = Math.floor(v) % 64, fy = v - Math.floor(v), on = smooth(1.04, 0.86, Math.hypot(fx / 0.47, (fy - 0.5) / 0.6)), p = h(cx, r, 9); return lerp(0.64, 0.84 + 0.42 * p * p, on); }   // upright rows of small overlapping discs, bare mesh between
       case 'rib': { const u = (i * 36 / S) % 1; return 0.78 + 0.3 * smooth(0, 0.3, u) * smooth(1, 0.55, u) + 0.04 * (((j * 96 / S + Math.abs(u - 0.4) * 2) % 1) - 0.5); }

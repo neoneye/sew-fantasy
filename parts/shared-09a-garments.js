@@ -614,6 +614,24 @@
         return g; } },
     // The jacket and the trousers worn together. Each is built by its own entry above; the trousers keep their smooth
     // leather, and their pieces are named apart from the jacket's.
+    // After the owner's reference photos: a black leather costume (a short jacket with its collar worn up over red, and slim
+    // trousers with piped seams, also as one set), a gold lamé jacket with a rhinestone shawl collar, and a coral tie-dye henley.
+    costumejacket: { name: 'Black leather jacket, collar up over red', cloth: 'nappa', print: 'solid', colour: '#151517', thread: '#2c2c31', stretch: [1, 1], usual: ['nappa', 'leather', 'pu'],
+      fit: [{ key: 'band', label: 'Depth of the waistband', min: 3, max: 8, def: 5, step: 0.5, unit: 'cm' }, { key: 'collar', label: 'Height of the collar, worn up', min: 5, max: 11, def: 8, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.8, max: 3, def: 1.6, step: 0.1, unit: 'cm' }],
+      build: costumejacket },
+    costumepants: { name: 'Black leather trousers, piped seams', cloth: 'nappa', print: 'solid', colour: '#151517', thread: '#2c2c31', stretch: [1, 1], usual: ['nappa', 'leather', 'pu'],
+      fit: [{ key: 'length', label: 'Leg length', min: 80, max: 104, def: 100, step: 1, unit: '%' }, { key: 'hem', label: 'Leg opening', min: 30, max: 50, def: 38, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.6, max: 3, def: 1.2, step: 0.1, unit: 'cm' }],
+      build: costumepants },
+    leathercostume: { name: 'Black leather jacket and trousers', cloth: 'nappa', print: 'solid', colour: '#151517', thread: '#2c2c31', stretch: [1, 1], usual: ['nappa', 'leather', 'pu'],
+      fit: [{ key: 'band', label: 'Depth of the waistband', min: 3, max: 8, def: 5, step: 0.5, unit: 'cm' }, { key: 'collar', label: 'Height of the collar, worn up', min: 5, max: 11, def: 8, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Jacket ease', min: 0.8, max: 3, def: 1.6, step: 0.1, unit: 'cm' },
+        { key: 'leg', label: 'Leg length', min: 80, max: 104, def: 100, step: 1, unit: '%' }, { key: 'hem', label: 'Leg opening', min: 30, max: 50, def: 38, step: 1, unit: 'cm' }, { key: 'legEase', label: 'Trouser ease', min: 0.6, max: 3, def: 1.2, step: 0.1, unit: 'cm' }],
+      build: leathercostume },
+    goldlame: { name: 'Gold lamé jacket, rhinestone shawl collar', cloth: 'lame', print: 'solid', colour: '#d8b453', thread: '#a8862f', stretch: [1, 1], usual: ['lame', 'smoothfoil', 'foil'],
+      fit: [{ key: 'length', label: 'Length below the hip', min: 0, max: 25, def: 12, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 40, max: 66, def: 60, step: 1, unit: 'cm' }, { key: 'lapel', label: 'Width of the shawl', min: 4, max: 12, def: 8, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 1, max: 3.5, def: 2, step: 0.1, unit: 'cm' }],
+      build: goldlame },
+    tiedyehenley: { name: 'Coral tie-dye henley', cloth: 'jersey', print: 'tiedye', colour: '#e98a78', thread: '#d77665', stretch: [0.92, 0.96], usual: ['jersey', 'finerib', 'tricot'],
+      fit: [{ key: 'length', label: 'Length below the hip', min: -8, max: 10, def: 2, step: 0.5, unit: 'cm' }, { key: 'placket', label: 'Depth of the placket', min: 6, max: 18, def: 11, step: 0.5, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 30, max: 66, def: 62, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.4, max: 3, def: 1.2, step: 0.1, unit: 'cm' }],
+      build: tiedyehenley },
     crocsuit: { name: 'Crocodile jacket with leather trousers', cloth: 'croc', print: 'solid', colour: '#a82f43', thread: '#9c3346', stretch: [1, 1], usual: ['croc', 'snakeskin', 'leather'],
       fit: [{ key: 'length', label: 'Jacket length below the waist', min: 6, max: 30, def: 17, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 16, max: 60, def: 29, step: 1, unit: 'cm' }, { key: 'ease', label: 'Jacket ease', min: 0.6, max: 3, def: 1.1, step: 0.1, unit: 'cm' },
         { key: 'leg', label: 'Leg length', min: 70, max: 104, def: 101, step: 1, unit: '%' }, { key: 'flare', label: 'Flare at the hem', min: 0, max: 10, def: 3.5, step: 0.5, unit: 'cm' }, { key: 'rise', label: 'Rise', min: -3, max: 8, def: 2, step: 0.5, unit: 'cm' }, { key: 'legEase', label: 'Trouser ease', min: 0.6, max: 3, def: 1, step: 0.1, unit: 'cm' }],
