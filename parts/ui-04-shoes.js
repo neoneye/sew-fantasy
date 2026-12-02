@@ -47,7 +47,7 @@ const SHOES = {
   hikingboots: { name: 'Brown suede hiking boots', kind: 'boot', heel: 2, platform: 0.4, sole: 1.4, toe: 1.08, welt: 0.6, heelTop: 3.4, heelTip: 3.4, heelSq: 0.3, ankle: 8, room: 0.8, soleMat: 'rubber', upMat: 'brownSuede', laces: 7, laceMat: 'red', lug: 1.6, cap: true, capMat: 'seamDark' },
   gogoboots: { name: 'White go-go boots', kind: 'boot', heel: 4, platform: 0, sole: 0.6, toe: 1.06, toeN: 2.2, welt: 0.15, heelTop: 2.4, heelTip: 2.2, heelSq: 0.5, shaft: 8, room: 0.45, soleMat: 'white', upMat: 'whitePatent', zip: 'whitePatent', straightTop: true },
   brogues: { name: 'Tan brogue shoes', kind: 'boot', heel: 2.4, platform: 0, sole: 0.8, toe: 1.1, welt: 0.4, heelTop: 3.2, heelTip: 3.2, heelSq: 0.3, ankle: -1.6, soleMat: 'sole', upMat: 'brogueTan', laces: 4, laceMat: 'seamBrown', stripMat: 'seamBrown', cap: true, capMat: 'seamBrown' },
-  purpleboots: { name: 'Purple suede ankle boots', kind: 'boot', heel: 7, platform: 0, sole: 0.4, toe: 1.1, toeN: 1.8, welt: 0.1, wallDown: true, heelTop: 2.4, heelTip: 2.2, heelSq: 0.5, heelCap: 0.06, ankle: 10, room: 0.5, soleMat: 'rubber', upMat: 'purpleSuede', heelMat: 'purpleSuede', zip: 'gore', straightTop: true },
+  purpleboots: { name: 'Purple suede ankle boots', kind: 'boot', heel: 7, platform: 0, sole: 0.4, toe: 1.1, toeN: 1.8, welt: 0.1, wallDown: true, heelTop: 2.4, heelTip: 2.2, heelSq: 0.5, heelCap: 0.06, ankle: 10, room: 0.5, soleMat: 'rubber', upMat: 'purpleSuede', heelMat: 'purpleSuede', zip: 'gore', straightTop: true, fillet: 1.5, smoothVamp: 'round', hideToes: true },
   glitterheels: { name: 'Silver glitter platform pumps', kind: 'boot', heel: 13, platform: 3, sole: 0.6, toe: 1.06, toeN: 2, welt: 0.15, heelTop: 1.6, heelTip: 0.7, heelSq: 0.9, ankle: -1.6, room: 0.35, soleMat: 'glitter', heelMat: 'glitter', upMat: 'glitter', ankleStrap: true, line: [[0, 0.6], [0.3, 0.6], [0.45, 0.5], [0.62, 0.6], [0.72, 1.3], [1.2, 1.3]] },
   chunky: { name: 'Chunky boots', kind: 'boot', heel: 3.5, platform: 3.2, sole: 1.3, toe: 1.05, welt: 0.6, heelTop: 3.3, heelTip: 3.2, heelSq: 0.25, shaft: 5, soleMat: 'rubber', upMat: 'leather' },
 };
@@ -150,8 +150,9 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
     // outline follows the foot to the toes and closes from there, which leaves a corner in it where the toe box begins;
     // on a long pointed toe that corner showed as a ridge across the top.)
     const wB = half(0.7), hP = sT - 0.7, point = s => { const t = clamp((s - 0.7) / hP, 0, 1), t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * wB + (-2 * t3 + 3 * t2) * 0.2 * k + (t3 - t2) * -2.1 * wB; };
-    const Wd = shoe.smoothVamp ? (s => s < 0.7 ? half(s) : point(s)) : (s => s < 0.8 ? half(s) : half(0.8) * shut(s));   // the foot's outline, closed round the toes
-    const shutAt = shoe.smoothVamp ? (s => s < 0.7 ? 1 : point(s) / wB) : (s => s < 0.8 ? 1 : shut(s));   // how far the room and the welt round it have closed
+    const pointy = shoe.smoothVamp && shoe.smoothVamp !== 'round';   /* smoothVamp: 'round' keeps the smooth line over the top and the usual round toe */
+    const Wd = pointy ? (s => s < 0.7 ? half(s) : point(s)) : (s => s < 0.8 ? half(s) : half(0.8) * shut(s));   // the foot's outline, closed round the toes
+    const shutAt = pointy ? (s => s < 0.7 ? 1 : point(s) / wB) : (s => s < 0.8 ? 1 : shut(s));   // how far the room and the welt round it have closed
     const sq = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
     /* shoe.heelIn: the part of the shoe behind the ankle is shortened to this share of its length, so the back of the shoe drops nearly straight from the back of the leg and the heel stands further forward, under it */
     const hc = x => { if (!shoe.heelIn || x >= xa) return x; const d = xa - x, c = shoe.heelIn, w = 1.2; return xa - (c * d + (1 - c) * w * (1 - Math.exp(-d / w))); };
