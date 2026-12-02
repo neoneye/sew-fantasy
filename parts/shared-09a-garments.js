@@ -703,6 +703,25 @@
     hivisjacket: { name: 'Hi-vis bomber jacket', cloth: 'hivis', print: 'hivistape', colour: '#d7f21c', thread: '#b8d400', stretch: [1, 1], usual: ['hivis', 'quilt', 'chino'],
       fit: [{ key: 'crop', label: 'Hem, from just below the waist', min: -14, max: 12, def: -10, step: 0.5, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 25, max: 66, def: 62, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 1.4, max: 6, def: 4, step: 0.1, unit: 'cm' }],
       build: bomber },
+    // Famous dresses whose cloth is the point: permanent pleats, pleated silk, a sheer net set with crystals, bias chiffon, feathers, linked metal discs.
+    pleatsdress: { name: 'Red micro-pleated dress', cloth: 'micropleat', print: 'solid', colour: '#c8322e', thread: '#a5241f', stretch: [0.94, 0.97], usual: ['micropleat', 'jersey', 'crepe'],
+      fit: [{ key: 'length', label: 'Skirt length', min: 30, max: 95, def: 64, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 8, max: 60, def: 60, step: 1, unit: 'cm' }, { key: 'neck', label: 'Neckline depth', min: 4, max: 20, def: 6, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.6, max: 5, def: 2.4, step: 0.1, unit: 'cm' }],
+      build: (b, f) => qipao(b, f, { v: true, boat: true, noZip: true }) },
+    delphosgown: { name: 'Pleated silk column gown', cloth: 'delphos', print: 'solid', colour: '#c9b38a', thread: '#b09a72', stretch: [0.96, 0.98], usual: ['delphos', 'silksatin', 'micropleat'],
+      fit: [{ key: 'length', label: 'Skirt length', min: 60, max: 112, def: 100, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 8, max: 30, def: 12, step: 1, unit: 'cm' }, { key: 'neck', label: 'Neckline depth', min: 4, max: 20, def: 7, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.6, max: 5, def: 2.8, step: 0.1, unit: 'cm' }],
+      build: (b, f) => qipao(b, f, { v: true, boat: true, noZip: true }) },
+    crystalgown: { name: 'Crystal-covered sheer gown', cloth: 'crystalnet', print: 'solid', colour: '#d8bfa6', thread: '#d9c3ad', stretch: [0.96, 0.98], usual: ['crystalnet', 'tulle', 'sequin'],
+      fit: [{ key: 'length', label: 'Skirt length', min: 40, max: 110, def: 100, step: 1, unit: 'cm' }, { key: 'neck', label: 'Neckline depth', min: 5, max: 20, def: 12, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.3, max: 3, def: 0.6, step: 0.1, unit: 'cm' }],
+      build: (b, f) => dress(b, { ...f, flare: 0 }, { tight: true, strap: 1.1 }) },
+    chiffondress: { name: 'Black chiffon off-shoulder dress', cloth: 'chiffon', print: 'solid', colour: '#111114', thread: '#101014', stretch: [1, 1], usual: ['chiffon', 'crepe', 'silksatin'],
+      fit: [{ key: 'fit', label: 'Close part, below the crotch', min: 0, max: 30, def: 6, step: 1, unit: 'cm' }, { key: 'close', label: 'Drawn in to the knee', min: 0, max: 14, def: 4, step: 1, unit: '%' }, { key: 'flounce', label: 'Length of the flounce', min: 20, max: 60, def: 26, step: 1, unit: 'cm' }, { key: 'slant', label: 'Slant of the hem', min: 0, max: 30, def: 14, step: 1, unit: 'cm' }, { key: 'flare', label: 'Flare of the flounce', min: 10, max: 70, def: 40, step: 1, unit: '%' }, { key: 'up', label: 'Neckline, above the armpit', min: 2, max: 9, def: 4, step: 0.5, unit: 'cm' }, { key: 'ruffle', label: 'Depth of the ruffles', min: 5, max: 14, def: 7, step: 0.5, unit: 'cm' }],
+      build: (b, f) => bardotdress(b, f, { lace: {}, frill: {} }) },
+    featherdress: { name: 'White feather dress', cloth: 'feathers', print: 'solid', colour: '#f3efe6', thread: '#f2f0ea', stretch: [0.96, 0.98], usual: ['feathers', 'softtulle', 'minkfur'],
+      fit: [{ key: 'length', label: 'Skirt length', min: 20, max: 80, def: 40, step: 1, unit: 'cm' }, { key: 'neck', label: 'Neckline depth', min: 5, max: 20, def: 10, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.8, max: 4, def: 1.6, step: 0.1, unit: 'cm' }],
+      build: (b, f) => dress(b, { ...f, flare: 30 }, { strap: 1.1 }) },
+    discdress: { name: 'Silver linked-disc mini dress', cloth: 'discs', print: 'solid', colour: '#d3d6dc', thread: '#aeb2b9', stretch: [1, 1], usual: ['discs', 'chainmail', 'ringmesh'],
+      fit: [{ key: 'length', label: 'Skirt length', min: 20, max: 70, def: 30, step: 1, unit: 'cm' }, { key: 'flare', label: 'Skirt flare', min: 0, max: 100, def: 8, step: 1, unit: '%' }, { key: 'neck', label: 'Neckline depth', min: 5, max: 20, def: 10, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.8, max: 4, def: 1.6, step: 0.1, unit: 'cm' }],
+      build: (b, f) => dress(b, f, { strap: 1.1 }) },
   };
   SF.defaultFit = id => Object.fromEntries(SF.GARMENTS[id].fit.map(f => [f.key, f.def]));
 
