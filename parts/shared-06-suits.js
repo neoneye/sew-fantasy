@@ -33,8 +33,9 @@
         // to the back. It sits on the joint, so it follows most of the way when the arm is lifted; it is cut from the resting pose.
         const sh = (A0, A1) => { const d = norm(A1 ? [0, 1, 2].map(i => 0.3 * A0.d[i] + 0.7 * A1.d[i]) : A0.d), u0 = A1 ? [0, 1, 2].map(i => 0.3 * A0.u[i] + 0.7 * A1.u[i]) : A0.u, k = u0[0] * d[0] + u0[1] * d[1] + u0[2] * d[2], u = norm([u0[0] - k * d[0], u0[1] - k * d[1], u0[2] - k * d[2]]), w = norm(cross(d, u)); return { S: A0.S, d, u, w: w[2] < 0 ? w.map(v => -v) : w }; };
         const aR = body.armR(0), R0 = aR + 6, NR = 8;
-        const dome = (F, ribs) => (p, q) => {
-          const v = (a, b) => [0, 1, 2].map(i => a[i] * b), add = (...a) => [0, 1, 2].map(i => a.reduce((t, x) => t + x[i], 0));
+        const RT = 60 * PI / 180;   // turned round the upright, so that its back swings out: the ribs over the top run from the front of the collar out towards the back of the arm
+        const dome = (F0, ribs) => (p, q) => {
+          const v = (a, b) => [0, 1, 2].map(i => a[i] * b), add = (...a) => [0, 1, 2].map(i => a.reduce((t, x) => t + x[i], 0)), F = { ...F0, u: add(v(F0.u, Math.cos(RT)), v(F0.w, Math.sin(RT))), w: add(v(F0.w, Math.cos(RT)), v(F0.u, -Math.sin(RT))) };
           const eH = norm(add(v(F.u, 1), v(F.d, 0.75), v(F.w, 0.12 * p))), b = 1.45 * p, eR = norm(add(v(add(v(F.d, -0.92), v(F.u, -0.3)), Math.cos(b)), v(F.w, Math.sin(b)), v(F.d, 0.25 * p * p)));
           const dir = norm(add(v(eH, 1 - q), v(eR, q), v(norm(add(eH, eR)), 0.55 * Math.sin(PI * q)))), rim = smooth(0.62, 1, q);
           const ph = 0.5 * NR * (p + 1) + 1.6 * q * q, rib = ribs ? (0.85 * Math.pow(Math.abs(Math.sin(PI * ph)), 0.45) - 0.45) * smooth(0, 0.25, q) * (1 - 0.5 * rim) : 0;
