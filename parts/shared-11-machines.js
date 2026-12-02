@@ -308,6 +308,7 @@
     felled: { name: 'Lap-felled seam', desc: 'Both edges folded and hooked into each other, sewn through four layers with two rows.' },
     hem: { name: 'Hem', desc: 'The edge of one ply folded under and sewn down.' },
     elastic: { name: 'Elastic application', desc: 'A strip of elastic sewn to the edge of a ply with a stitch that stretches.' },
+    shirring: { name: 'Shirring', desc: 'Rows of stitching with elastic thread on the bobbin, which draw a single ply up into a band that stretches.' },
     edge: { name: 'Edge finish', desc: 'The raw edge of a single ply wrapped in thread so it cannot fray.' },
     topstitch: { name: 'Topstitch', desc: 'A turned-under edge (pocket, yoke, fly) stitched down flat on to the ply below.' },
     binding: { name: 'Binding', desc: 'A strip wrapped round a raw edge, so that it shows on both sides and shuts the edge in.' },
@@ -339,6 +340,7 @@
         plies = [ply([[-W, -0.45], [e1, -0.45]], 'top'), ply([[e1 - 8, 0.3], [e1 - 0.3, 0.3]], 'elastic', 0.9)]; t = 0.75; break;
       }
       case 'edge': plies = [ply([[-W, 0], [R, 0]], 'top')]; t = 0.3; break;
+      case 'shirring': plies = [ply([[-W, 0], [W, 0]], 'top')]; t = 0.3; break;
       case 'topstitch':
         plies = [ply([[W, 0.6], [-2, 0.6], [-2.3, 0.3], [-2, 0], [4, 0]], 'top'), ply([[-W, -0.6], [W, -0.6]], 'bottom')]; t = 0.9; break;
       case 'zip':

@@ -142,7 +142,7 @@ function uiGarment() {
   const ul = $('pieceList'); ul.innerHTML = '';
   for (const p of garment.pieces) if (p.spec.kind !== 'zip') { const li = document.createElement('li'); li.className = S.sel === p.id ? 'on' : ''; li.innerHTML = `<span>${p.name}</span><span>${Math.round(p.w)} × ${Math.round(p.h)} cm</span>`; li.onclick = () => select(S.sel === p.id ? null : p.id); ul.appendChild(li); }
   const ol = $('ops'); ol.innerHTML = '';
-  garment.ops.forEach((op, i) => { const li = document.createElement('li'), M = op.machine && SF.MACHINES[op.machine]; li.innerHTML = `<span class="num">${op.n}</span><span>${op.name}</span><span class="mc"><b>${M ? M.name : 'Button press'}</b>${M ? ' · ' + M.stitch : ''}</span>`; li.onclick = () => { setOp(i, 0); S.playing = true; uiPlay(); }; ol.appendChild(li); });
+  garment.ops.forEach((op, i) => { const li = document.createElement('li'), M = op.machine && SF.MACHINES[op.machine]; li.innerHTML = `<span class="num">${op.n}</span><span>${op.name}</span><span class="mc"><b>${M ? M.name : op.seam === 'button' && (op.bring || []).length && op.bring.every(id => !(garment.trims || []).some(t => t.id === id)) ? 'By hand' : 'Button press'}</b>${M ? ' · ' + M.stitch : ''}</span>`; li.onclick = () => { setOp(i, 0); S.playing = true; uiPlay(); }; ol.appendChild(li); });
   const kinds = [...new Set(garment.ops.map(o => o.machine && SF.MACHINES[o.machine].name).filter(Boolean))];
   $('summary').innerHTML = `<b>${G.name}</b>: ${garment.pieces.filter(p => p.spec.kind !== 'zip').length} cut pieces, ${garment.ops.length} operations on ${kinds.length} kinds of machine (${kinds.join(', ').toLowerCase()}).`;
   uiFabric(); uiOps();
