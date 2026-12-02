@@ -87,7 +87,7 @@ function fabTex(f) {
   texCache.set(k, t); if (texCache.size > 40) { const first = texCache.keys().next().value; texCache.get(first).dispose(); texCache.delete(first); }
   return t;
 }
-const zipTexs = {}, ZIPS = { metal: ['#22252b', '#b9b3a2'], black: ['#0d0d0f', '#3a3a40'], gold: ['#cfb48c', '#e8c35a'], wine: ['#4a0f1c', '#8d8a86'], white: ['#e4e7ec', '#b9bec6'], teal: ['#5b55c4', '#8fb6d8'], rose: ['#cf9384', '#e6c493'], silver: ['#141417', '#d9dce1'], redsilver: ['#b3201d', '#dcdfe4'] };   // the tape and the teeth: black is a black zip with plastic teeth, gold brass teeth on beige tape
+const zipTexs = {}, ZIPS = { metal: ['#22252b', '#b9b3a2'], black: ['#0d0d0f', '#3a3a40'], gold: ['#cfb48c', '#e8c35a'], wine: ['#4a0f1c', '#8d8a86'], white: ['#e4e7ec', '#b9bec6'], teal: ['#5b55c4', '#8fb6d8'], rose: ['#cf9384', '#e6c493'], silver: ['#141417', '#d9dce1'], redsilver: ['#b3201d', '#dcdfe4'], blackgold: ['#121215', '#e2b64e'] };   // the tape and the teeth: black is a black zip with plastic teeth, gold brass teeth on beige tape, blackgold brass teeth on black tape
 function zipTexture(style) {
   const k = ZIPS[style] ? style : 'metal'; if (zipTexs[k]) return zipTexs[k];
   const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'), black = k === 'black';

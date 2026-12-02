@@ -122,6 +122,8 @@
       ops.push({ name: 'Finish the armholes', machine: 'cover', seam: 'hem', stitch: ['front.armL', 'front.armR', 'back.armL', 'back.armR'].map(e => ({ e, in: 0.6, rows: 2 })), note: 'Each armhole is turned once over narrow elastic and coverstitched, like the leg hems.' });
     }
     if (o.gold) {
+      // the zip: brass teeth on black tape, and it runs on up the front of the gold collar to its top edge
+      const zp = pieces.find(q => q.id === 'zip' && q.path); if (zp && (fit.zip | 0) === 1 && !o.noCollar) { zp.zipStyle = 'blackgold'; zp.width = 1.7; const up = []; for (let i = 10; i >= 1; i--) { const P = stand(0, i / 10 * 0.97); up.push([0, P[1], P[2] + 0.35]); } zp.path.unshift(...up); }
       ops.push({ name: 'Topstitch the gold panels', machine: 'lock', seam: 'topstitch', lay: true, bring: gold, stitch: gold.map(id => ['t', 'b', 'l', 'r'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))).flat(), note: 'Bust panels, band, belt and cuffs are cut from smooth gold foil lycra, their edges turned under, and stitched flat on top of the black suit. On a factory line they would go on while each panel is still flat; they are shown last here so the suit can be seen first.' });
       ops.push({ name: 'Attach the shoulder pieces', machine: 'bartack', seam: 'bartack', bring: ['pauldronL', 'pauldronR'], tacks: [['pauldronL', 0.5, 0.06], ['pauldronL', 0.5, 0.5], ['pauldronR', 0.5, 0.06], ['pauldronR', 0.5, 0.5]], note: 'Each shoulder piece is a rounded, stiff shell: gold cloth over moulded foam, with rows of stitching between rolls of padding forming the ribs. It is made up separately and bartacked to the shoulder seam and the top of the sleeve.' });
     }
