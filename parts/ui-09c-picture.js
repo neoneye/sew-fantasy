@@ -24,14 +24,20 @@ function outfitText() {
   return `${SF.GARMENTS[S.garment].name}. Cloth: ${all.slice(0, 8).map(cloth).join('; ')}. Shoes: ${shoe && S.shoe !== 'none' ? shoe.name.toLowerCase() : 'none, barefoot'}. Hair: ${hair && S.hair.style !== 'none' ? hair.name.toLowerCase() : 'none shown; choose hair that suits the outfit'}.`;
 }
 
-// The views that are sent: the whole figure, never the dress form on its stand or the x-ray.
+// The views that are sent: the whole figure, never the dress form on its stand or the x-ray. They are lit softly, as with a
+// reflector in front and a light floor: the screen's light from above leaves the underside of the nose and the hollow
+// under the lower lip dark, which an image model takes for a moustache and a beard.
 function picShot(id, W = 768, H = 1024) {
-  const keep = [S.mode, S.xray], swap = S.mode === 'stand' || S.xray;
+  const keep = [S.mode, S.xray], swap = S.mode === 'stand' || S.xray, ground = hemi.groundColor.clone(), h = body.M.height;
+  const lamp = PIC.lamp;
+  if (id === 'screen') lamp.position.copy(camera.position).y -= 0.15 * h; else lamp.position.set(0, 0.5 * h, 2.4 * h);   // the views turn the figure in front of a camera that stays put
+  lamp.target.position.set(0, 0.62 * h, 0); lamp.target.updateMatrixWorld();
   try {
+    hemi.groundColor.set('#a8a096'); lamp.intensity = 0.9;
     if (swap) { S.mode = 'figure'; S.xray = false; needBody = true; }
     settle(); if (swap) render();
     return id === 'screen' ? viewURL('image/jpeg', 1600) : exportURL(W, H, 'image/jpeg', PIC_VIEWS.find(v => v[0] === id)[2]);
-  } finally { if (swap) { [S.mode, S.xray] = keep; needBody = true; settle(); } }
+  } finally { hemi.groundColor.copy(ground); lamp.intensity = 0; if (swap) { [S.mode, S.xray] = keep; needBody = true; settle(); } }
 }
 function picShots() {
   const key = galKey() + JSON.stringify([S.hair, S.headTurn, S.headNod, S.skin, S.backdrop, camera.position.toArray(), controls.target.toArray()]);
@@ -42,6 +48,7 @@ function picShots() {
 function initPicture() {
   if (!SERVER) return;
   $('picTab').hidden = false;
+  PIC.lamp = new THREE.DirectionalLight('#fff4e2', 0); scene.add(PIC.lamp, PIC.lamp.target);   // always there, dark but for the views, so no shader is rebuilt for them
   for (const [id, name] of PIC_VIEWS) { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'ck'; c.type = 'checkbox'; c.checked = PIC.views.has(id); c.onchange = () => { if (c.checked) PIC.views.add(id); else PIC.views.delete(id); showPicture(); }; l.append(c, name); $('picViews').append(l); }
   for (const [name, text] of Object.entries(PIC_SCENES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { $('picScene').value = text; picPaint(); }; $('picScenes').append(b); }
   for (const [id, name] of PIC_PEOPLE) { const b = document.createElement('button'); b.textContent = name; b.dataset.p = id; b.onclick = () => { PIC.person = id; picPaint(); }; $('picPeople').append(b); }

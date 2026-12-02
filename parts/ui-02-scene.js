@@ -60,7 +60,7 @@ controls.enableDamping = true; controls.dampingFactor = 0.09; controls.minDistan
 // Customize shows the figure beside the table: the same scene through a camera of its own, steered from its own part of the canvas.
 const pcam = new THREE.PerspectiveCamera(32, 1, 5, 4000), pcontrols = new OrbitControls(pcam, $('preview'));
 pcontrols.enableDamping = true; pcontrols.dampingFactor = 0.09; pcontrols.minDistance = 40; pcontrols.maxDistance = 1400;
-scene.add(new THREE.HemisphereLight('#f4f1ea', '#4a4640', 1.25));
+const hemi = new THREE.HemisphereLight('#f4f1ea', '#4a4640', 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff4e2', 2.1); sun.position.set(180, 420, 320); scene.add(sun);
 const fill = new THREE.DirectionalLight('#cfe0ff', 0.7); fill.position.set(-260, 200, -220); scene.add(fill);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(1500, 64), new THREE.MeshStandardMaterial({ color: '#3a3e47', roughness: 0.95 }));

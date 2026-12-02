@@ -134,6 +134,7 @@ The outfit: {outfit or 'as shown'}
 
 Keep from the mannequin: the proportions of the body, the pose{'' if one else ' (as in picture 1)'}, the hairstyle if it has one (its cut, length and colour), the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
 Do not keep how the pictures are drawn: they are rough 3D renderings. Leave out the mannequin's own material and its plain face, the joints of its limbs, the disc it stands on, and its hair of flat painted ribbons.
+The dark shading on the mannequin's face is only its shape in the light: it is not a moustache or a beard.
 Make everything look real and finely detailed, in the manner of the scene: natural skin, a natural face and natural hands, real hair with fine strands that moves and catches the light, and cloth with its real texture, folds and shading. Show one person, once.
 The person is an adult and is invented: do not make the face resemble any real person.
 Do not add clothes, jewellery, bags, text or logos that are not shown, with one exception: where the outfit leaves the breasts or the lower body bare, as jeans without a top do, add a plain top or plain underwear in white."""
