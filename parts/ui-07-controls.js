@@ -225,6 +225,8 @@ function initUI() {
   const paintShoes = () => { for (const c of $('shoes').querySelectorAll('button')) c.className = c.dataset.shoe === S.shoe ? 'on' : ''; };
   for (const [id, sh] of Object.entries(SHOES)) { const b = document.createElement('button'); b.textContent = sh.name; b.dataset.shoe = id; b.onclick = () => { S.shoe = id; needBody = true; paintShoes(); uiMeasures(); }; $('shoes').appendChild(b); }
   if (!SHOES[S.shoe]) S.shoe = 'none'; paintShoes();
+  // Randomize: another shoe from the list, never the one already worn; the shoe itself is not changed
+  $('rndShoe').onclick = () => { const ids = Object.keys(SHOES).filter(id => id !== S.shoe), b = $('shoes').querySelector(`[data-shoe="${ids[Math.floor(Math.random() * ids.length)]}"]`); if (b) b.click(); };   /* not scrolled to: the button stays where it is, to be pressed again */
   // On the Shoes tab the left and right arrow keys step through the shoes, wrapping round at the ends.
   window.addEventListener('keydown', e => {
     if (S.stage !== 3 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;
