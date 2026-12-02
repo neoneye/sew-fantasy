@@ -13,7 +13,7 @@ const DOC_CSS = `
 .sheet .cut { fill: #efe9db; stroke: #1d1d1f; stroke-width: 1.2; } .sheet .st { fill: none; stroke: #8a5a12; stroke-width: 1; stroke-dasharray: 4 3; } .sheet .gr { stroke: #5c5c62; stroke-width: 1; fill: none; } .sheet .nt { stroke: #1d1d1f; stroke-width: 2; fill: none; }
 .sheet ol.steps { list-style: none; margin: 0; padding: 0; } .sheet ol.steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 8px; padding: 9px 0; border-top: 1px solid #e6e1d5; break-inside: avoid; }
 .sheet ol.steps .n { font-weight: 700; font-size: 17px; color: #8a5a12; } .sheet ol.steps h3 { font-size: 15px; margin: 0 0 2px; } .sheet .meta { color: #5c5c62; font-size: 12.5px; margin: 0 0 4px; }
-.sheet .note { color: #5c5c62; font-size: 12.5px; }
+.sheet .note { color: #5c5c62; font-size: 12.5px; } .sheet .note a { color: #8a5a12; }
 @media (max-width: 640px) { .sheet { padding: 20px 16px 26px; } .sheet .top { grid-template-columns: minmax(0, 1fr); } .sheet .top img { max-width: 220px; } }
 .sheet h3 { font-size: 14.5px; margin: 12px 0 4px; } .sheet ol { margin: 0 0 8px; padding-left: 22px; } .sheet nav.toc { margin: 16px 0 0; padding: 8px 12px; background: #f1ede2; border-radius: 4px; font-size: 13px; line-height: 1.7; } .sheet nav.toc a { color: #8a5a12; }
 .sheet .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 28px; } .sheet .two h3 { margin-top: 0; }
