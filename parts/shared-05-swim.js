@@ -127,7 +127,10 @@
     // Below the crotch line the cloth first follows the body down to where the thighs part (D cm), then turns
     // under and runs level to the middle.
     const D = 3.6, tD = D / SWIM_U;
-    const bodyZ = (x, yy, back) => body.legSurf(x, yy, back) ?? body.legSurf(body.lower(1, 0, yy)[0] + 0.45, yy, back) ?? zmid;
+    // Where the thighs part, the depth of a thigh changes fast near its inner edge, where the ring turns from back to front; taken
+    // there, the cloth crumpled across the crotch, back and forth by several centimetres between neighbouring columns. Across the
+    // gap and the edge it keeps the depth from a little way round on to the thigh instead.
+    const bodyZ = (x, yy, back) => { const xs = Math.max(body.lower(1, 0, yy)[0], body.lower(1, 1, yy)[0]) + 1.2; return body.legSurf(Math.max(Math.abs(x), xs), yy, back) ?? zmid; };
     const shell = (th, yy) => {
       if (yy >= yc) return hugAt(th, yy);
       const E = hugAt(th, yc), back = Math.cos(th) < 0, t = clamp((yc - yy) / SWIM_U, 0, 1);
@@ -291,8 +294,8 @@
     const sideF = fnq(q => lcF(q) - ST.armF(q), yK, yT), sideB = fnq(q => PI - (lcB(q) - ST.armB(q)), yK, yT);
     const t0 = lcF(yK);
     const pieces = [
-      { id: 'front', name: 'Front', chart: tc, grain: 0, nu: o.nu || 20, nv: 34, ...(o.front ? { fab: o.front, ...(o.frontPlace ? { place: true } : {}) } : {}), B: lin([-t0, yK], [t0, yK]), T: fnp(-ST.tF, ST.tF, ynF), L: mir(sideF), R: sideF, segs },
-      { id: 'back', name: 'Back', chart: tc, grain: PI, nu: 20, nv: 34, ...(o.backFab ? { fab: o.backFab } : {}), B: lin([PI - t0, yK], [PI + t0, yK]), T: fnp(PI - ST.tB, PI + ST.tB, ynB), L: sideB, R: mir(sideB, PI),
+      { id: 'front', name: 'Front', chart: tc, grain: 0, rise: yLeg + 3, nu: o.nu || 20, nv: 34, ...(o.front ? { fab: o.front, ...(o.frontPlace ? { place: true } : {}) } : {}), B: lin([-t0, yK], [t0, yK]), T: fnp(-ST.tF, ST.tF, ynF), L: mir(sideF), R: sideF, segs },
+      { id: 'back', name: 'Back', chart: tc, grain: PI, rise: yLeg + 3, nu: 20, nv: 34, ...(o.backFab ? { fab: o.backFab } : {}), B: lin([PI - t0, yK], [PI + t0, yK]), T: fnp(PI - ST.tB, PI + ST.tB, ynB), L: sideB, R: mir(sideB, PI),
         segs: { legL: ['L', ...fr(yK, yLeg)], sideL: ['L', ...fr(yLeg, yU)], armL: ['L', ...fr(yU, yS)], legR: ['R', ...fr(yK, yLeg)], sideR: ['R', ...fr(yLeg, yU)], armR: ['R', ...fr(yU, yS)], crotch: ['B', 0, 1], neck: ['T', 0, 1] } },
     ];
     const yG = y.crotch + 7, gs = fnq(q => lcF(q) * 0.96, yK, yG);
@@ -421,8 +424,8 @@
     const calm = f => calmEdge(f, frac(cut ? cut.qc - 7 : lerp(yU, yS, 0.35), yK, yT));
     const rows = cut ? cut.NR : o.sleeveless ? (o.legRound ? 120 : 40) : o.legRound ? armRows(frac(yS, yK, yT), 112, 128) : ring ? armRows(frac(yS, yK, yT), 132, 150) : armRows(frac(yS, yK, yT), 76, 92);
     const pieces = [
-      { id: 'front', name: 'Front', chart: tc, grain: 0, nu: cut ? 36 : ring ? 44 : 20, nv: rows, ...(ring ? { trueInset: true } : {}), ...(o.front ? { fab: o.front, place: true } : {}), B: lin([-t0, yK], [t0, yK]), T: fnp(-H, H, ynF), L: mir(sideFR), R: sideFL, ...(ring ? { Ls: calm(mir(sideFR)), Rs: calm(sideFL) } : {}), segs: sg('R', 'L') },
-      { id: 'back', name: 'Back', chart: tc, grain: PI, nu: cut ? 36 : ring ? 44 : 20, nv: rows, ...(ring ? { trueInset: true } : {}), ...(o.back ? { fab: o.back, place: true } : {}), B: lin([PI - t0, yK], [PI + t0, yK]), T: fnp(H, 3 * H, ynB), L: sideBL, R: mir(sideBR, PI), ...(ring ? { Ls: calm(sideBL), Rs: calm(mir(sideBR, PI)) } : {}), segs: sg('L', 'R') },
+      { id: 'front', name: 'Front', chart: tc, grain: 0, rise: yLeg + 3, nu: cut ? 36 : ring ? 44 : 20, nv: rows, ...(ring ? { trueInset: true } : {}), ...(o.front ? { fab: o.front, place: true } : {}), B: lin([-t0, yK], [t0, yK]), T: fnp(-H, H, ynF), L: mir(sideFR), R: sideFL, ...(ring ? { Ls: calm(mir(sideFR)), Rs: calm(sideFL) } : {}), segs: sg('R', 'L') },
+      { id: 'back', name: 'Back', chart: tc, grain: PI, rise: yLeg + 3, nu: cut ? 36 : ring ? 44 : 20, nv: rows, ...(ring ? { trueInset: true } : {}), ...(o.back ? { fab: o.back, place: true } : {}), B: lin([PI - t0, yK], [PI + t0, yK]), T: fnp(H, 3 * H, ynB), L: sideBL, R: mir(sideBR, PI), ...(ring ? { Ls: calm(sideBL), Rs: calm(mir(sideBR, PI)) } : {}), segs: sg('L', 'R') },
     ];
     const yG = o.shortGusset ? lerp(yK, y.crotch, 0.35) : y.crotch + 7 /* o.shortGusset: only under the crotch, so it does not black out a sheer panel that runs all the way down */, gs = fnq(q => lcF(q) * 0.96, yK, yG);
     pieces.push({ id: 'gusset', name: 'Gusset lining', chart: tc, grain: 0, nu: 6, nv: 8, layer: -0.4, B: lin([-t0 * 0.96, yK], [t0 * 0.96, yK]), T: lin([-lcF(yG) * 0.96, yG], [lcF(yG) * 0.96, yG]), L: mir(gs), R: gs });

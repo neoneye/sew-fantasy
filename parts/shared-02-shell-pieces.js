@@ -164,11 +164,31 @@
     if (spec.ribbon) return buildRibbon(spec);
     const nu = spec.nu || 14, nv = spec.nv || 22, W = nu + 1, N = W * (nv + 1), ch = spec.chart;
     const P00 = spec.B(0), P10 = spec.B(1), P01 = spec.T(0), P11 = spec.T(1);
+    // spec.rise: the piece climbs from a level bottom edge (a crotch strip) between side edges that flare out sharply into the leg
+    // openings, up to this height. In the plain patch each point takes its share of the sides where they are at the same step v,
+    // but a top edge that dips (a scooped back or a deep U) draws the inner rows down below that: near the flare a point then
+    // took the sides' width from higher up than itself, a column ran across its neighbour and the cloth folded back on itself at
+    // the crotch. Up to that height each point takes the sides' width at its own height instead. (Where both sides run straight
+    // up, as a side seam does, that is no change; so it lets go only below the lowest point of the top edge.)
+    let rise = null;
+    if (spec.rise != null) {
+      const table = S => { const n = 256, t = []; for (let i = 0; i <= n; i++) t.push(S(i / n)); return q => { if (q <= t[0][1]) return t[0][0]; if (q >= t[n][1]) return t[n][0]; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m][1] < q) lo = m; else hi = m; } return lerp(t[lo][0], t[hi][0], (q - t[lo][1]) / ((t[hi][1] - t[lo][1]) || 1)); }; };
+      let qT = Infinity, dip = 0, slope = Infinity; for (let i = 0; i <= 32; i++) { const t = spec.T(i / 32); qT = Math.min(qT, t[1]); dip = Math.max(dip, Math.abs(t[1] - lerp(P01[1], P11[1], i / 32))); }
+      for (const S of [spec.L, spec.R]) for (let i = 0; i < 64; i++) slope = Math.min(slope, (S((i + 1) / 64)[1] - S(i / 64)[1]) * 64);
+      // The rows are also drawn down by the dip of the top edge less and less towards the bottom (as v^e, not v), or near the
+      // crotch they sloped more steeply than the sides flare, and one cell lay across the next. Never so much that a row
+      // overtakes the one above it where the dip is deepest.
+      rise = { L: table(spec.Ls || spec.L), R: table(spec.Rs || spec.R), q: Math.min(spec.rise, qT), e: dip > 1e-6 ? clamp(0.7 * slope / dip, 1, 2) : 1 };
+    }
     const pq = spec.fill || ((u, v) => {   // spec.fill: a piece whose outline is too bent for the patch below gives its own (u, v) → [p, q]
       // spec.Ls, Rs: softened side edges that the inside of the piece follows, so a sharp turn of the edge does not run on as a crease right across it
       const l0 = spec.L(v), r0 = spec.R(v), l = spec.Ls ? spec.Ls(v) : l0, r = spec.Rs ? spec.Rs(v) : r0, b = spec.B(u), t = spec.T(u), o = [];
       for (let k = 0; k < 2; k++) o[k] = (1 - u) * l[k] + u * r[k] + (1 - v) * b[k] + v * t[k]
         - ((1 - u) * (1 - v) * P00[k] + u * (1 - v) * P10[k] + (1 - u) * v * P01[k] + u * v * P11[k]) + (1 - u) ** 10 * (l0[k] - l[k]) + u ** 10 * (r0[k] - r[k]);
+      if (rise) {
+        o[1] += (v ** rise.e - v) * (t[1] - lerp(P01[1], P11[1], u));
+        const w = 1 - smooth(rise.q - 3, rise.q, o[1]); if (w > 0) o[0] += w * ((1 - u) * (rise.L(o[1]) - rise.L(l[1])) + u * (rise.R(o[1]) - rise.R(r[1])));
+      }
       return o;
     });
     const pos = new Float32Array(N * 3), flat = new Float32Array(N * 2), par = new Float32Array(N * 2);
