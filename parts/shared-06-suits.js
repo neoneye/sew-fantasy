@@ -28,16 +28,20 @@
         // bust panel
         const a0 = sgn > 0 ? 0.07 : -0.82, a1 = sgn > 0 ? 0.82 : -0.07, q0 = y.under - 0.5, q1 = y.bust + 7.5; gold.push('gold' + s);
         pieces.push({ id: 'gold' + s, name: `Gold bust panel, ${sgn > 0 ? 'left' : 'right'}`, chart: tc, grain: (a0 + a1) / 2, nu: 10, nv: 10, layer: 1, fab: GOLD, B: lin([a0, q0], [a1, q0]), T: u => [lerp(a0, a1, u), q1 - 5 * Math.abs(sgn > 0 ? 1 - u : u) * 0 - 4.5 * (sgn > 0 ? 1 - u : u) * 0 - 5 * (sgn > 0 ? Math.max(0, 0.5 - u) : Math.max(0, u - 0.5))], L: lin([a0, q0], [a0, sgn > 0 ? q1 - 2.5 : q1]), R: lin([a1, q0], [a1, sgn > 0 ? q1 : q1 - 2.5]) });
-        // the giant shoulder piece: a ribbed shell arching over the shoulder, far wider than the shoulder itself
-        // It sits on the shoulder: its inner part lies on the body, from beside the neck out to the shoulder tip and
-        // a hand's width down the front and the back; only beyond the tip does it stand free, flaring out as a wing.
-        const C = shell(sgn * H, y.shoulder), xT = sgn * C[0], qS = 0.44;
-        const yAt = x => { let lo = y.shoulder - 1, hi = y.neck; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (sgn * shell(sgn * H, m)[0] > x) lo = m; else hi = m; } return lo; };   // height of the shoulder line where it is x out from the middle
-        const pc = { orient: sgn, f: (p, q) => {
-          const t = Math.max(0, (q - qS) / (1 - qS)), yy = yAt(lerp(xT - 9.5, xT - 0.3, Math.min(1, q / qS))), B = shell(sgn * (H - p * 1.05), yy - 10 * p * p), n = outOf(B), lift = 1.1 + 0.6 * Math.sin(q * PI * 12);
-          return [B[0] + n[0] * lift + sgn * 14 * t, B[1] + 0.6 + 0.5 * Math.sin(q * PI * 12) * (1 - p * p * 0.6) + (5.5 * t * (1 - 1.05 * t) + 2.2 * t) * (1 - 0.5 * p * p), C[2] + (B[2] + n[2] * lift - C[2]) * (1 + 0.25 * t)];
-        } };
-        pieces.push({ id: 'pauldron' + s, name: `Shoulder piece, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 18, nv: 56, fab: GOLD, B: lin([-1, 0], [1, 0]), T: lin([-1, 1], [1, 1]), L: lin([-1, 0], [-1, 1]), R: lin([1, 0], [1, 1]) });
+        // the shoulder piece: a rounded shell domed over the shoulder joint, from beside the collar out over the shoulder and a
+        // hand's width down the arm, made of rolled ribs that run round the arm. It sits on the joint, so it
+        // follows most of the way when the arm is lifted (as a padded shoulder does); it is cut from the resting pose.
+        const sh = (A0, A1) => { const d = norm(A1 ? [0, 1, 2].map(i => 0.3 * A0.d[i] + 0.7 * A1.d[i]) : A0.d), u0 = A1 ? [0, 1, 2].map(i => 0.3 * A0.u[i] + 0.7 * A1.u[i]) : A0.u, k = u0[0] * d[0] + u0[1] * d[1] + u0[2] * d[2], u = norm([u0[0] - k * d[0], u0[1] - k * d[1], u0[2] - k * d[2]]), w = norm(cross(d, u)); return { S: A0.S, d, u, w: w[2] < 0 ? w.map(v => -v) : w }; };
+        // its profile down the arm: from a small ring on top of the shoulder it swells out to its widest a little above the joint
+        // and comes in again a hand's width down to lie on the sleeve. The rolls are rings round the arm, stacked down it.
+        const aR = body.armR(0), hT = -(aR + 2.4), hB = 9.5, R0 = aR + 4.4, NR = 6, TH = 2.3;
+        const dome = (F, ribs) => (p, q) => {
+          const h = lerp(hT, hB, q), rE = body.armR(hB) + 2, k = q < 0.4 ? Math.sin(PI / 2 * q / 0.4) : 1, r = q < 0.4 ? lerp(2.5, R0, k) : lerp(R0, rE, Math.pow(smooth(0.4, 1, q), 1.6)), th = TH * p;
+          const rib = ribs ? 0.42 * Math.pow(Math.abs(Math.sin(PI * NR * q)), 0.8) - 0.2 : 0, rr = (r + rib * smooth(0.02, 0.12, q)) * (1 - 0.08 * p * p), hh = h - rib * 0.3 * (q < 0.3 ? 1 - k : 0);
+          return [0, 1, 2].map(i => F.S[i] + F.d[i] * hh + rr * (F.u[i] * Math.cos(th) + F.w[i] * Math.sin(th)));
+        };
+        const pc = { orient: sgn, f: dome(sh(body.rest.arms[sgn], body.arms[sgn]), true), f0: dome(sh(body.rest.arms[sgn]), false) };
+        pieces.push({ id: 'pauldron' + s, name: `Shoulder piece, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 30, nv: 84, fab: GOLD, B: lin([-1, 0], [1, 0]), T: lin([-1, 1], [1, 1]), L: lin([-1, 0], [-1, 1]), R: lin([1, 0], [1, 1]) });
       }
     }
     if (o.gold) {
@@ -105,7 +109,7 @@
     }
     if (o.gold) {
       ops.push({ name: 'Topstitch the gold panels', machine: 'lock', seam: 'topstitch', lay: true, bring: gold, stitch: gold.map(id => ['t', 'b', 'l', 'r'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))).flat(), note: 'Bust panels, band, belt and cuffs are cut from smooth gold foil lycra, their edges turned under, and stitched flat on top of the black suit. On a factory line they would go on while each panel is still flat; they are shown last here so the suit can be seen first.' });
-      ops.push({ name: 'Attach the shoulder pieces', machine: 'bartack', seam: 'bartack', bring: ['pauldronL', 'pauldronR'], tacks: [['pauldronL', 0.5, 0.06], ['pauldronL', 0.5, 0.5], ['pauldronR', 0.5, 0.06], ['pauldronR', 0.5, 0.5]], note: 'Each shoulder piece is a stiff shell: gold cloth over shaped foam, with rows of stitching forming the ribs. It is made up separately and bartacked to the shoulder seam and the top of the sleeve.' });
+      ops.push({ name: 'Attach the shoulder pieces', machine: 'bartack', seam: 'bartack', bring: ['pauldronL', 'pauldronR'], tacks: [['pauldronL', 0.5, 0.06], ['pauldronL', 0.5, 0.5], ['pauldronR', 0.5, 0.06], ['pauldronR', 0.5, 0.5]], note: 'Each shoulder piece is a rounded, stiff shell: gold cloth over moulded foam, with rows of stitching between rolls of padding forming the ribs. It is made up separately and bartacked to the shoulder seam and the top of the sleeve.' });
     }
     if (o.legPanels) {   // each front leg is cut in two along one bowed curve from the side seam, a hand's width under the waist, in and down to the crotch: a centre panel and an outer panel
       const yc = y.crotch;
