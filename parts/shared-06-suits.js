@@ -129,7 +129,13 @@
     }
     if (o.gold) {
       // the zip: brass teeth on black tape, and it runs on up the front of the gold collar to its top edge
-      const zp = pieces.find(q => q.id === 'zip' && q.path); if (zp && (fit.zip | 0) === 1 && !o.noCollar) { zp.zipStyle = 'blackgold'; zp.width = 1.1; const up = []; for (let i = 10; i >= 1; i--) { const P = stand(0, i / 10 * 0.97); up.push([0, P[1], P[2] + 0.35]); } zp.path.unshift(...up); }
+      const zp = pieces.find(q => q.id === 'zip' && q.path); if (zp && (fit.zip | 0) === 1 && !o.noCollar) { zp.zipStyle = 'blackgold'; zp.width = 1.1; const up = []; for (let i = 10; i >= 1; i--) { const P = stand(0, i / 10 * 0.97); up.push([0, P[1], P[2] + 0.35]); } zp.path.unshift(...up);
+        // it is topstitched with a row along each edge of its tape, where it lies on the black: from the collar down to the bust
+        // panels, and from under the belt to its end
+        const cum = [0]; for (let i = 1; i < zp.path.length; i++) cum.push(cum[i - 1] + Math.hypot(zp.path[i][0] - zp.path[i - 1][0], zp.path[i][1] - zp.path[i - 1][1], zp.path[i][2] - zp.path[i - 1][2]));
+        const vAt = q => { let i = 1; while (i < zp.path.length - 1 && zp.path[i][1] > q) i++; const a = zp.path[i - 1], b = zp.path[i], k = clamp((a[1] - q) / ((a[1] - b[1]) || 1), 0, 1); return (cum[i - 1] + k * (cum[i] - cum[i - 1])) / cum[cum.length - 1]; };
+        const spans = [[vAt(ynF(0) - 0.6), vAt(y.bust + 5)], [vAt(yW - 0.7), 0.99]], zo = ops.find(q => /Set in the front zip/.test(q.name));
+        if (zo) zo.stitch = [0.04, 0.96].flatMap(u => spans.map(([v0, v1]) => ({ p: 'zip', uv: [[u, v0], [u, v1]] }))); }
       ops.push({ name: 'Topstitch the gold panels', machine: 'lock', seam: 'topstitch', lay: true, bring: gold, stitch: gold.map(id => ['t', 'b', 'l', 'r'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))).flat(), note: 'Bust panels, which reach up beside the V of straps above them, band, belt and cuffs are cut from smooth gold foil lycra, their edges turned under, and stitched flat on top of the black suit. On a factory line they would go on while each panel is still flat; they are shown last here so the suit can be seen first.' });
       ops.push({ name: 'Attach the shoulder pieces', machine: 'bartack', seam: 'bartack', bring: ['pauldronL', 'pauldronR'], tacks: [['pauldronL', 0.5, 0.06], ['pauldronL', 0.5, 0.5], ['pauldronR', 0.5, 0.06], ['pauldronR', 0.5, 0.5]], note: 'Each shoulder piece is a rounded, stiff shell: gold cloth over moulded foam, with rows of stitching between rolls of padding forming the ribs. It is made up separately and bartacked to the shoulder seam and the top of the sleeve.' });
     }
