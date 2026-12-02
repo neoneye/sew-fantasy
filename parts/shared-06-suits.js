@@ -32,21 +32,29 @@
         // over the shoulder, 20 cm from front to back and 18 cm deep down the arm. Its ribs run from a point beside the collar to a
         // point on the outside of the arm, twisting as they go; each is a plate that laps over the next, and the front and back
         // edges turn out in a lip. It sits on the joint, so it follows most of the way when the arm is lifted; it is cut from the resting pose.
-        const sh = (A0, A1) => { const d = norm(A1 ? [0, 1, 2].map(i => 0.3 * A0.d[i] + 0.7 * A1.d[i]) : A0.d), u0 = A1 ? [0, 1, 2].map(i => 0.3 * A0.u[i] + 0.7 * A1.u[i]) : A0.u, k = u0[0] * d[0] + u0[1] * d[1] + u0[2] * d[2], u = norm([u0[0] - k * d[0], u0[1] - k * d[1], u0[2] - k * d[2]]), w = norm(cross(d, u)); return { S: A0.S, d, u, w: w[2] < 0 ? w.map(v => -v) : w }; };
-        const aR = body.armR(0), RM = 11.5, NR = 8, TW = 1.7, PH = 1.6, WK = 0.82, T1 = PI / 2, T2 = PI / 6;
-        const dome = (F, ribs) => (p, q0) => {
-          const v = (a, b) => [0, 1, 2].map(i => a[i] * b), add = (...a) => [0, 1, 2].map(i => a.reduce((t, x) => t + x[i], 0)), dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-          const q = lerp(0.03, 0.97, q0), Pi = add(F.S, v(F.u, -9), v(F.d, -(aR + 4))), Po = add(F.S, v(F.u, aR + 1.8), v(F.d, 7)), A = norm(add(Po, v(Pi, -1)));
-          const up = add(v(F.u, 0.7), v(F.d, -1.3)), N = norm(add(up, v(A, -dt(up, A)))), W = norm(cross(A, N)), Wf = dt(W, F.w) < 0 ? v(W, -1) : W;
-          const ph = PH * p, lip = smooth(0.82, 1, Math.abs(p)), r = RM * Math.pow(Math.sin(PI * Math.pow(q, 0.9)), 0.55) * (1 + 0.1 * lip);
-          const s = ribs ? ((0.5 * NR * (p + 1) + TW * (q - 0.5)) % 1 + 1) % 1 : 0, rib = ribs ? 0.75 * (smooth(0, 0.82, s) - smooth(0.86, 1, s)) * Math.pow(Math.sin(PI * q), 0.5) : 0;
-          const R = r + rib + 0.9 * lip * Math.sin(PI * q);
-          // then turned about its own middle: a quarter turn round the upright (its back end swings out), and tipped 30° outwards
-          const X = add(lerp3(Pi, Po, q), v(N, R * Math.cos(ph)), v(Wf, WK * R * Math.sin(ph))), O = add(lerp3(Pi, Po, 0.5), v(N, 0.45 * RM)), D = add(X, v(O, -1)), Up = v(F.d, -1);
-          let a = dt(D, F.u), b = dt(D, F.w), c = dt(D, Up); [a, b] = [a * Math.cos(T1) - b * Math.sin(T1), a * Math.sin(T1) + b * Math.cos(T1)]; [a, c] = [a * Math.cos(T2) + c * Math.sin(T2), c * Math.cos(T2) - a * Math.sin(T2)];
-          return add(O, v(F.u, a), v(F.w, b), v(Up, c));
-        };
-        const pc = { orient: sgn, f: dome(sh(body.rest.arms[sgn], body.arms[sgn]), true), f0: dome(sh(body.rest.arms[sgn]), false) };
+        const sh = (A0, A1) => { const d = norm(A1 ? [0, 1, 2].map(i => 0.55 * A0.d[i] + 0.45 * A1.d[i]) : A0.d), u0 = A1 ? [0, 1, 2].map(i => 0.55 * A0.u[i] + 0.45 * A1.u[i]) : A0.u, k = u0[0] * d[0] + u0[1] * d[1] + u0[2] * d[2], u = norm([u0[0] - k * d[0], u0[1] - k * d[1], u0[2] - k * d[2]]), w = norm(cross(d, u)); return { S: A0.S, d, u, w: w[2] < 0 ? w.map(v => -v) : w }; };
+        const aR = body.armR(0), RM = 11.5, NR = 8, TW = 1.7, PH = 1.75, WK = 0.82, T1 = PI / 2, T2 = PI / 6, T3 = 50 * PI / 180;
+        const v = (a, b) => [0, 1, 2].map(i => a[i] * b), add = (...a) => [0, 1, 2].map(i => a.reduce((t, x) => t + x[i], 0)), dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        // The shell is a dome over the shoulder joint whose rim lies on the body all round: over the top of the arm on the outside,
+        // across the chest and the back, and up to the collar on the inside. So it sits on the shoulder, the arm comes out from under
+        // its outer edge, and from no side can one see in under it.
+        // Its ribs are those of the half lemon it was drafted as: plates round an axis that is turned a quarter turn round the
+        // upright, tipped 30° outwards and 50° backwards.
+        const ribFrame = F => { const Up = v(F.d, -1), Pi = add(F.S, v(F.u, -9), v(F.d, -(aR + 4))), Po = add(F.S, v(F.u, aR + 1.8), v(F.d, 7)), L = Math.hypot(...add(Po, v(Pi, -1))), A = norm(add(Po, v(Pi, -1))), up = add(v(F.u, 0.7), v(F.d, -1.3)), N = norm(add(up, v(A, -dt(up, A)))), W0 = norm(cross(A, N)), W = dt(W0, F.w) < 0 ? v(W0, -1) : W0;
+          const rot = D => { let a = dt(D, F.u), b = dt(D, F.w), c = dt(D, Up); [a, b] = [a * Math.cos(T1) - b * Math.sin(T1), a * Math.sin(T1) + b * Math.cos(T1)]; [a, c] = [a * Math.cos(T2) + c * Math.sin(T2), c * Math.cos(T2) - a * Math.sin(T2)]; [b, c] = [b * Math.cos(T3) - c * Math.sin(T3), b * Math.sin(T3) + c * Math.cos(T3)]; return add(v(F.u, a), v(F.w, b), v(Up, c)); };
+          return { O: add(F.S, v(Up, 1.5)), A: rot(A), N: rot(N), W: rot(W), L }; };
+        const onBody = (F, G, off) => { const Up = v(F.d, -1);
+          if (dt(add(G, v(F.S, -1)), F.u) > -2) { const t = dt(add(G, v(F.S, -1)), F.d), C = add(F.S, v(F.d, Math.max(t, 0))), rv = add(G, v(C, -1)), rl = Math.hypot(...rv) || 1; return add(C, v(rv, ((t < 0 ? aR : body.armR(clamp(t, 0, body.armLen))) + off) / rl)); }
+          const T = shell(Math.atan2(G[0], G[2]), clamp(G[1], y.waist, y.neck)), n = outOf(T); return [T[0] + n[0] * off, T[1], T[2] + n[2] * off]; };
+        const dome = (F, F0, ribs) => { const Up = v(F.d, -1), Cc = add(F.S, v(Up, 1)), Ap = add(Cc, v(Up, aR + 5), v(F.u, 1.5)), RF = ribFrame(F), Up0 = v(F0.d, -1), Cc0 = add(F0.S, v(Up0, 1));
+          return (p, q0) => {
+            const q = 0.96 * q0, th = PI * p, hU = -3 - 3 * Math.cos(th) + 4.5 * Math.pow(Math.max(0, -Math.cos(th)), 2), hR = 9 + 1.5 * Math.cos(th), Gp = add(Cc, v(Up, hU), v(add(v(F.u, Math.cos(th)), v(F.w, Math.sin(th))), hR)), G0 = add(Cc0, v(Up0, hU), v(add(v(F0.u, Math.cos(th)), v(F0.w, Math.sin(th))), hR));
+            const G = lerp3(G0, Gp, smooth(-0.2, 0.6, Math.cos(th))), Rim = onBody(F, G, 0.7);   // over the arm the rim goes with the arm; on the chest and the back it stays where it lies
+            const e0 = add(Rim, v(Cc, -1)), e1 = add(Ap, v(Cc, -1)), l0 = Math.hypot(...e0), l1 = Math.hypot(...e1), e = norm(add(v(e0, (1 - q) / l0), v(e1, q / l1))), rad = lerp(l0, l1, q) + 2.6 * Math.sin(PI * q);
+            let rib = 0; if (ribs) { const X = add(Cc, v(e, rad)), D = add(X, v(RF.O, -1)), qa = clamp(dt(D, RF.A) / RF.L + 0.5, 0, 1), pr = Math.atan2(dt(D, RF.W) / WK, dt(D, RF.N)) / PH, s = ((0.5 * NR * (pr + 1) + TW * (qa - 0.5)) % 1 + 1) % 1; rib = 0.75 * (smooth(0, 0.82, s) - smooth(0.86, 1, s)) * smooth(0, 0.12, q) * smooth(1.5, 6, Math.hypot(...add(D, v(RF.A, -dt(D, RF.A))))); }   // fading where the ribs run together
+            return add(Cc, v(e, rad + rib));
+          }; };
+        const pc = { orient: sgn, f: dome(sh(body.rest.arms[sgn], body.arms[sgn]), sh(body.rest.arms[sgn]), true), f0: dome(sh(body.rest.arms[sgn]), sh(body.rest.arms[sgn]), false) };
         pieces.push({ id: 'pauldron' + s, name: `Shoulder piece, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 200, nv: 70, fab: GOLD, B: lin([-1, 0], [1, 0]), T: lin([-1, 1], [1, 1]), L: lin([-1, 0], [-1, 1]), R: lin([1, 0], [1, 1]) });
       }
     }
