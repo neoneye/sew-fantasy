@@ -227,6 +227,11 @@ function initUI() {
   if (!SHOES[S.shoe]) S.shoe = 'none'; paintShoes();
   // Randomize: another shoe from the list, never the one already worn; the shoe itself is not changed
   $('rndShoe').onclick = () => { const ids = Object.keys(SHOES).filter(id => id !== S.shoe), b = $('shoes').querySelector(`[data-shoe="${ids[Math.floor(Math.random() * ids.length)]}"]`); if (b) b.click(); };   /* not scrolled to: the button stays where it is, to be pressed again */
+  // headwear: hats and face covers, worn like the shoes at every stage
+  const paintHats = () => { for (const c of $('hats').querySelectorAll('button')) c.className = c.dataset.hat === S.hat ? 'on' : ''; };
+  for (const [id, h] of Object.entries(HEADWEAR)) { const b = document.createElement('button'); b.textContent = h.name; b.dataset.hat = id; b.onclick = () => { S.hat = id; needBody = true; paintHats(); uiMeasures(); }; $('hats').appendChild(b); }
+  if (!HEADWEAR[S.hat]) S.hat = 'none'; paintHats();
+  $('rndHat').onclick = () => { const ids = Object.keys(HEADWEAR).filter(id => id !== S.hat), b = $('hats').querySelector(`[data-hat="${ids[Math.floor(Math.random() * ids.length)]}"]`); if (b) b.click(); };
   // On the Shoes tab the left and right arrow keys step through the shoes, wrapping round at the ends.
   window.addEventListener('keydown', e => {
     if (S.stage !== 3 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;

@@ -29,8 +29,8 @@ function outfitText() {
   const groups = new Map(); for (const p of garment.pieces) if (p.spec.kind !== 'zip') { const f = fabOf(p.id), k = fabKey(f); if (!groups.has(k)) groups.set(k, { f, n: [] }); groups.get(k).n.push(p.name); }
   const all = [...groups.values()].sort((a, b) => b.n.length - a.n.length);
   const cloth = ({ f, n }) => { const C = SF.CLOTHS[f.cloth], P = SF.PRINTS[f.print], names = [...new Set(n.map(x => x.replace(/,? (left|right)$/, '').replace(/, /g, ' ').toLowerCase()))]; return `${(C ? C.name : f.cloth).toLowerCase()}, ${P ? P.name.toLowerCase() : f.print}, colour ${f.colour}${all.length > 1 ? ` (${names.slice(0, 5).join(', ')}${names.length > 5 ? ' and more' : ''})` : ''}`; };
-  const hair = SF.HAIR_STYLES[S.hair.style], shoe = SHOES[S.shoe];
-  return `${SF.GARMENTS[S.garment].name}. Cloth: ${all.slice(0, 8).map(cloth).join('; ')}. Shoes: ${shoe && S.shoe !== 'none' ? shoe.name.toLowerCase() : 'none, barefoot'}. Hair: ${hair && S.hair.style !== 'none' ? hair.name.toLowerCase() : 'none shown; choose hair that suits the outfit'}.`;
+  const hair = SF.HAIR_STYLES[S.hair.style], shoe = SHOES[S.shoe], hat = HEADWEAR[S.hat];
+  return `${SF.GARMENTS[S.garment].name}. Cloth: ${all.slice(0, 8).map(cloth).join('; ')}. Shoes: ${shoe && S.shoe !== 'none' ? shoe.name.toLowerCase() : 'none, barefoot'}.${hat && S.hat !== 'none' ? ` On the head: ${hat.name.toLowerCase()}.` : ''} Hair: ${hair && S.hair.style !== 'none' ? hair.name.toLowerCase() : 'none shown; choose hair that suits the outfit'}.`;
 }
 
 // The views that are sent: the whole figure, never the dress form on its stand or the x-ray. They are lit softly, as with a

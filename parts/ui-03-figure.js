@@ -209,7 +209,7 @@ function slickHair(H, o) {
     core.setAttribute('color', new THREE.BufferAttribute(cc2, 3)); const cm = new THREE.Mesh(core, SLICK_MAT); cm.scale.set(1, 1, 0.5); cm.quaternion.copy(knot.quaternion); cm.position.copy(knot.position); G.add(cm); }
   return { cap: G, locks: new THREE.Mesh(new THREE.BufferGeometry(), hairMat()) };
 }
-function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat, hq, bodyAt(th, y), yTop, yLow, hooded }
+function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat, hq, bodyAt(th, y), yTop, yLow, hooded, hat }
   if (H.cut === 'slick') return slickHair(H, o);
   const sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   let sd = 20261128; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -246,7 +246,10 @@ function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat
     // shag: what part of the head the lock grows from. fringe: the front of the top, between the temples, combed forward and down
     // over the forehead; wing: the temples, swept back off the face; crown: the top. Each is cut to its own length.
     const fringe = shag && Math.abs(P[0]) < 0.4 && P[2] > 0.25 && P[1] < 0.9, wing = shag && !fringe && P[2] > 0.05 && P[1] < 0.75, crown = shag && !fringe ? sm(0.6, 0.95, P[1]) : 0;
-    const off = fringe ? 0.3 + 0.6 * r2 : 0.3 + (3.2 * vol + 1.2 * curl) * Math.pow(r2, 1.4) * (1 + 0.4 * crown);
+    // under a hat (o.hat: the band it rests on, and the head's reach in each direction) the hair is pressed flat to the
+    // scalp above the band, and stands off the head again only a little way below it
+    const hat = o.hat, flat = hat ? hwSm(0.02, 0.4, hat.band(P[0], P[2]) - P[1]) : 1;
+    const off = 0.3 + ((fringe ? 0.3 + 0.6 * r2 : 0.3 + (3.2 * vol + 1.2 * curl) * Math.pow(r2, 1.4) * (1 + 0.4 * crown)) - 0.3) * flat;
     const two = H.mix === 'split' ? side > 0 : H.mix === 'streaks' ? r3 < 0.28 : false, shade = 0.94 + 0.12 * r4;
     p.copy(out(P)); n.set(P[0] / (A * A), P[1] / (B * B), P[2] / (C * C)).normalize().applyQuaternion(o.quat);
     const fr = sm(-0.45, 0.15, P[2]); v.set(side * (0.15 + 0.75 * fr), -0.35, -0.25 - 0.8 * (1 - fr));
@@ -255,7 +258,7 @@ function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat
     else if (shag) v.x += 0.5 * (r3 - 0.5) * crown;   // tousled: no sharp parting
     v.applyQuaternion(o.quat);   // combed sideways from the parting in front, straight back and down behind the crown v.addScaledVector(n, -v.dot(n)).normalize(); p.addScaledVector(n, 0.15);
     const cutTo = !shag ? 1 : fringe ? 0.5 : (lerp(wing ? 0.78 : 1, 0.62, crown) * (0.72 + 0.34 * r5) / (0.82 + 0.18 * r5)), browY = 0.24 + 0.14 * r5;   // layered: the shorter the higher it grows; ragged ends
-    const L = H.len * cutTo * (0.82 + 0.18 * r5) * shrink, steps = Math.max(2, Math.ceil(L / ds)), path = [p.clone()];
+    const L = H.len * cutTo * (0.82 + 0.18 * r5) * shrink, steps = Math.max(2, Math.ceil(L / ds)), path = [p.clone()], free = [flat];
     for (let m = 0; m < steps; m++) {
       prev.copy(p); v.y -= kg * ds; v.normalize(); p.addScaledVector(v, ds);
       q.copy(p).sub(o.pos).divideScalar(hs).applyQuaternion(qi).sub(ctr).divideScalar(hr);   // against the head, a little off it
@@ -264,15 +267,16 @@ function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat
       const a2 = A + off / hr, b2 = B + off / hr, c2e = C + off / hr, e = Math.sqrt(q.x * q.x / (a2 * a2) + q.y * q.y / (b2 * b2) + q.z * q.z / (c2e * c2e));
       const held = fringe && e > 1 && q.y > browY;   // the fringe lies on the forehead, or it stood out from it like the peak of a cap
       const moved = e < 1 || q.z > 0 || held; if (e < 1 || held) q.multiplyScalar(1 / e); if (moved) { p.copy(q).multiplyScalar(hr).add(ctr).applyQuaternion(o.quat).multiplyScalar(hs).add(o.pos); }
+      let fr2 = 1; if (hat) { const yb = hat.band(q.x, q.z); fr2 = hwSm(-0.04, -0.3, q.y - yb); if (q.y > yb - 0.04) { const l = q.length() || 1; q.multiplyScalar((hat.rad(Math.atan2(q.x, q.z), Math.acos(clamp(q.y / l, -1, 1))) + 0.3 / hr) / l); p.copy(q).multiplyScalar(hr).add(ctr).applyQuaternion(o.quat).multiplyScalar(hs).add(o.pos); } }
       if (p.y < o.yTop) { const r = Math.hypot(p.x, p.z), R = o.bodyAt(Math.atan2(p.x, p.z), p.y) + 0.7 + off; if (r < R) { if (r < 1e-3) p.z = -R; else { p.x *= R / r; p.z *= R / r; } } }   // against the neck, shoulders and body
       v.copy(p).sub(prev); const l = v.length(); if (l < 1e-4) v.set(0, -1, 0); else v.multiplyScalar(1 / l);
-      path.push(p.clone());
+      path.push(p.clone()); free.push(fr2);
     }
     const ph = TAU * (r1 * curl * curl + 0.15 * r3), i0 = pos.length / 3, u0 = Math.floor(r4 * 4) / 4;
     for (let m = 0; m < path.length; m++) {
       const a = path[Math.max(0, m - 1)], b = path[Math.min(path.length - 1, m + 1)], c = path[m], sLen = m * ds, f = m / (path.length - 1);
       t.copy(b).sub(a).normalize(); n.set(c.x, c.y - Math.min(c.y, hc.y), c.z - hc.z * sm(hc.y - 2 * hr, hc.y - hr, c.y)).normalize(); bn.crossVectors(t, n).normalize(); n.crossVectors(bn, t).normalize();
-      const psi = TAU * sLen / lam + ph, am = amp * sm(0, ramp, sLen), tw = 0;
+      const psi = TAU * sLen / lam + ph, am = amp * sm(0, ramp, sLen) * free[m], tw = 0;
       q.copy(c).addScaledVector(bn, am * 0.9 * Math.cos(psi)).addScaledVector(n, am * lerp(0.2, 0.6, sm(0.4, 0.8, curl)) * (1 + Math.sin(psi)));   // waves swing mostly sideways; ringlets also come out and in
       w.copy(bn).multiplyScalar(Math.cos(tw)).addScaledVector(n, Math.sin(tw)).multiplyScalar(0.5 * wide * (1 - 0.6 * sm(0.8, 1, f)));
       pos.push(q.x - w.x, q.y - w.y, q.z - w.z, q.x + w.x, q.y + w.y, q.z + w.z);

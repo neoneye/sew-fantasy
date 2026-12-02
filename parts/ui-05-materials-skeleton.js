@@ -334,16 +334,19 @@ function buildFigure() {
     }
     const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
     const hq = Object.fromEntries(SF.HEAD.map(d => [d.key, (b.M[d.key] ?? d.def) / (d.unit === '%' ? 100 : 1)]));
-    { const hs = hq.head; head.add(headMesh(hr, hy, { r: b.neckR * 0.84 * 0.95 / (hr * hs), p: [0, -hy / hr, (-0.3 / hs - 0.5) / hr], nod: S.headNod }, hq)); }
+    const neck = { r: b.neckR * 0.84 * 0.95 / (hr * hq.head), p: [0, -hy / hr, (-0.3 / hq.head - 0.5) / hr], nod: S.headNod }, hm = headMesh(hr, hy, neck, hq); head.add(hm);
+    // headwear: a hat is left off under a hood worn up, a face cover is not
+    const hooded = S.dress && garment && Object.keys(garment.byId || {}).some(id => /^hood/i.test(id));   // under a hood worn up the hair is tucked away: only the hairline shows
+    const hw = HEADWEAR[S.hat] && !(hooded && !HEADWEAR[S.hat].cover) ? buildHeadwear(S.hat, { hr, hy, hq, neck, hair: S.hair.style !== 'none' }) : null;
+    if (hw) { head.add(hw.G); if (hw.hideEars) for (const e of hm.children) e.visible = false; }
     const skel = (S.xrayKind === 'robot' ? buildRobot : buildSkeleton)(b, head, hr, hy, footAt); skel.userData.bone = true; figure.add(skel);
     head.rotation.set(-S.headNod * PI / 180, S.headTurn * PI / 180, 0, 'YXZ'); head.scale.setScalar((b.M.head ?? 100) / 100); figure.add(head);
-    if (S.hair.style !== 'none' && HEAD_BASE) {
+    if (S.hair.style !== 'none' && HEAD_BASE && !(hw && hw.hideHair)) {
       // how far the neck, shoulders and body reach at each height and bearing, for the hair to lie on
       const yLow = Math.max(y.crotch, yTopN - 95), NY = Math.ceil((yTopN - yLow) / 1.5) + 1, NB = 64, tab = new Float32Array(NY * NB);
       for (let j = 0; j < NY; j++) { const yy = Math.min(yTopN, yLow + j * 1.5); for (let i = 0; i < 160; i++) { const P = vt(-PI + TAU * i / 160, yy), r = Math.hypot(P[0], P[2]), k = j * NB + Math.min(NB - 1, Math.floor((Math.atan2(P[0], P[2]) + PI) / TAU * NB)); if (r > tab[k]) tab[k] = r; } for (let i = 0; i < NB; i++) if (!tab[j * NB + i]) tab[j * NB + i] = tab[j * NB + (i + 1) % NB] || tab[j * NB + (i + NB - 1) % NB]; }
       const bodyAt = (th, yy) => { const fj = clamp((yy - yLow) / 1.5, 0, NY - 1), j0 = Math.floor(fj), j1 = Math.min(NY - 1, j0 + 1), i = Math.min(NB - 1, Math.floor((th + PI) / TAU * NB)); return lerp(tab[j0 * NB + i], tab[j1 * NB + i], fj - j0); };
-      const hooded = S.dress && garment && Object.keys(garment.byId || {}).some(id => /^hood/i.test(id));   // under a hood worn up the hair is tucked away: only the hairline shows
-      const hh = buildHair(S.hair, { hr, hy, hs: hq.head, hq, pos: head.position.clone(), quat: head.quaternion.clone(), bodyAt, yTop: yTopN, yLow, hooded });
+      const hh = buildHair(S.hair, { hr, hy, hs: hq.head, hq, pos: head.position.clone(), quat: head.quaternion.clone(), bodyAt, yTop: yTopN, yLow, hooded, hat: hw && hw.hat });
       head.add(hh.cap); if (hooded) hh.locks.geometry.dispose(); else figure.add(hh.locks);
     }
   } else buildStand(b, y0);
