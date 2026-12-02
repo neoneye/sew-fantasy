@@ -739,6 +739,40 @@
       fit: [{ key: 'length', label: 'Skirt length', min: 24, max: 60, def: 60, step: 1, unit: 'cm' }, { key: 'neck', label: 'Neckline depth', min: 1, max: 14, def: 9, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.3, max: 3, def: 0.6, step: 0.1, unit: 'cm' }],
       build: (b, f) => slipdress(b, f, { open: true, pins: 7 }) },
   };
+  // Garments made as others are, in cloths, prints and colours the list had few of: green, purple, brown and teal; towelling,
+  // fleece, ripstop, canvas, chambray, taffeta, organza, angora, lurex, crushed velvet, tweed; houndstooth, buffalo check,
+  // Breton stripes, argyle, damask, gingham, camouflage, zebra. like(base, o): the base garment with o's fields, its fit
+  // with the defaults in o.defs and without the keys in o.drop.
+  {
+    const G = SF.GARMENTS, like = (base, { defs = {}, drop = [], ...o }) => ({ ...G[base], ...o, fit: G[base].fit.filter(f => !drop.includes(f.key)).map(f => f.key in defs ? { ...f, def: defs[f.key] } : f) });
+    const jacket = (b, f, o) => furcollarcoat(b, { flare: 2, button: f.button, lapel: f.lapel, sleeve: f.sleeve }, { yHem: b.y.hip - f.jacket, collar: null, vent: 20, what: 'jacket', ...o });
+    Object.assign(G, {
+      ginghambikini: like('bikini', { name: 'Green gingham bikini', cloth: 'tricot', print: 'gingham', colour: '#3f8a4f', thread: '#3f8a4f', usual: ['tricot', 'crinkle', 'poplin'] }),
+      velvetleggings: like('leggings', { name: 'Purple crushed-velvet leggings', cloth: 'crushedvelvet', print: 'solid', colour: '#5b2a7a', thread: '#3c1d52', usual: ['crushedvelvet', 'velvet', 'jersey'] }),
+      terryromper: like('sportromper', { name: 'Teal terry-towelling romper', cloth: 'terry', print: 'solid', colour: '#2f8f8a', thread: '#2a7d79', stretch: [0.97, 0.99], usual: ['terry', 'jersey', 'sweat'] }),
+      fleecehoodie: like('hoodie', { name: 'Forest-green fleece half-zip', cloth: 'fleece', print: 'solid', colour: '#2f5a34', thread: '#2a4e2e', usual: ['fleece', 'sweat', 'terry'] }),
+      houndstoothcoat: like('furcollarcoat', { name: 'Brown houndstooth coat', cloth: 'melton', print: 'houndstooth', colour: '#4a3324', thread: '#3a281c', usual: ['melton', 'doublewool', 'herringbone'], drop: ['fur'], defs: { length: 18, flare: 6 }, build: (b, f) => furcollarcoat(b, f, { collar: null }) }),
+      tweedjacket: like('waxjacket', { name: 'Brown herringbone tweed jacket', cloth: 'herringbone', print: 'solid', colour: '#5e5040', thread: '#5b4a36', usual: ['herringbone', 'melton', 'flannel'], defs: { jacket: 4, button: -4, lapel: 6.5 }, build: (b, f) => jacket(b, f, { buttons: 3, bstep: 9 }) }),
+      chambrayshirt: like('shirt', { name: 'Chambray work shirt', cloth: 'chambray', print: 'chambray', colour: '#34588f', thread: '#e9e6df', usual: ['chambray', 'denim', 'oxford'] }),
+      oxfordshirt: like('shirt', { name: 'Pale pink oxford shirt', cloth: 'oxford', print: 'solid', colour: '#ecbcc4', thread: '#f2f2f2', usual: ['oxford', 'poplin', 'chambray'] }),
+      flannelshirt: like('shirt', { name: 'Green buffalo-check flannel shirt', cloth: 'flannel', print: 'buffalo', colour: '#2f6b3a', thread: '#1d1d1f', usual: ['flannel', 'poplin', 'oxford'], defs: { ease: 3.4 } }),
+      organzablouse: like('shirt', { name: 'Mint organza blouse', cloth: 'organza', print: 'solid', colour: '#a8dcc8', thread: '#9fd6c4', usual: ['organza', 'chiffon', 'voile'] }),
+      bretontop: { name: 'Navy and white Breton top', cloth: 'jersey', print: 'breton', colour: '#1d2a55', thread: '#1d2a55', stretch: [0.94, 0.97], usual: ['jersey', 'fineknit', 'lambswool'],
+        fit: [{ key: 'length', label: 'Length below the waist', min: 10, max: 40, def: 22, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 20, max: 60, def: 54, step: 1, unit: 'cm' }, { key: 'neck', label: 'Neckline depth', min: 3, max: 14, def: 5, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.6, max: 5, def: 2.2, step: 0.1, unit: 'cm' }],
+        build: (b, f) => qipao(b, f, { v: true, boat: true, noZip: true }) },
+      argylesweater: like('vnecksweater', { name: 'Purple argyle sweater', cloth: 'lambswool', print: 'argyle', colour: '#5a3a78', thread: '#4a2f63', usual: ['lambswool', 'fineknit', 'mohair'] }),
+      camocargo: like('cargopants', { name: 'Camouflage cargo trousers', cloth: 'chino', print: 'camo', colour: '#5d6b3f', thread: '#4a5432', usual: ['chino', 'poplin', 'canvas'] }),
+      zebramonokini: like('redmonokini', { name: 'Zebra monokini', cloth: 'tricot', print: 'zebra', colour: '#f1ede4', thread: '#1a1a1a', usual: ['tricot', 'satinlycra', 'gloss'] }),
+      taffetaskirt: { name: 'Purple shot-taffeta skirt', cloth: 'taffeta', print: 'solid', colour: '#6a2f86', thread: '#5a2c6e', stretch: [1, 1], usual: ['taffeta', 'silksatin', 'satin'],
+        fit: [{ key: 'length', label: 'Length below the yoke', min: 20, max: 60, def: 46, step: 1, unit: 'cm' }, { key: 'flare', label: 'Flare', min: 10, max: 40, def: 36, step: 1, unit: '%' }, { key: 'rise', label: 'Top edge, from the natural waist', min: -6, max: 4, def: 1, step: 0.5, unit: 'cm' }],
+        build: (b, f) => skirt(b, f, { waves: 9, band: 6 }) },
+      ripstopanorak: like('mylarcoat', { name: 'Teal ripstop anorak', cloth: 'ripstop', print: 'solid', colour: '#1f7f88', thread: '#14545b', usual: ['ripstop', 'quilt', 'coated'], defs: { length: 24, flare: 10, ease: 3.4 }, build: (b, f) => qipao(b, f, { uni: { front: 'zip', hood: true, flare: f.flare / 100 } }) }),
+      lurextights: like('fishnets', { name: 'Purple lurex tights', cloth: 'lurex', print: 'solid', colour: '#6a3a86', thread: '#6a3a86', usual: ['lurex', 'spandex', 'tulle'], drop: ['net'], build: (b, f) => hosiery(b, f, { tights: true }) }),
+      canvasoveralls: like('overalls', { name: 'Brown duck-canvas overalls', cloth: 'canvas', print: 'solid', colour: '#7a5130', thread: '#d9a74a', usual: ['canvas', 'denim', 'chino'] }),
+      angoracardigan: like('cardigan', { name: 'Lilac angora cardigan', cloth: 'angora', print: 'solid', colour: '#b9a3d6', thread: '#a58fc4', usual: ['angora', 'mohair', 'finerib'] }),
+      damaskqipao: like('golddress', { name: 'Teal damask qipao', cloth: 'satin', print: 'damask', colour: '#1f6b6e', thread: '#1a5a5c', usual: ['satin', 'silksatin', 'taffeta'] }),
+    });
+  }
   SF.defaultFit = id => Object.fromEntries(SF.GARMENTS[id].fit.map(f => [f.key, f.def]));
 
   // Build a whole garment: pieces (worn + flat), trims, and operations resolved against the pieces.

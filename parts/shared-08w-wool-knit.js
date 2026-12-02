@@ -204,7 +204,7 @@
   // A plain pullover of the 1980s in fine wool: a V neck finished with a narrow rib whose two ends meet in a mitre at the point, set-in
   // sleeves that blouse a little over deep rib cuffs, and a deep rib at the hem.
   function vnecksweater(body, fit) {
-    const y = body.y, rib = fit.rib, yHem = y.hip - fit.length + rib, pieces = [], RIB = { cloth: 'ribknit' }, shell = coatShell(body, fit.ease, 0, y.armpit, 0.5), B = softBlock(body, { shell, yHem, neck: 1.4, neckB: 0.8, nk: 2.4, lift: 0.5, NR: 160 });
+    const y = body.y, rib = fit.rib, yHem = y.hip - fit.length + rib, pieces = [], RIB = { cloth: 'ribknit', print: 'solid' } /* the ribs are plain, whatever the body is knitted in */, shell = coatShell(body, fit.ease, 0, y.armpit, 0.5), B = softBlock(body, { shell, yHem, neck: 1.4, neckB: 0.8, nk: 2.4, lift: 0.5, NR: 160 });
     const qV = B.ring.at(0) - fit.vee, xT = neckW(B) - 0.2, qT = B.ring.at(0.9), vF = B.line(false, x => x >= xT ? 1e4 : qV + (qT + 3 - qV) * Math.pow(x / xT, 1.05));
     const front = B.cell('front', 'Front', { v1: vF, nu: 70, names: { t: 'neck' } }), back = B.cell('back', 'Back', { back: true, nu: 64 }); pieces.push(front, back);
     const L0 = body.armLen, tE = Math.min(fit.sleeve, L0 + 1), t1 = Math.min(tE - fit.cuff, L0 - 0.5);

@@ -96,6 +96,17 @@
     waxcotton: { name: 'Waxed cotton', kind: 'woven', weave: 'wax', weight: 320, stretch: 0, rough: 0.55, gloss: 1, coat: 0.25, relief: 'drawn', thread: '#3d3a2c', note: 'A close cotton twill soaked in paraffin wax, so it keeps out rain and wind. It is stiff and a little greasy, darker and shinier where it is creased, and is rewaxed every year or two.' },
     shearling: { name: 'Shearling (sheepskin fleece)', kind: 'leather', weave: 'brushed', weight: 1300, stretch: 0, rough: 1, fur: { len: 1.3, den: 150, comb: 0.25, root: 0.85, tip: 1.05, clump: 0.45, even: 0.7 }, thread: '#6b4a2e', note: 'A sheepskin tanned with its wool on, worn suede side out and wool side in, so that the wool shows only where it is turned back, at the collar, cuffs and edges. It is cut skin by skin, and the seams are lapped and sewn through or butted and covered with tape.' },
     feathers: { name: 'Feather trim on tulle', kind: 'knit', weave: 'brushed', weight: 220, stretch: 10, rough: 1, fur: { len: 6, den: 70, comb: 0.92, root: 0.5, tip: 1.2, clump: 0.55 }, thread: '#f2f0ea', note: 'Strips of downy feathers sewn row over row on to a tulle ground, each row hiding the stitching of the one above. The feathers lie down and point to the hem, and move at every breath of air.' },
+    terry: { name: 'Terry towelling', kind: 'woven', weave: 'terry', weight: 380, stretch: 4, rough: 1, relief: 'terry', thread: '#3d8f8c', note: 'A cotton woven with an extra warp that is left in little uncut loops on the face, so it drinks up water. The loops snag, and a cut edge sheds them, so every edge is overlocked at once.' },
+    fleece: { name: 'Polar fleece', kind: 'knit', weave: 'brushed', weight: 280, stretch: 25, rough: 1, relief: 'fleece', thread: '#2f5a34', note: 'A polyester knit brushed on both faces and sheared, so it is a soft, light, warm pile that does not fray and needs no hems. It melts under a hot iron, so it is never pressed.' },
+    ripstop: { name: 'Ripstop nylon', kind: 'woven', weave: 'ripstop', weight: 70, stretch: 0, rough: 0.5, coat: 0.1, relief: 'ripstop', thread: '#1f6f78', note: 'A thin, close nylon with a thicker thread woven in every few millimetres both ways, so that a tear stops at the next one. It is coated to keep the rain out, and its seams are taped inside.' },
+    canvas: { name: 'Cotton duck canvas', kind: 'woven', weave: 'canvas', weight: 400, stretch: 0, rough: 0.95, thread: '#5a3b22', note: 'A heavy, close plain weave of thick cotton yarns, as in workwear and sails. It wears in pale at the edges and folds, and is sewn with a jeans needle and heavy thread.' },
+    chambray: { name: 'Chambray', kind: 'woven', weave: 'slub', weight: 140, stretch: 0, rough: 0.9, thread: '#5c7aa4', note: 'A light plain weave with a coloured warp and a white weft, so the two show together as a soft, faded blue, like denim without its twill.' },
+    taffeta: { name: 'Shot silk taffeta', kind: 'woven', weave: 'plain', weight: 90, stretch: 0, rough: 0.33, duo: '#2a6e55', thread: '#5a2c6e', note: 'A crisp plain weave of silk with a warp of one colour and a weft of another, so it shows one colour face on and the other at a slant, and it rustles. It stands away from the body in folds of its own, and every needle hole shows.' },
+    organza: { name: 'Silk organza (sheer)', kind: 'woven', weave: 'voile', weight: 35, stretch: 0, rough: 0.5, sheer: 0.55, thread: '#9fd6c4', note: 'A thin, stiff plain weave of hard-twisted silk: see-through but crisp, so it stands away from the body. Seams are French seams, since every seam allowance shows through.' },
+    angora: { name: 'Angora knit', kind: 'knit', weave: 'jersey', weight: 260, stretch: 40, rough: 1, fur: { len: 0.6, den: 210, comb: 0.35, root: 0.9, tip: 1.12, clump: 0.04, even: 0.9 }, thread: '#b7a3cf', note: 'A soft knit with angora rabbit hair in the yarn, which stands out of it in a short, even haze. It sheds, so the seams are overlocked and it is never pressed flat.' },
+    lurex: { name: 'Lurex knit', kind: 'knit', weave: 'lurex', weight: 120, stretch: 90, rough: 0.4, metal: 0.45, flat: true, thread: '#6a3a86', note: 'A fine stretch knit with a flat metallic yarn (lurex) running through it, so it glitters in tiny points as the knit stretches over the body.' },
+    crushedvelvet: { name: 'Crushed velvet', kind: 'knit', weave: 'crushed', weight: 250, stretch: 45, rough: 0.85, pile: 1, relief: 'crushed', thread: '#3c1d52', note: 'A stretch velvet whose pile was twisted and pressed every which way while wet, so it lies in irregular patches that catch the light differently. The pile goes no one way, so the pieces can be cut either way up.' },
+    herringbone: { name: 'Herringbone tweed', kind: 'woven', weave: 'herringbone', weight: 420, stretch: 2, rough: 1, relief: 'herringbone', thread: '#5b4a36', note: 'A woollen twill whose diagonal turns back on itself every centimetre, so it runs in a zigzag of narrow stripes, like the bones of a fish. Pressed with steam through a cloth.' },
     tricot: { name: 'Swim tricot', kind: 'knit', weave: 'tricot', weight: 190, stretch: 80, rough: 0.45, thread: '#888888', note: 'Warp-knitted nylon with about 20 % elastane (spandex, Lycra): stretches both ways and snaps back.' },
   };
   SF.PRINTS = {
@@ -175,6 +186,12 @@
     hibiscus: { name: 'Hibiscus and palm leaves', span: 2 },
     tweedmix: { name: 'Multicoloured tweed flecks' },
     hivistape: { name: 'Reflective tape bands (placement print)', place: true },
+    houndstooth: { name: 'Houndstooth' },
+    buffalo: { name: 'Buffalo check' },
+    breton: { name: 'Breton stripes' },
+    argyle: { name: 'Argyle diamonds' },
+    damask: { name: 'Damask' },
+    chambray: { name: 'Coloured warp, white weft' },
   };
   SF.hexRgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   // A colour may carry a fourth value, how much cloth is there (1 unless given): mixing with SKIN, which has none,

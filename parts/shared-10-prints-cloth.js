@@ -186,6 +186,8 @@
       const st = Math.abs(dx * Math.sin(1.1) - dy * Math.cos(1.1)); if (r < R * 0.9 && st < 0.0018 && dx * Math.cos(1.1) + dy * Math.sin(1.1) > 0) c = [250, 220, 90]; }   /* the long stamen */
     return c;
   }
+  // smooth value noise on an N × N lattice that wraps round the tile; 0..1
+  const vnoise = (x, y, N, k) => { const X = x * N, Y = y * N, i0 = Math.floor(X), j0 = Math.floor(Y), fx = X - i0, fy = Y - j0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = (a, b) => hash2(((a % N) + N) % N, ((b % N) + N) % N, 7, k); return lerp(lerp(w(i0, j0), w(i0 + 1, j0), u), lerp(w(i0, j0 + 1), w(i0 + 1, j0 + 1), u), v); };
   function printAt(print, x, y, g) {
     switch (print) {
       case 'dragon': return dragonAt(x, y, g);
@@ -356,6 +358,19 @@
       case 'tartan': return tartanAt(x, y, g);
       case 'hibiscus': return hibiscusAt(x, y, g);
       case 'tweedmix': { const i = Math.floor(x * 512), j = Math.floor(y * 512), a = hash2(i >> 2, j >> 1, 91), b = hash2(i >> 1, j >> 2, 92); return a < 0.14 ? [246, 238, 226] : a < 0.22 ? [226, 120, 150] : b < 0.1 ? [32, 30, 34] : b < 0.16 ? mix(g, [255, 255, 255], 0.4) : mix(g, [0, 0, 0], 0.12 * hash2(i, j, 93)); }   /* a ground of the given colour with flecks of cream, pink and black yarn */
+      // houndstooth: a 2/2 twill woven with four dark and four light threads in turn, both ways; the twill breaks the checks into little four-pointed teeth
+      case 'houndstooth': { const u = Math.floor(x * 24 * 8) & 7, v = Math.floor(y * 24 * 8) & 7, dark = ((u + v) & 3) < 2 ? u < 4 : v < 4; return dark ? g : [236, 228, 212]; }
+      // buffalo check: big blocks of the colour and of black; where a coloured stripe crosses a black one the twill mixes them
+      case 'buffalo': { const a = (x * 6 + 0.25) % 1 < 0.5, b = (y * 6 + 0.25) % 1 < 0.5, K = [24, 22, 24], i = Math.floor(x * 512), j = Math.floor(y * 512); return a && b ? K : a || b ? (((i + j) & 3) < 2 ? mix(g, K, 0.15) : mix(g, K, 0.8)) : g; }
+      case 'breton': { const t = (y * 12 + 0.25) % 1; return t < 0.36 ? g : [244, 242, 236]; }   /* stripes of the colour across a white ground */
+      // argyle: diamonds of the colour and of green, crossed by thin cream lines through their middles
+      case 'argyle': { const u = x * 4, v = y * 3, p = u + v, q = u - v, c = (Math.floor(p) + Math.floor(q)) & 1, fp = Math.abs(((p % 1) + 1) % 1 - 0.5), fq = Math.abs(((q % 1) + 1) % 1 - 0.5); return Math.min(fp, fq) < 0.02 ? [236, 226, 200] : c ? g : [70, 104, 70]; }
+      // damask: the same colour throughout; the pattern is woven in satin on a duller ground, so it shows only as a lighter shine: rosettes in rings, with leaves between them
+      case 'damask': { const X = x * 4, Y = y * 4, r0 = Math.floor(Y), cx = ((X + (r0 & 1) * 0.5) % 1) - 0.5, cy = (Y % 1) - 0.5, r = Math.hypot(cx, cy * 1.1), th = Math.atan2(cy, cx), dg = Math.abs(((th / (Math.PI / 2)) % 1 + 1) % 1 - 0.5) * (Math.PI / 2);
+        const motif = (r > 0.05 && r < 0.2 + 0.08 * Math.cos(6 * th)) || Math.abs(r - 0.32 - 0.025 * Math.cos(12 * th)) < 0.022 || (r > 0.38 && r < 0.62 && Math.PI / 4 - dg < 0.32 * (1 - Math.abs(r - 0.5) / 0.12)) || r < 0.03;
+        return motif ? mix(g, [255, 255, 255], 0.13) : mix(g, [0, 0, 0], 0.06); }
+      // chambray: a coloured warp and a white weft, so the cloth is a fine mix of the two, with a few thicker and thinner yarns
+      case 'chambray': { const i = Math.floor(x * 512), j = Math.floor(y * 512); return (i ^ j) & 1 ? mix(g, [255, 255, 255], 0.14 * hash2(i, j >> 5, 3, 31)) : mix([240, 240, 236], g, 0.4 + 0.2 * hash2(i >> 5, j, 3, 32)); }
       case 'hivistape': { const band = (a, b) => y > a && y < b; return band(0.52, 0.575) || band(0.7, 0.755) ? [214, 216, 218] : g; }   /* two bands of silver tape across every piece */
     }
     return g;
@@ -567,6 +582,12 @@
       case 'crystal': { const N = 16, v = j * N / S, r = Math.floor(v), u = i * N / S + (r & 1) * 0.5, c = Math.floor(u), jit = k => { const t = Math.sin(c * 127.1 + r * 311.7 + k * 74.7) * 43758.5453; return t - Math.floor(t) - 0.5; }, fx = u - c - 0.5 - 0.45 * jit(1), fy = v - r - 0.5 - 0.45 * jit(2), d = Math.hypot(fx, fy); return d < 0.2 ? 1.9 - 2 * d : 0.97 + 0.04 * ((i ^ j) & 1); }   /* small stones in a half-drop on a fine net */
       case 'discs': { const N = 7, v = j * N / S, r = Math.floor(v), u = i * N / S + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy); if (d < 0.44) return 1.08 - 0.1 * d; const ring = Math.abs(Math.hypot(Math.abs(fx) - 0.5, fy) - 0.1); return ring < 0.03 ? 0.95 : 0.3; }   /* round plates with a wire ring between each pair, dark in the gaps */
       case 'boucle': { const N = 64, x = i * N / S, y = j * N / S, cx = Math.floor(x), cy = Math.floor(y); let m = 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const gx = cx + a, gy = cy + c, wx = ((gx % N) + N) % N, wy = ((gy % N) + N) % N, r = Math.hypot(gx + h(wx, wy, 84) - x, (gy + h(wx, wy, 85) - y) * 1.2); m = Math.max(m, Math.exp(-(((r - 0.32 - 0.15 * h(wx, wy, 86)) / 0.11) ** 2))); } return 0.74 + 0.36 * m; }   /* little loops of yarn, jumbled */
+      case 'terry': { const N = 160, x = i * N / S, y = j * N / S, cx = Math.floor(x), cy = Math.floor(y); let m = 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const gx = cx + a, gy = cy + c, wx = ((gx % N) + N) % N, wy = ((gy % N) + N) % N, r = Math.hypot(gx + h(wx, wy, 84) - x, gy + h(wx, wy, 85) - y); m = Math.max(m, Math.exp(-((r / 0.42) ** 2))); } return 0.78 + 0.3 * m; }   /* close little loops */
+      case 'ripstop': return (((i & 7) < 1 || (j & 7) < 1) ? 1.1 : 1) * ((i ^ j) & 1 ? 1.02 : 0.98);   /* a thicker thread every four millimetres both ways */
+      case 'canvas': return (((i >> 1) ^ (j >> 1)) & 1 ? 1.08 : 0.92) * (0.95 + 0.1 * h(i >> 1, j >> 6, 3)) * (0.96 + 0.08 * h(i >> 6, j >> 1, 4));   /* a coarse plain weave of uneven yarns */
+      case 'crushed': { const x = i / S, y = j / S, n = vnoise(x, y, 10, 61) * 0.65 + vnoise(x, y, 23, 62) * 0.35; return 0.84 + 0.32 * smooth(0.2, 0.8, n) + 0.05 * h(i, j); }   /* patches of pile lying this way and that */
+      case 'herringbone': { const b = (i >> 4) & 1, d = (b ? i + j : i - j) & 7; return (d < 4 ? 1.14 : 0.86) * (b ? 1.06 : 0.94) * (0.94 + 0.12 * h(i, j) * (0.6 + 0.4 * h(i >> 2, j >> 2, 1))); }   /* a twill that turns back every 8 mm; the bands slanting one way look lighter than the others */
+      case 'lurex': { const u = i & 3, v = j & 3, a = Math.abs(u - 1.5) / 1.5, k = h(i, j, 7); return (0.94 + 0.14 * Math.abs(((v / 4 + a * 0.5) % 1) - 0.5)) * (k < 0.05 ? 1.8 : k < 0.12 ? 1.25 : 1); }   /* jersey loops, some of them the metal yarn */
       case 'wax': { const d = (2 * i + j) & 3; return (d < 1 ? 1.06 : d < 2 ? 1 : 0.94) * (0.9 + 0.14 * h(i >> 4, j >> 4, 87) * h(i >> 2, j >> 3, 88)); }   /* a close twill, mottled where the wax lies thicker */
     }
     return 1;
