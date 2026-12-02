@@ -133,21 +133,24 @@
       // open-ended front zip from hem to neck, and a slanted zip pocket on each front
       const zpath = []; for (let i = 0; i <= 10; i++) { const P = shell(0, lerp(yHem + 0.6, ynF(0) - 0.4, i / 10)); zpath.push([0, P[1], P[2] + 0.5]); }
       pieces.push({ id: 'zip', name: 'Front zip', kind: 'zip', ribbon: true, width: 2.6, nv: 30, path: zpath, out: () => [0, 0, 1] });
+      { const Q = shell(0, ynF(0) - 1.4); trims.push({ ...button('pull', 'zip', [0, Q[1], Q[2] + 0.55], [0, 0, 1], 0.95, 'pull'), colour: '#c9ccd2', dir: [0, -1, 0] }); }   /* the slider, closed up at the neck, its tab hanging */
       const pockets = o.pockets !== false;
       if (pockets) for (const sgn of [1, -1]) {
         const pt = (th, q) => { const P = shell(sgn * th, q), n = outOf(P); return [P[0] + n[0] * 0.5, P[1], P[2] + n[2] * 0.5]; }, yp = pf ? y.hip + 6 : lerp(yHem, yU, 0.42);
-        pieces.push({ id: 'pzip' + (sgn > 0 ? 'L' : 'R'), name: 'Pocket zip', kind: 'zip', ribbon: true, width: 1.6, nv: 8, path: [pt(0.5, yp + 5.5), pt(0.62, yp), pt(0.74, yp - 5.5)] });
+        const sd = sgn > 0 ? 'L' : 'R', A = pt(0.5, yp + 5.5), B = pt(0.62, yp), P = pt(0.51, yp + 4.9), m = outOf(shell(sgn * 0.51, yp + 4.9));
+        pieces.push({ id: 'pzip' + sd, name: 'Pocket zip', kind: 'zip', ribbon: true, width: 1.6, nv: 8, path: [A, B, pt(0.74, yp - 5.5)] });
+        trims.push({ ...button('ppull' + sd, 'pzip' + sd, [P[0] - m[0] * 0.2, P[1], P[2] - m[2] * 0.2], m, 0.6, 'pull'), colour: '#c9ccd2', dir: norm(sub(B, A)) });   /* its slider at the top end, the tab lying down along the zip */
       }
       const sides = ['L', 'R'];
       const ops = [
-        { name: 'Set the pocket zips', machine: 'lock', seam: 'zip', bring: ['frontL', 'frontR', 'pzipL', 'pzipR'], note: 'A slot is cut in each front, the zip is laid behind it and stitched round with a zipper foot. Leather cannot be pinned (every hole is permanent), so the zip is held with double-sided tape while it is sewn.' },
+        { name: 'Set the pocket zips', machine: 'lock', seam: 'zip', bring: ['frontL', 'frontR', 'pzipL', 'pzipR', 'ppullL', 'ppullR'], note: 'A slot is cut in each front, the zip is laid behind it and stitched round with a zipper foot. Leather cannot be pinned (every hole is permanent), so the zip is held with double-sided tape while it is sewn.' },
         { name: 'Join the yoke to the back', machine: 'lock', seam: 'superimposed', joins: [J('yoke.bottom', 'back.top')], note: 'Leather is sewn on a lockstitch machine with a wedge-point needle, which cuts a slit instead of pushing fibres aside, and a roller or walking foot, because an ordinary presser foot sticks to the grain side. Stitches are long: short ones would perforate the skin like a stamp.' },
         { name: 'Shoulder seams', machine: 'lock', seam: 'superimposed', joins: [J('frontL.shoulder', 'yoke.shoulderL', 0.16), J('frontR.shoulder', 'yoke.shoulderR', 0.16)], note: 'The seam allowances are not pressed with an iron: they are glued open and hammered flat.' },
         { name: 'Attach the collar', machine: 'lock', seam: 'superimposed', stitch: [{ e: 'collar.b', in: 0.3 }, { e: 'collar.t', in: 0.5 }, { e: 'collar.l', in: 0.5 }, { e: 'collar.r', in: 0.5 }], note: 'The collar is made up first, turned and topstitched, then sewn round the neckline.' },
         { name: 'Set in the sleeves', machine: 'lock', seam: 'superimposed', joins: [J('sleeveL.cap', 'frontL.armhole+yoke.armholeL+back.armholeL', 0.25), J('sleeveR.cap', 'frontR.armhole+yoke.armholeR+back.armholeR', 0.25)], note: 'Leather has almost no ease to work in, so the sleeve head is cut very close to the armhole length.' },
         { name: 'Close side and underarm seams', machine: 'lock', seam: 'superimposed', joins: [J('frontL.side', 'back.sideL'), J('frontR.side', 'back.sideR'), J('sleeveL.underA', 'sleeveL.underB'), J('sleeveR.underA', 'sleeveR.underB')], note: 'One run from the hem, up the side, through the armpit and down to the wrist. No overlock: leather does not fray.' },
         { name: 'Attach the cuffs', machine: 'lock', seam: 'topstitch', stitch: sides.map(s => [{ e: `cuff${s}.t`, in: 0.3 }, { e: `cuff${s}.b`, in: 0.5 }]).flat(), note: 'The sleeve end is enclosed in the cuff and topstitched.' },
-        { name: 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [{ e: 'frontL.placket', in: 0.6 }, { e: 'frontR.placket', in: 0.6 }], note: 'An open-ended zip: one tape on each front edge, sewn from hem to collar with a zipper foot, then topstitched.' },
+        { name: 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip', 'pull'], stitch: [{ e: 'frontL.placket', in: 0.6 }, { e: 'frontR.placket', in: 0.6 }], note: 'An open-ended zip: one tape on each front edge, sewn from hem to collar with a zipper foot, then topstitched.' },
         { name: 'Turn up and stitch the hem', machine: 'lock', seam: 'hem', stitch: ['frontL.hem', 'frontR.hem', 'back.hem'].map(e => ({ e, in: 2 })), note: 'The hem is turned up once (leather is too thick to roll twice), glued and topstitched.' },
         { name: 'Press on the cuff snaps', machine: null, seam: 'button', bring: btns, note: 'Snap fasteners are not sewn. A press sets the two halves through a punched hole.' },
       ];
