@@ -53,8 +53,11 @@
         const T = shell(sgn * body.thOf(p, q), q), s = (q - yc) / BZ;
         if (s >= 1) return T;
         const B = lerp3(L, T, body.blendB(p, s)), half = lerp(S.cx + S.rx, shell(PI / 2, q)[0], body.blendB(0.5, s));
-        if (sn < 0) B[2] = lerp(B[2], Math.min(B[2], body.backOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, -sn * 9));   // still outside the cheek at the place the blend has moved it to
-        else B[2] = lerp(B[2], Math.max(B[2], body.frontOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, sn * 9));
+        // still outside the cheek at the place the blend has moved it to. That hold lets go by the top of the blend, where the
+        // cloth is the shell's: had it held to the end, the cloth stepped in there all at once, a ledge right round the hips.
+        const k = 1 - smooth(0.45, 1, s);
+        if (sn < 0) B[2] = lerp(B[2], Math.min(B[2], body.backOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, -sn * 9) * k);
+        else B[2] = lerp(B[2], Math.max(B[2], body.frontOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, sn * 9) * k);
         return B;
     };
     // f0 is the drafted surface at rest, which the flat pattern is unrolled from; f is the worn surface in the figure's pose
