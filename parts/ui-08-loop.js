@@ -91,7 +91,7 @@ function exportURL(W = 1400, H = 1800, type = 'image/png', rot0 = -0.45) {
   const bd = S.backdrop.style !== 'none', plates = figure.children.filter(o => o.userData.floor), was = [backdrop.visible, floor.visible, blob.visible, plates.map(o => o.visible)];
   backdrop.visible = bd; floor.visible = !bd; blob.visible = !bd; for (const o of plates) o.visible = !bd; if (bd && bdBake.dirty) bdBake.run();
   camera.position.set(0, h * 0.56, h * 2.25); camera.lookAt(0, h * 0.5, 0);
-  turnG.updateMatrixWorld(); renderer.render(scene, camera);
+  applyXray(); turnG.updateMatrixWorld(); renderer.render(scene, camera);   // a body rebuilt for the picture has its skeleton showing until applyXray, which render() would do
   const url = type === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL(type, 0.88);
   backdrop.visible = was[0]; floor.visible = was[1]; blob.visible = was[2]; plates.forEach((o, i) => { o.visible = was[3][i]; });
   tableG.visible = S.stage === 5; turnG.rotation.y = rot; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); camera.aspect = asp; camera.updateProjectionMatrix(); camera.position.copy(pos); controls.target.copy(tg); controls.update();

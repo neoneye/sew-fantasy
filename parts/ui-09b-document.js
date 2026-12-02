@@ -295,7 +295,7 @@ function saveText(name, text, type) { const a = document.createElement('a'), url
 function viewURL(type = 'image/png', max = 2400) {
   const pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2()), k = Math.min(4, Math.max(1, max / Math.max(size.x, size.y)));
   renderer.setPixelRatio(1); renderer.setSize(Math.round(size.x * k), Math.round(size.y * k), false);
-  controls.update(); turnG.updateMatrixWorld(); renderer.render(scene, camera);
+  controls.update(); applyXray(); turnG.updateMatrixWorld(); renderer.render(scene, camera);
   const url = canvas.toDataURL(type, 0.9);
   renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false);
   return url;
