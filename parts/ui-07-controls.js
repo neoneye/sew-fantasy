@@ -225,6 +225,12 @@ function initUI() {
   const paintShoes = () => { for (const c of $('shoes').querySelectorAll('button')) c.className = c.dataset.shoe === S.shoe ? 'on' : ''; };
   for (const [id, sh] of Object.entries(SHOES)) { const b = document.createElement('button'); b.textContent = sh.name; b.dataset.shoe = id; b.onclick = () => { S.shoe = id; needBody = true; paintShoes(); uiMeasures(); }; $('shoes').appendChild(b); }
   if (!SHOES[S.shoe]) S.shoe = 'none'; paintShoes();
+  // On the Shoes tab the left and right arrow keys step through the shoes, wrapping round at the ends.
+  window.addEventListener('keydown', e => {
+    if (S.stage !== 3 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;
+    const ids = Object.keys(SHOES), i = ids.indexOf(S.shoe), b = $('shoes').querySelector(`[data-shoe="${ids[(i + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length]}"]`);
+    e.preventDefault(); if (b) { b.click(); b.scrollIntoView({ block: 'nearest' }); }
+  });
   uiCats(); if (Q.get('tab') === 'categories') setCat(true);
   for (const b of [...$('steps').children, ...$('subt').children, ...$('subtC').children]) b.onclick = () => { if (b.parentNode === $('subtC') && +b.dataset.s === 4) setCat(!!b.dataset.cat); setStage(+b.dataset.s); };
   $('exHtml').onclick = () => saveText(`sew-fantasy-${S.garment}.html`, docFile(false), 'text/html');
