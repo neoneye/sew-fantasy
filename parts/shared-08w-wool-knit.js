@@ -173,6 +173,46 @@
   }
   const neckW = B => { const c = B.fF(1, 1); return Math.abs(B.shell(c[0], c[1])[0]); };
 
+  // A plain pullover of the 1980s in fine wool: a V neck finished with a narrow rib whose two ends meet in a mitre at the point, set-in
+  // sleeves that blouse a little over deep rib cuffs, and a deep rib at the hem.
+  function vnecksweater(body, fit) {
+    const y = body.y, rib = fit.rib, yHem = y.hip - fit.length + rib, pieces = [], RIB = { cloth: 'ribknit' }, shell = coatShell(body, fit.ease, 0, y.armpit, 0.5), B = softBlock(body, { shell, yHem, neck: 1.4, neckB: 0.8, nk: 2.4, lift: 0.5, NR: 160 });
+    const qV = B.ring.at(0) - fit.vee, xT = neckW(B) - 0.2, qT = B.ring.at(0.9), vF = B.line(false, x => x >= xT ? 1e4 : qV + (qT + 3 - qV) * Math.pow(x / xT, 1.05));
+    const front = B.cell('front', 'Front', { v1: vF, nu: 70, names: { t: 'neck' } }), back = B.cell('back', 'Back', { back: true, nu: 64 }); pieces.push(front, back);
+    const L0 = body.armLen, tE = Math.min(fit.sleeve, L0 + 1), t1 = Math.min(tE - fit.cuff, L0 - 0.5);
+    for (const sgn of [1, -1]) { const w = B.sleeve(sgn, t1, 1.2), c = w.chart, f = (a, t) => { const P = c.f(a, t), d = t - 0.45 * L0; if (d <= 0) return P; const r = fit.full * smooth(0, 12, d) * smooth(-0.5, 4, t1 - t) * (0.6 + 0.3 * Math.sin(0.6 * d + 0.8 * Math.sin(a))), n = norm(sub(P, body.armPoint(sgn, a, clamp(t, 0, L0), 0))); return [P[0] + n[0] * r, P[1] + n[1] * r, P[2] + n[2] * r]; };
+      pieces.push({ ...w, chart: { ...c, f, f0: c.f0 || c.f } }, cuffRing(body, sgn, 'cuff', 'Rib cuff', t1 - 0.3, tE, t => body.armR(clamp(t, 0, L0)) + 1.1, { fab: RIB, nv: 14, on: { f, t: t1 } })); }
+    // The neck rib. Its sewn edge is the edge of the neck in one loop: from the point of the V up the figure's left, round the back and
+    // down again. Its free edge lies the width of the rib in from it; near the point the two sides of the V would cross, so there the free
+    // edge starts where they meet on the middle and is spread along the lowest part of the V, and the two ends make the mitre.
+    // with each point, the way the rib lies there: on the chest along the cloth, so that it lies flat; round the neck upright
+    const at3 = (p, s) => { const c = p.T(s); return B.push(B.shell(c[0], c[1])); }, loop = [], NL = [], NS = 160, add = (p, a, b) => { for (let i = loop.length ? 1 : 0; i <= NS; i++) { const c = p.T(lerp(a, b, i / NS)), P = at3(p, lerp(a, b, i / NS)), o = outOf(P), k = smooth(1, 4, B.ring.at(c[0]) - c[1]); let n = norm(cross(sub(B.shell(c[0] + 0.01, c[1]), B.shell(c[0] - 0.01, c[1])), sub(B.shell(c[0], c[1] + 0.3), B.shell(c[0], c[1] - 0.3)))); if (n[0] * o[0] + n[2] * o[2] < 0) n = n.map(x => -x); loop.push(P); NL.push(norm(lerp3(o, n, k))); } };
+    const sF = at3(front, 1)[0] > 0 ? 1 : 0, sB = at3(back, 0)[0] > 0 ? 0 : 1; add(front, 0.5, sF); add(back, sB, 1 - sB); add(front, 1 - sF, 0.5);
+    const acc = [0]; for (let i = 1; i < loop.length; i++) acc.push(acc[i - 1] + dist(loop[i - 1], loop[i]));
+    const N = 240, S = [], SN = []; for (let k = 0, j = 0; k <= N; k++) { const s = acc[acc.length - 1] * k / N; while (j < acc.length - 2 && acc[j + 1] < s) j++; const t = clamp((s - acc[j]) / Math.max(1e-9, acc[j + 1] - acc[j]), 0, 1); S.push(lerp3(loop[j], loop[j + 1], t)); SN.push(norm(lerp3(NL[j], NL[j + 1], t))); }
+    for (const [e, k0] of [[0, 1], [N, -1]]) { const dx = S[e][0], nx = SN[e][0]; for (let k = 0; k <= 12; k++) { S[e + k0 * k][0] -= dx * (1 - k / 12); SN[e + k0 * k][0] -= nx * (1 - k / 12); } }   // the ends exactly on the middle and square to it, so that they meet
+    // across the rib, square to the edge, smoothed along it so that it turns gently where the V meets the neck
+    const D = S.map((P, i) => { const t = norm(sub(S[Math.min(N, i + 2)], S[Math.max(0, i - 2)])), d = norm(cross(t, SN[i])); return d[1] < 0 ? d.map(x => -x) : d; }), wB = fit.band;
+    const Fr = S.map((P, i) => { let d = [0, 0, 0]; for (let k = -5; k <= 5; k++) { const j = i + k; if (j > 0 && j < N) { const g = 6 - Math.abs(k); d = [d[0] + g * D[j][0], d[1] + g * D[j][1], d[2] + g * D[j][2]]; } } d = norm(d); return [P[0] + d[0] * wB, P[1] + d[1] * wB, P[2] + d[2] * wB]; });
+    let fL = 1, fR = N - 1; for (let i = 1; i < N / 2; i++) if (Fr[i][0] <= 0 && Fr[i + 1][0] > 0) { fL = i + Fr[i][0] / (Fr[i][0] - Fr[i + 1][0]); break; }
+    for (let i = N - 1; i > N / 2; i--) if (Fr[i][0] >= 0 && Fr[i - 1][0] < 0) { fR = i - Fr[i][0] / (Fr[i][0] - Fr[i - 1][0]); break; }
+    const at = (A, g) => { const i = clamp(Math.floor(g), 0, N - 1); return lerp3(A[i], A[i + 1], clamp(g - i, 0, 1)); }, gOf = i => i < 2 * fL ? fL + i / 2 : N - i < 2 * (N - fR) ? fR - (N - i) / 2 : i;
+    const tA = at(Fr, fL), tB = at(Fr, fR), tip = [0, (tA[1] + tB[1]) / 2, (tA[2] + tB[2]) / 2], tipOf = (u, F) => { const k = u < 0.5 ? smooth(2 * fL / N, 0, u) : smooth(1 - 2 * (N - fR) / N, 1, u), T0 = u < 0.5 ? tA : tB; return [F[0] + (tip[0] - T0[0]) * k, F[1] + (tip[1] - T0[1]) * k, F[2] + (tip[2] - T0[2]) * k]; };
+    const bc = { orient: 1, f: (u, v) => { const i = u * N, P = at(S, i), F = tipOf(u, at(Fr, gOf(i))), n = at(SN, i), o = lerp(-0.02, 0.3, v) + 0.2 * Math.sin(PI * v);   /* the sewn edge tucked just under the edge of the body, so that nothing shows between them; no layer, which would move the two ends apart along their slanting normals */ return [lerp(P[0], F[0], v) + n[0] * o, lerp(P[1], F[1], v) + n[1] * o, lerp(P[2], F[2], v) + n[2] * o]; } };
+    pieces.push({ id: 'neckBand', name: 'Rib of the V neck', chart: bc, grain: 0.5, nu: 160, nv: 8, fab: RIB, B: lin([0, 0], [1, 0]), T: lin([0, 1], [1, 1]), L: lin([0, 0], [0, 1]), R: lin([1, 0], [1, 1]), segs: { sewn: ['B', 0, 1], top: ['T', 0, 1], endA: ['L', 0, 1], endB: ['R', 0, 1] } });
+    // the hem rib, drawn in a little towards its lower edge
+    const din = clamp(fit.ease - 1, 0, 0.9), hs = (th, q) => { const P = shell(th, q), n = outOf(P), k = 0.15 + din * smooth(0, rib * 0.6, yHem - q); return [P[0] - n[0] * k, q, P[2] - n[2] * k]; }, H = PI / 2, yB = yHem - rib;
+    for (const [id, name, a, b, l, r] of [['bandF', 'Rib of the hem, front', -H, H, 'sideR', 'sideL'], ['bandB', 'Rib of the hem, back', H, 3 * H, 'sideL', 'sideR']]) pieces.push({ id, name, chart: torsoChart(hs), grain: (a + b) / 2, nu: 60, nv: 12, layer: 0.2, push: legPush(body), fab: RIB, B: lin([a, yB], [b, yB]), T: lin([a, yHem + 0.2], [b, yHem + 0.2]), L: lin([a, yB], [a, yHem + 0.2]), R: lin([b, yB], [b, yHem + 0.2]), segs: { low: ['B', 0, 1], top: ['T', 0, 1], [l]: ['L', 0, 1], [r]: ['R', 0, 1] } });
+    const LR = f => ['L', 'R'].flatMap(f), ops = [
+      { name: 'Shoulder seams', machine: 'overlock4', seam: 'superimposed', bring: ['front', 'back'], joins: LR(s => [J(`front.sh${s}`, `back.sh${s}`, 0.3)]), note: 'The parts are knitted to shape, the V cast off in steps on the front, and linked; cut from knitted panels they are overlocked with a wide stitch, so that the seams stretch.' },
+      { name: 'Set in the sleeves', machine: 'overlock4', seam: 'superimposed', bring: ['capL', 'capR'], joins: LR(s => [J(`cap${s}.cap`, `front.arm${s}+back.arm${s}`, 0.3)]), note: 'Flat, before the sides are closed.' },
+      { name: 'Side and underarm seams', machine: 'overlock4', seam: 'superimposed', joins: LR(s => [J(`front.side${s}`, `back.side${s}`, 0.3), J(`cap${s}.underA`, `cap${s}.underB`)]), note: 'In one run from the hem to the wrist.' },
+      { name: 'Link on the ribs', machine: 'overlock4', seam: 'elastic', bring: ['bandF', 'bandB', 'cuffL', 'cuffR'], joins: [J('bandF.sideL', 'bandB.sideL', 0.2), J('bandF.sideR', 'bandB.sideR', 0.2), J('bandF.top', 'front.hem', 1), J('bandB.top', 'back.hem', 1), ...LR(s => [J(`cuff${s}.l`, `cuff${s}.r`, 0.2), J(`cuff${s}.t`, `cap${s}.wrist`, 1)])], caught: ['bandF.low', 'bandB.low', 'cuffL.b', 'cuffR.b'], note: 'Deep ribs, knitted a little narrower than the edges they finish, so that they draw in and the body and sleeves blouse over them.' },
+      { name: 'Link on the V neck', machine: 'overlock4', seam: 'elastic', bring: ['neckBand'], caught: ['neckBand.top'], joins: [J('neckBand.sewn', 'front.neck+back.neck', 0.3), J('neckBand.endA', 'neckBand.endB', 0.2)], note: 'A narrow rib in one strip, linked on from the point of the V up one side, round the back of the neck and down the other, held a little short round the back so that it lies close. Its two ends meet in a mitre at the point, sewn from the inside.' },
+    ];
+    return { pieces, trims: [], ops };
+  }
+
   // Trousers for walking in two colours and two cloths: a stretchy olive at the hips, on the inside of the thighs and behind the knees, a
   // hard-wearing dark cloth for the seat, the pockets and the legs.
   function hikepants(body, fit) {

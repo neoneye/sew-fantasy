@@ -9,7 +9,7 @@
     ['Rompers and unitards', 'flowerromper pinkromper sportromper plaidromper redunitard yokeunitard'],
     ['Catsuits and jumpsuits', 'catsuitred catsuitbeige goldsuit ladderjersey ladderwet sequinsuit tailoredsuit crewnavy prisonorange overalls hazmat'],
     ['Lingerie and corsets', 'spikecorset combinations silkgown camisole tulleteddy wingcorset lacehalter lacebralette heartset meshbrief redfoilbody sequinbody fishnets lacestockings meshlace'],
-    ['Tops', 'spikecorset camisole chemisette mohairsweater bluecardigan raglantee pointelletop hoodie croptop tubetop vesttop holotop seamtee meshtee meshtop greytee cardigan wraptee crosstop cablehalter gatherhalter bandhalter ladderhalter brownhalter lacebralette wingcorset tiedyehenley'],
+    ['Tops', 'spikecorset camisole chemisette mohairsweater vnecksweater bluecardigan raglantee pointelletop hoodie croptop tubetop vesttop holotop seamtee meshtee meshtop greytee cardigan wraptee crosstop cablehalter gatherhalter bandhalter ladderhalter brownhalter lacebralette wingcorset tiedyehenley'],
     ['Shirts', 'shirt satinshirt snapshirt goldleopard patrol'],
     ['Dresses', 'silkgown velvetdress velvetgown gothdress cabledress lacezip barebackknit dress bluedress golddress goldslip pinkslip glossdress sidedress longdress bardotdress tierdress sheerhalter halterdress crossdress plungedress drapehalter keyholemini cutdress skaterred pinkvinyl sequindress chaindress harlequindress knitdress thedress stripedress uniformbelt uniformcoat'],
     ['Skirts', 'cordskirt tennisskirt dotskirt leatherskirt pinkskirt silverskirt holoskirt chainskirt tutu'],
@@ -74,7 +74,7 @@
     thedress: 'thedress/tiers thedress/lace',
     spikecorset: 'mattcoat/solid satin/solid',
     camisole: 'batiste/solid net/finelace net/guipure satin/solid', chemisette: 'batiste/solid voile/sheernet voile/whitework', silkgown: 'crepe/solid satin/solid', combinations: 'batiste/solid net/guipure',
-    furcollarcoat: 'foxfur/solid melton/melange', bluecardigan: 'fineknit/solid finerib/solid ribknit/solid', mohairsweater: 'mohair/solid ribknit/solid', hikepants: 'chino/solid gabardine/solid', boxers: 'jersey/solid ponte/solid', pointelletop: 'pointelleknit/pointelle ribknit/solid',
+    furcollarcoat: 'foxfur/solid melton/melange', bluecardigan: 'fineknit/solid finerib/solid ribknit/solid', mohairsweater: 'mohair/solid ribknit/solid', vnecksweater: 'lambswool/solid ribknit/solid', hikepants: 'chino/solid gabardine/solid', boxers: 'jersey/solid ponte/solid', pointelletop: 'pointelleknit/pointelle ribknit/solid',
     velvetdress: 'flocknet/flockdots velvet/solid', velvetgown: 'flocknet/sheernet velvet/solid', gothdress: 'flocknet/sheernet net/finelace net/ladderlace satin/solid velvet/solid', cabledress: 'cableknit/solid lambswool/solid ribknit/solid', lacezip: 'mattcoat/solid net/rosenet tricot/edgelace', bandjacket: 'gabardine/goldbraid gabardine/solid satin/solid',
     hoodie: 'ribknit/solid sweat/solid', barebackknit: 'cableknit/solid ribknit/solid stockinette/solid', tulleteddy: 'net/finelace satin/solid tricot/edgelace tricot/solid tulle/solid', quiltpants: 'diamondquilt/solid poplin/solid', cordskirt: 'corduroy/solid net/finelace',
   };
