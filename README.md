@@ -10,9 +10,6 @@ the machines a factory would use. Instructions for sewing it can be exported.
 
 ![Sew Fantasy](screenshot1.jpg)
 
-It began as the experiment *sewing-factory* in [vibe-coding-lab](https://github.com/neoneye/vibe-coding-lab); the
-commits from there are kept.
-
 ## Running it
 
 The page is a static site: nothing to install to use it. To run it from the code, with generated pictures of somebody in
