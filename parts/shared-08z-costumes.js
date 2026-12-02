@@ -82,10 +82,12 @@
 
   // A hip-length jacket in gold lamé, closed with one button at the waist: a shawl collar faced with rhinestones on cream,
   // front edges below it studded in gold, rhinestone pocket welts and turned-back rhinestone cuffs.
-  function goldlame(body, fit) {
+  // o (the same jacket in other cloths): facing (the cloth of the shawl, the cuffs and the welts in place of rhinestones), studs: false (no studded
+  // front edges), button (its colour), note (the cloth's own note for the first step)
+  function goldlame(body, fit, o = {}) {
     const y = body.y, kx = clamp(body.M.shoulder / 45, 0.8, 1.25), X = v => v * kx, yHem = y.hip - fit.length;
     const B = jacketBlock(body, { ease: fit.ease, sleeve: fit.sleeve }, { yHem, drop: 0, neck: 3.4, neckB: 0.9, cuffRoom: 1.2 }), { shell, on, nrm, yT, H } = B;
-    const STONES = { cloth: 'rhinestone', print: 'solid', colour: '#ece6d8' }, STUDS = { cloth: 'rhinestone', print: 'solid', colour: '#d6ad45' };
+    const STONES = o.facing || { cloth: 'rhinestone', print: 'solid', colour: '#ece6d8' }, STUDS = o.studs === false ? null : { cloth: 'rhinestone', print: 'solid', colour: '#d6ad45' }, FW = o.facing ? 'Satin' : 'Rhinestone';
     const qb = y.waist + 1.5, edge = q => -X(1.5) + X(2.4) * Math.pow(smooth(qb - 3, yHem, q), 1.4), xn = shell(H, yT)[0] * 0.62, tip = [X(fit.lapel + 2.2), y.bust + 7.5];
     const FL = lapelFront(B, 1, { id: 'frontL', name: 'Front, left', edge, qb, xn, tip, layer: 0.6, bow: -2.2, rise: 0.9 }), FR = lapelFront(B, -1, { id: 'frontR', name: 'Front, right', edge, qb: qb + 0.6, xn, tip, bow: -2.2, rise: 0.9 });
     const back = jacketBack(B, { halves: true }), pieces = [FL.piece, FR.piece, ...back.pieces, ...B.sleeves], trims = [];
@@ -94,14 +96,13 @@
     const stone = [];
     for (const [F, s, sgn] of [[FL, 'L', 1], [FR, 'R', -1]]) {
       const v0 = F.vb + 0.015, sh = { orient: 1, f: (a, v) => F.lay(a, v, 1.05) };
-      pieces.push({ id: 'shawl' + s, name: `Rhinestone facing of the lapel, ${sgn > 0 ? 'left' : 'right'}`, chart: sh, flatPart: arcFlat(sh.f, 0.5, v0), grain: 0, nu: 18, nv: 40, layer: 1.4, fab: STONES, B: lin([0.02, v0], [0.98, v0]), T: lin([0.02, 0.995], [0.98, 0.995]), L: lin([0.02, v0], [0.02, 0.995]), R: lin([0.98, v0], [0.98, 0.995]) });
+      pieces.push({ id: 'shawl' + s, name: `${FW} facing of the lapel, ${sgn > 0 ? 'left' : 'right'}`, chart: sh, flatPart: arcFlat(sh.f, 0.5, v0), grain: 0, nu: 18, nv: 40, layer: 1.4, fab: STONES, B: lin([0.02, v0], [0.98, v0]), T: lin([0.02, 0.995], [0.98, 0.995]), L: lin([0.02, v0], [0.02, 0.995]), R: lin([0.98, v0], [0.98, 0.995]) });
       // the front edge below the lapel, studded in gold
-      const st = { orient: 1, f: (u, q) => on(sgn * (edge(q) + 4.4 * u), q, 0.95) }, qTop = sgn > 0 ? qb : qb + 0.6;
-      pieces.push({ id: 'studs' + s, name: `Studded front edge, ${sgn > 0 ? 'left' : 'right'}`, chart: st, grain: 0, nu: 8, nv: 30, layer: 1.2, fab: STUDS, B: lin([0, yHem + 0.3], [1, yHem + 0.3]), T: lin([0, qTop], [1, qTop]), L: lin([0, yHem + 0.3], [0, qTop]), R: lin([1, yHem + 0.3], [1, qTop]) });
+      if (STUDS) { const st = { orient: 1, f: (u, q) => on(sgn * (edge(q) + 4.4 * u), q, 0.95) }, qTop = sgn > 0 ? qb : qb + 0.6; pieces.push({ id: 'studs' + s, name: `Studded front edge, ${sgn > 0 ? 'left' : 'right'}`, chart: st, grain: 0, nu: 8, nv: 30, layer: 1.2, fab: STUDS, B: lin([0, yHem + 0.3], [1, yHem + 0.3]), T: lin([0, qTop], [1, qTop]), L: lin([0, yHem + 0.3], [0, qTop]), R: lin([1, yHem + 0.3], [1, qTop]) }); }
       // a rhinestone welt over each hip pocket
       const pc = { orient: 1, f: (x, q) => on(sgn * x, q, 0.85) }, q0 = y.hip + 1.5, x0 = X(9), x1 = X(16.5);
       pieces.push({ id: 'pwelt' + s, name: `Pocket welt, ${sgn > 0 ? 'left' : 'right'}`, chart: pc, grain: 0, nu: 10, nv: 4, layer: 1.2, fab: STONES, B: lin([x0, q0], [x1, q0 + 0.4]), T: lin([x0, q0 + 3.2], [x1, q0 + 3.6]), L: lin([x0, q0], [x0, q0 + 3.2]), R: lin([x1, q0 + 0.4], [x1, q0 + 3.6]) });
-      stone.push('shawl' + s, 'studs' + s, 'pwelt' + s);
+      stone.push('shawl' + s, ...(STUDS ? ['studs' + s] : []), 'pwelt' + s);
       // the cuff, turned back over the end of the sleeve
       const t1 = B.t1, cf = { orient: 1, f: (a, t) => B.arm(sgn, a, t, 0.5 + 0.15 * smooth(t1 - 7, t1, t)) };
       pieces.push({ id: 'turnup' + s, name: `Turned-back cuff, ${sgn > 0 ? 'left' : 'right'}`, chart: cf, grain: 0, nu: 60, nv: 6, layer: 1.2, fab: STONES, B: lin([B.a1, t1 - 0.2], [B.a1 + TAU, t1 - 0.2]), T: lin([B.a1, t1 - 7], [B.a1 + TAU, t1 - 7]), L: lin([B.a1, t1 - 0.2], [B.a1, t1 - 7]), R: lin([B.a1 + TAU, t1 - 0.2], [B.a1 + TAU, t1 - 7]) });
@@ -110,20 +111,20 @@
     { const pc = { orient: 1, f: (x, q) => on(x, q, 0.85) }, q0 = y.bust + 5, x0 = X(12), x1 = X(18);
       pieces.push({ id: 'cwelt', name: 'Breast pocket welt', chart: pc, grain: 0, nu: 10, nv: 4, layer: 1.2, fab: STONES, B: lin([x0, q0], [x1, q0 + 0.5]), T: lin([x0, q0 + 2.4], [x1, q0 + 2.9]), L: lin([x0, q0], [x0, q0 + 2.4]), R: lin([x1, q0 + 0.5], [x1, q0 + 2.9]) }); stone.push('cwelt'); }
     // one gold button at the waist, on the right front, through a buttonhole in the left
-    { const P = on(0, qb, 1.4), n = nrm(0, qb); trims.push({ ...button('btn', 'frontL', P, n, 1, 'tack'), colour: '#d9b24a' }); }
-    const hole = B.uvOf(FL.bodyFill, 0.2, qb, 52, FL.u0, FL.u1), LR = f => ['L', 'R'].flatMap(f), NOTE = 'Lamé is a woven cloth with metal-coated threads: sewn with a fine sharp needle and a long stitch, and pressed with a cool iron through a cloth, or the metal dulls.';
+    { const P = on(0, qb, 1.4), n = nrm(0, qb); trims.push({ ...button('btn', 'frontL', P, n, 1, 'tack'), colour: o.button || '#d9b24a' }); }
+    const hole = B.uvOf(FL.bodyFill, 0.2, qb, 52, FL.u0, FL.u1), LR = f => ['L', 'R'].flatMap(f), NOTE = o.note || 'Lamé is a woven cloth with metal-coated threads: sewn with a fine sharp needle and a long stitch, and pressed with a cool iron through a cloth, or the metal dulls.';
     const ops = [
       { name: 'Centre back seam', machine: 'lock', seam: 'superimposed', bring: ['backL', 'backR'], joins: [J('backL.cb', 'backR.cb')], note: NOTE },
-      { name: 'Shoulder seams', machine: 'lock', seam: 'superimposed', joins: [J('frontL.shL', 'backL.shL', 0.3), J('frontR.shR', 'backR.shR', 0.3)], note: 'Taped, so that the weight of the stones on the collar does not stretch them.' },
+      { name: 'Shoulder seams', machine: 'lock', seam: 'superimposed', joins: [J('frontL.shL', 'backL.shL', 0.3), J('frontR.shR', 'backR.shR', 0.3)], note: o.facing ? 'Taped, so that they keep their length.' : 'Taped, so that the weight of the stones on the collar does not stretch them.' },
       { name: 'Join the two halves of each sleeve', machine: 'lock', seam: 'superimposed', bring: ['capL', 'capR', 'underL', 'underR'], joins: LR(s => [J(`cap${s}.back`, `under${s}.back`, 0.4), J(`cap${s}.fore`, `under${s}.fore`, 0.4)]), note: 'A seam behind the arm and one in front.' },
       { name: 'Side seams', machine: 'lock', seam: 'superimposed', joins: LR(s => [J(`front${s}.side${s}`, `back${s}.side${s}`)]), note: 'From the hem up to the armhole.' },
       { name: 'Set in the sleeves', machine: 'lock', seam: 'superimposed', joins: LR(s => [J(`cap${s}.cap+under${s}.cap`, `front${s}.arm${s}+back${s}.arm${s}`, 0.4)]), note: 'With a little ease over the top, and a shoulder pad.' },
       { name: 'Attach the collar', machine: 'lock', seam: 'superimposed', bring: ['collar'], stitch: [{ e: 'collar.b', in: 0.4 }], caught: ['collar.l', 'collar.r', 'collar.t', 'frontL.gorge', 'frontR.gorge'], note: 'The shawl collar runs from the fold of one lapel round the back of the neck to that of the other, with no notch where it meets them.' },
       { name: 'Face the fronts and line the jacket', machine: 'lock', seam: 'superimposed', lay: true, parts: [{ name: 'Front facing and lapel', n: 2, w: 22, h: Math.round(yT - yHem + 4) }, { name: 'Body lining', n: 1, w: Math.round(body.M.chest * 0.62), h: Math.round(yT - yHem + 2), cloth: 'lining' }], stitch: LR(s => [{ e: `front${s}.edge`, in: 1 }]), caught: ['frontL.lapel', 'frontR.lapel'], note: 'The facing is cut in one with the lapel. The jacket is lined in black satin.' },
-      { name: 'Sew on the rhinestone panels', machine: 'lock', seam: 'topstitch', lay: true, bring: stone, stitch: stone.flatMap(i => ['b', 't', 'l', 'r'].map(e => ({ e: `${i}.${e}`, in: 0.3 }))), note: 'Cream satin set with rows of rhinestones in metal claws (gold studs on the front edges), made up as separate panels and stitched on round their edges between the rows of stones. The cuffs are bands turned back over the sleeve ends.' },
+      { name: o.facing ? 'Sew on the satin facings' : 'Sew on the rhinestone panels', machine: 'lock', seam: 'topstitch', lay: true, bring: stone, stitch: stone.flatMap(i => ['b', 't', 'l', 'r'].map(e => ({ e: `${i}.${e}`, in: 0.3 }))), note: o.facing ? 'The shawl, the turned-back cuffs and the pocket welts are faced with silk satin, made up as separate pieces and stitched on round their edges. The cuffs are bands turned back over the sleeve ends.' : 'Cream satin set with rows of rhinestones in metal claws (gold studs on the front edges), made up as separate panels and stitched on round their edges between the rows of stones. The cuffs are bands turned back over the sleeve ends.' },
       { name: 'Turn up the hems', machine: null, seam: 'hem', stitch: [...['frontL', 'frontR', 'backL', 'backR'].map(i => ({ e: i + '.hem', in: 3 })), ...LR(s => [{ e: `cap${s}.wrist`, in: 2 }, { e: `under${s}.wrist`, in: 2 }])], note: 'Turned up four centimetres and slip-stitched by hand.' },
       { name: 'Buttonhole', machine: 'buttonhole', seam: 'buttonhole', holes: [['frontL', hole[0], hole[1], 1]], note: 'One keyhole buttonhole at the waist.' },
-      { name: 'Sew on the button', machine: 'buttonsew', seam: 'button', bring: ['btn'], note: 'A gold shank button.' },
+      { name: 'Sew on the button', machine: 'buttonsew', seam: 'button', bring: ['btn'], note: o.facing ? 'A covered shank button.' : 'A gold shank button.' },
     ];
     return { pieces, trims, ops };
   }

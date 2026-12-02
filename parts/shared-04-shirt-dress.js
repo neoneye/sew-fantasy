@@ -282,10 +282,10 @@
 
   // Slip dress: a close mini dress on thin straps. Front and back are one piece each from hem to top; the back is
   // cut low and straight. o.cross: the straps cross over the back. o.open: one side is left open from underarm to
-  // hem and bridged by four thin straps.
+  // hem and bridged by four thin straps. o.pins (with o.open): it is held across by that many gold safety pins instead.
   function slipdress(body, fit, o = {}) {
     const y = body.y, H = PI / 2, yHem = Math.max(y.knee + 4, y.waist - fit.length), shell = SF.makeShell(body, { ease: fit.ease, loose: 0.12, hangTop: y.waist, soft: true, full: true }), tc = torsoChart(shell);
-    const sw = 1.0, yU = y.armpit - 3.5, ST = strapTop(body, shell, yU, { at: 0.34, x: 0.5, w: sw }), yT = ST.yA, nF = ST.neckF(fit.neck, 2.2), ynF = th => nF(th), gap = o.open ? 0.3 : 0;
+    const sw = 1.0, yU = y.armpit - 3.5, ST = strapTop(body, shell, yU, { at: 0.34, x: 0.5, w: sw }), yT = ST.yA, nF = ST.neckF(fit.neck, 2.2), ynF = th => nF(th), gap = o.open ? (o.pins ? 0.36 : 0.3) : 0;
     const hemZ = th => { const t = th * 5 / PI + 0.5; return yHem + 5 * (1 - 2 * Math.abs(t - Math.floor(t + 0.5))); };   /* o.points: the hem falls in points, lowest at each side seam and at the centres */
     const ff = (a, b) => [frac(a, yHem, yT), frac(b, yHem, yT)], sideF = fnq(q => H - ST.armF(q), yHem, yT), openF = fnq(q => Math.min(H - gap, H - ST.armF(q)), yHem, yT);
     const pieces = [
@@ -295,8 +295,12 @@
     for (const sgn of [1, -1]) {   // strap: up from the front corner, over the shoulder, and down the back to the top edge
       pieces.push(strapOver(body, shell, ST, sgn, 'strap' + (sgn > 0 ? 'L' : 'R'), `Shoulder strap, ${sgn > 0 ? 'left' : 'right'}`, sw, o.cross ? -0.42 : 0.5, yU - 0.6, o.cross && sgn > 0 ? 0.25 : 0));
     }
-    const ties = [];
-    if (o.open) for (const [i, q] of [yU - 0.7, y.waist + 5, y.hip + 3, Math.max(yHem + 5, y.hip - 9)].entries()) {   // four thin straps across the open side, the first right at its top under the arm
+    const ties = [], trims = [];
+    if (o.open && o.pins) for (let i = 0; i < o.pins; i++) {   // safety pins across the open side, pointing across it, closer together towards the top
+      const q = lerp(yU - 1.2, Math.max(yHem + 6, y.hip - 12), Math.pow(i / (o.pins - 1), 1.15)), P = shell(H, q), n = outOf(P), A = shell(H - gap - 0.06, q), Bq = shell(H + gap + 0.06, q);
+      trims.push({ ...button('pin' + (i + 1), 'front', P, n, 0.5 * dist(A, Bq) + 0.9, 'pin'), colour: '#d8b048', dir: norm(sub(Bq, A)) });
+    }
+    else if (o.open) for (const [i, q] of [yU - 0.7, y.waist + 5, y.hip + 3, Math.max(yHem + 5, y.hip - 9)].entries()) {   // four thin straps across the open side, the first right at its top under the arm
       const path = []; for (let k = 0; k <= 6; k++) { const P = shell(lerp(H - gap - 0.05, H + gap + 0.05, k / 6), q), n = outOf(P); path.push([P[0] + n[0] * 0.4, P[1], P[2] + n[2] * 0.4]); }
       ties.push('tie' + (i + 1)); pieces.push({ id: 'tie' + (i + 1), name: `Side strap ${i + 1}`, ribbon: true, width: 0.9, nv: 10, small: true, path });
     }
@@ -305,10 +309,10 @@
       { name: o.open ? 'Side seam' : 'Side seams', machine: 'overlock4', seam: 'superimposed', joins: o.open ? [J('front.sideR', 'back.sideR', 0.1)] : [J('front.sideL', 'back.sideL', 0.1), J('front.sideR', 'back.sideR', 0.1)], bring: ['front', 'back'], note: o.open ? 'Only one side is seamed. The other stays open from underarm to hem; its two edges will be finished and held together by the side straps.' : 'A slip dress is two pieces: one run down each side from underarm to hem closes it. The four-thread overlock stretches with the cloth.' },
       { name: 'Bind the top edges', machine: 'cover', seam: 'hem', stitch: edge.map(e => ({ e, in: 0.5, rows: 2 })), note: `Neckline, armholes and the low back ${o.open ? 'and both edges of the open side ' : ''}are bound with a narrow strip of the dress cloth fed through a folder and coverstitched in one pass.` },
       { name: 'Attach the shoulder straps', machine: 'bartack', seam: 'bartack', bring: ['strapL', 'strapR'], tacks: [['strapL', 0.5, 0.02], ['strapL', 0.5, 0.98], ['strapR', 0.5, 0.02], ['strapR', 0.5, 0.98]], note: o.cross ? 'Thin rouleau straps: a tube of the dress cloth turned right side out. Each runs from a front corner over the shoulder and crosses to the opposite side of the back, where a bartack holds it. The crossing keeps them from slipping off the shoulders.' : 'Thin rouleau straps: a tube of the dress cloth turned right side out, bartacked to the front corner and to the top of the back.' },
-      ...(o.open ? [{ name: 'Bartack the side straps', machine: 'bartack', seam: 'bartack', bring: ties, tacks: ties.flatMap(t => [[t, 0.5, 0.08], [t, 0.5, 0.92]]), note: 'Three short straps of the same rouleau bridge the open side at the waist, the hip and the thigh. Each end is bartacked to the bound edge.' }] : []),
+      ...(ties.length ? [{ name: 'Bartack the side straps', machine: 'bartack', seam: 'bartack', bring: ties, tacks: ties.flatMap(t => [[t, 0.5, 0.08], [t, 0.5, 0.92]]), note: 'Three short straps of the same rouleau bridge the open side at the waist, the hip and the thigh. Each end is bartacked to the bound edge.' }] : []),
       { name: 'Hem', machine: 'cover', seam: 'hem', stitch: ['front.hem', 'back.hem'].map(e => ({ e, in: 1.2, rows: 2 })), note: 'A coverstitched hem, which stretches with the cloth.' },
+      ...(trims.length ? [{ name: 'Pin the open side', machine: null, seam: 'button', bring: trims.map(t => t.id), note: 'Large gold safety pins, each pushed in through the front edge and out through the back edge and closed, with the skin showing between them. A thread bar behind each pin keeps it from sliding along the edge.' }] : []),
     ];
-    const trims = [];
     if (o.points) {   // metal mesh: nothing is sewn
       const notes = ['Metal mesh is not sewn. The side edges are joined by opening the rings along one edge with pliers, hooking them through the other, and closing them again.', 'The top edges need no binding: the edge is the last row of plates. Loose rings are closed.', 'The straps are lengths of curb chain, linked to the top corners of the front and crossed over the back.', 'The hem is cut in points by removing plates along a zigzag. On the real dress strips of mesh hang below each point as a fringe; that fringe is not modelled here.'];
       ops.forEach((q, i) => { q.note = notes[i]; q.machine = 'bartack'; q.seam = 'bartack'; q.selfEdged = true; if (q.stitch) { q.tacks = [['front', 0.5, 0.5], ['back', 0.5, 0.5]]; delete q.stitch; } });

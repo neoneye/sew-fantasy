@@ -59,10 +59,10 @@
         const yL = U.vneck ? Math.min(ynF(-a(yN)) - 0.3, yN + 3) /* with a steep V the overlap's top is kept shallow, or it would climb far up one edge of the V and hide it */ : yN, yR = U.vneck ? 2 * yN - yL : yN;
         plTop = u => lerp(yL, yR, u);
         pieces.push({ id: 'placket', name: U.vneck ? 'Front overlap' : 'Front placket', chart: tc, grain: 0, nu: 4, nv: 44, layer: 0.6, B: lin([-a(yHem), yHem], [a(yHem), yHem]), T: lin([-a(yL), yL], [a(yR), yR]), L: mir(fnq(a, yHem, yL)), R: fnq(a, yHem, yR) }); }
-      if (U.front === 'buttons') {   // uni.buttons: { n, cols, q0, q1, r, style, gap }: how many in each column, one or two columns, from which height to which, their size and kind, and how far apart the two columns are
+      if (U.front === 'buttons') {   // uni.buttons: { n, cols, q0, q1, r, style, gap, colour }: how many in each column, one or two columns, from which height to which, their size and kind, and how far apart the two columns are
         const Bn = U.buttons, qs = Bn && Bn.qs ? Bn.qs /* buttons.qs: their heights given one by one */ : Bn ? Array.from({ length: Bn.n }, (_, i) => lerp(Bn.q0, Bn.q1, Bn.n > 1 ? i / (Bn.n - 1) : 0)) : [y.neck - 3.2, y.bust + 1, y.waist + 1, y.waist - (y.waist - yHem) * 0.45];
         if (!(Bn && Bn.cols === 2)) btnQ = qs;
-        for (const sg of Bn && Bn.cols === 2 ? [1, -1] : [0]) qs.forEach((q, i) => { const Q = sg ? lift(sg * angX(shell, q, Bn.gap || 4.5), q, 0.75) : (() => { const C = shell(0, q); return [0, C[1], C[2] + 0.75]; })(), id = 'btn' + (sg < 0 ? 'R' : sg > 0 ? 'L' : '') + (i + 1); btns.push(id); trims.push(button(id, sg ? 'front' : 'placket', Q, [0, 0, 1], Bn ? Bn.r : 0.8, Bn ? Bn.style : 'dark')); });
+        for (const sg of Bn && Bn.cols === 2 ? [1, -1] : [0]) qs.forEach((q, i) => { const Q = sg ? lift(sg * angX(shell, q, Bn.gap || 4.5), q, 0.75) : (() => { const C = shell(0, q); return [0, C[1], C[2] + 0.75]; })(), id = 'btn' + (sg < 0 ? 'R' : sg > 0 ? 'L' : '') + (i + 1); btns.push(id); trims.push({ ...button(id, sg ? 'front' : 'placket', Q, [0, 0, 1], Bn ? Bn.r : 0.8, Bn ? Bn.style : 'dark'), ...(Bn && Bn.colour ? { colour: Bn.colour } : {}) }); });
       }
       if (U.collarIn) { pieces.push({ id: 'collarIn', name: 'Collar lining', chart: torsoChart(SF.makeShell(body, { ease: 0.45, loose: 0 })), grain: PI, nu: 36, nv: 3, layer: 0.5, rot: true, fab: U.collarIn, B: lin([0, yc0], [TAU, yc0]), T: lin([0, yc1 + 0.9], [TAU, yc1 + 0.9]), L: lin([0, yc0], [0, yc1 + 0.9]), R: lin([TAU, yc0], [TAU, yc1 + 0.9]) }); extra.push('collarIn'); }
       if (U.panels) for (const sgn of [1, -1]) { const id = 'panel' + (sgn > 0 ? 'L' : 'R'), a0 = sgn > 0 ? 0.13 : -0.8, a1 = sgn > 0 ? 0.8 : -0.13, q0 = y.under - 2.5, q1 = y.bust + 5.5;
@@ -134,6 +134,9 @@
       set('Shoulder seams', { note: 'A plain lockstitch seam, pressed open.' });
       if (U.hood) set('Attach the mandarin collar', { name: 'Attach the hood', bring: ['hood'], stitch: [{ e: 'hood.b', in: 0.4 }, { e: 'hood.l', in: 0.5 }, { e: 'hood.r', in: 0.5 }], note: 'The hood is made up first, two halves joined over the crown, then sewn round the neckline. Its face edge is bound. It is shown worn up.' });
       else set('Attach the mandarin collar', { name: 'Attach the stand collar', note: `A stiffened band standing up round the neck, open at the throat.${U.collarIn ? ' A lining of dark cloth is cut a little taller than the collar, so a narrow dark rim shows above its edge.' : ''}`, ...(U.collarIn ? { bring: ['collarIn'] } : {}) });
+      if (o.v && !U.hood) {   /* o.v with a uniform: no collar; the neckline is faced instead */
+        const nk = pieces.filter(p => p.segs && p.segs.neck).map(p => ({ e: p.id + '.neck', in: 0.6 }));
+        set('Attach the stand collar', { name: 'Face the neckline', stitch: nk, bring: [], note: 'There is no collar: a narrow facing of the cloth is stitched to the neckline, turned in and understitched, so the edge lies flat round the base of the neck.' }); }
       set('Set in the sleeves', { note: (fit.sleeve >= body.armLen - 12 ? 'Long close sleeves' : fit.sleeve >= body.armLen * 0.38 ? 'Three-quarter sleeves' : 'Short sleeves') + ', set in flat.' });
       set('Left side and underarm seam', { note: 'One side is closed from hem to wrist.' });
       set('Right side seam with the zip', { name: 'Right side and underarm seam', seam: 'superimposed', bring: [], note: 'The other side is closed the same way. The garment opens down the front, so neither side seam needs a zip.' });

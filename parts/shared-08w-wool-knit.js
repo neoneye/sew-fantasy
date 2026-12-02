@@ -6,7 +6,8 @@
 
   // Long coat in a heavy wool: panels front and back that run into the armholes, two-part sleeves, broad lapels, three buttons, welt pockets,
   // a vent, and a wide collar in fur.
-  // o (a suit jacket, made the same way): yHem, collar (its cloth; none: the jacket's own), buttons (how many), bstep (cm between them), vent (its length), what ("jacket")
+  // o (a suit jacket, made the same way): yHem, collar (its cloth; none: the jacket's own), collarName and furNote (for a collar in another
+  // cloth than fur), buttons (how many), bstep (cm between them), vent (its length), what ("jacket")
   function furcollarcoat(body, fit, o = {}) {
     const y = body.y, H = PI / 2, K = body.M.chest / 92, kx = clamp(body.M.shoulder / 40, 0.85, 1.3), yHem = o.yHem ?? Math.max(y.ankle + 6, y.knee - fit.length), what = o.what || 'coat', hang = coatShell(body, 2.4, fit.flare / 100, y.waist + 4, 1.2), close = SF.makeShell(body, { ease: 2.2, loose: 0.3, hangTop: y.armpit, soft: true, full: true }), wide = coatShell(body, 2.2, 0, y.armpit, 0), shell = (th, q) => { const A = lerp3(close(th, q), wide(th, q), 0.6), k = smooth(y.waist + 8, y.hip, q); return k ? lerp3(A, hang(th, q), k) : A; };
     const B = jacketBlock(body, { ease: 1.7, sleeve: fit.sleeve }, { shell, yHem, drop: 0, neck: 3, neckB: 0.9, room: 0.4, cuffRoom: 1.5, seams: [-1.5, 2.25] }), pieces = [], trims = [], FUR = 'collar' in o ? o.collar : { cloth: 'foxfur', print: 'solid', colour: ['#3a0c18', '#1c1a1b', '#b9a88e'][fit.fur | 0] };
@@ -18,7 +19,7 @@
     for (const [s, sgn, sn] of [['L', 1, 'left'], ['R', -1, 'right']]) { const L = s === 'L', g1 = (u, v) => bAt(sgn, u * bOut(v), v), f1 = L ? (u, v) => g1(1 - u, v) : g1, I = L ? 'R' : 'L', O = L ? 'L' : 'R', mk = f => ({ fill: f, B: u => f(u, 0), T: u => f(u, 1), L: v => f(0, v), R: v => f(1, v) });
       pieces.push({ ...B.K, id: 'backC' + s, name: `Back, ${sn}`, grain: PI - sgn * 0.2, nu: 26, ...mk(f1), segs: { vent: [I, 0, kV], cb: [I, kV, 1], prin: [O, 0, vA], ['arm' + s]: [O, vA, kC], ['sh' + s]: [O, kC, 1], hem: ['B', 0, 1], neck: ['T', 0, 1] } });
       const g2 = (u, v) => bAt(sgn, lerp(bOut(v * vA), 1, u), v * vA), f2 = L ? (u, v) => g2(1 - u, v) : g2; pieces.push({ ...B.K, id: 'sideB' + s, name: `Side back, ${sn}`, grain: PI - sgn * 1.2, nu: 26, nv: 110, ...mk(f2), segs: { prin: [I, 0, 1], ['side' + s]: [O, 0, kU / vA], ['arm' + s]: [O, kU / vA, 1], hem: ['B', 0, 1], tip: ['T', 0, 1] } }); }
-    pieces.push(...B.sleeves); const col = lapelCollar(body, B, { th0: F.L.thN, tip: [fit.lapel * kx + 4, B.yT - 9.5], side: 5.5, back: 8.5, stand: 3, off: 1.3 }); pieces.push(FUR ? { ...col, name: 'Fur collar', fab: FUR } : { ...col, name: 'Collar' });
+    pieces.push(...B.sleeves); const col = lapelCollar(body, B, { th0: F.L.thN, tip: [fit.lapel * kx + 4, B.yT - 9.5], side: 5.5, back: 8.5, stand: 3, off: 1.3 }); pieces.push(FUR ? { ...col, name: o.collarName || 'Fur collar', fab: FUR } : { ...col, name: 'Collar' });
     // welts and buttons
     const welts = []; for (const sgn of [1, -1]) for (const k of [0]) { const id = 'pocketW' + (sgn > 0 ? 'L' : 'R'), x = q => sgn * (10.4 * K + 0.06 * (y.waist - q)), q0 = y.waist - 19, q1 = y.waist - 3, w = 1.7; welts.push(id); pieces.push({ id, name: `Pocket welt, ${sgn > 0 ? 'left' : 'right'}`, chart: B.headCh(false), grain: sgn * 11, nu: 5, nv: 20, layer: 1.4, push: B.push, B: u => [x(q0) + lerp(-w, w, u), q0], T: u => [x(q1) + lerp(-w, w, u), q1], L: v => { const q = lerp(q0, q1, v); return [x(q) - w, q]; }, R: v => { const q = lerp(q0, q1, v); return [x(q) + w, q]; }, segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } }); }
     const holes = [], nB = o.buttons ?? 3; for (let i = 0; i < nB; i++) { const q = qb - 2.2 - (o.bstep ?? 8.6) * i, P = B.on(0, q, 1.15), n = B.nrm(0, q); trims.push({ ...button('btn' + (i + 1), 'frontR', P, n, 1.15, 'sewn'), colour: '#26262a' }); const uv = B.uvOf(F.R.bodyFill, 0.3, q, 52, F.R.u0, F.R.u1); holes.push(['frontR', uv[0], uv[1], 0]); }
@@ -31,7 +32,7 @@
       { name: 'Join the two halves of each sleeve', machine: 'lock', seam: 'superimposed', bring: ['capL', 'capR', 'underL', 'underR'], joins: LR(s => [J(`cap${s}.back`, `under${s}.back`, 0.4), J(`cap${s}.fore`, `under${s}.fore`, 0.4)]), note: 'An upper and an under sleeve.' },
       { name: 'Side seams', machine: 'lock', seam: 'superimposed', joins: LR(s => [J(`sideF${s}.side${s}`, `sideB${s}.side${s}`, 0.4)]), note: 'Steamed open.' },
       { name: 'Set in the sleeves', machine: 'lock', seam: 'superimposed', joins: LR(s => [J(`cap${s}.cap+under${s}.cap`, `front${s}.arm${s}+sideF${s}.arm${s}+sideB${s}.arm${s}+backC${s}.arm${s}`, 0.5)]), note: 'The head of the sleeve is eased in over a strip of wadding.' },
-      { name: FUR ? 'Attach the fur collar' : 'Attach the collar', machine: 'lock', seam: 'superimposed', bring: ['collar'], stitch: [{ e: 'collar.b', in: 0.4 }], caught: ['collar.l', 'collar.r', 'collar.t', 'frontL.gorge', 'frontR.gorge'], note: FUR ? 'Long faux fur on the outside and wool underneath. The hairs are combed out of the seam.' : 'An upper collar of the cloth over a felt under collar, shaped with steam so that it rolls; it meets the lapels at a notch.' },
+      { name: FUR ? `Attach the ${(o.collarName || 'Fur collar').toLowerCase()}` : 'Attach the collar', machine: 'lock', seam: 'superimposed', bring: ['collar'], stitch: [{ e: 'collar.b', in: 0.4 }], caught: ['collar.l', 'collar.r', 'collar.t', 'frontL.gorge', 'frontR.gorge'], note: FUR ? o.furNote || 'Long faux fur on the outside and wool underneath. The hairs are combed out of the seam.' : 'An upper collar of the cloth over a felt under collar, shaped with steam so that it rolls; it meets the lapels at a notch.' },
       { name: `Face the fronts and line the ${what}`, machine: 'lock', seam: 'superimposed', lay: true, parts: [{ name: 'Front facing and lapel', n: 2, w: 22, h: Math.round(B.yT - yHem + 4) }, { name: 'Satin, body and sleeves', n: 1, w: 140, h: Math.round(B.yT - yHem + 60), cloth: 'lining' }], stitch: LR(s => [{ e: `front${s}.edge`, in: 0.6 }, { e: `front${s}.lapel`, in: 0.6 }]), note: 'The edge and the lapels are topstitched.' },
       { name: 'Turn up the hems', machine: 'lock', seam: 'hem', stitch: [...LR(s => ['front' + s, 'sideF' + s, 'backC' + s, 'sideB' + s]).map(i => ({ e: i + '.hem', in: 3 })), ...LR(s => [{ e: `cap${s}.wrist`, in: 2.5 }, { e: `under${s}.wrist`, in: 2.5 }])], note: 'Four centimetres, blind stitched.' },
       { name: 'Buttonholes', machine: 'buttonhole', seam: 'buttonhole', holes, note: `${['', 'One keyhole buttonhole', 'Two keyhole buttonholes', 'Three keyhole buttonholes', 'Four keyhole buttonholes'][nB]} in the right front.` },
@@ -50,6 +51,20 @@
     low.ops = low.ops.map(ren); low.trims = (low.trims || []).map(ren);
     for (const p of top.pieces) if (/^(front|back|side)/.test(p.id)) p.name = 'Jacket ' + p.name.toLowerCase();
     return { pieces: [...low.pieces, ...top.pieces], trims: [...low.trims, ...top.trims], ops: [...top.ops, ...low.ops], legs: low.legs };
+  }
+
+  // A bouclé suit: a short collarless jacket buttoned down the front, with a shallow V neck, over a straight skirt to the knee
+  // in the same cloth. The skirt's pieces are named apart from the jacket's.
+  function bouclesuit(body, fit) {
+    const y = body.y, top = qipao(body, { length: y.waist - y.hip + fit.jacket, sleeve: fit.sleeve, neck: fit.neck, ease: fit.ease }, { v: true, uni: { front: 'buttons', closed: true, buttons: { n: 4, cols: 1, q0: y.bust + 4, q1: y.waist - 4, r: 0.95, style: 'tack', colour: '#d6b25a' }, cuffs: 0 } });
+    const low = skirt(body, { length: fit.length, flare: 2, rise: 0, ease: 0.6 }, { band: 4 });
+    const map = Object.fromEntries(low.pieces.map(p => [p.id, 'skirt' + p.id[0].toUpperCase() + p.id.slice(1)]));
+    for (const p of low.pieces) { p.id = map[p.id]; p.name = 'Skirt ' + p.name.toLowerCase().replace(/^skirt /, ''); }
+    const ren = v => typeof v === 'string' ? v.split('+').map(t => { const [id, ...r] = t.split('.'); return [map[id] || id, ...r].join('.'); }).join('+') : Array.isArray(v) ? v.map(ren) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'note' || k === 'machine' || k === 'seam' || typeof x === 'function' ? x : ren(x)])) : v;
+    low.ops = low.ops.map(ren);
+    for (const p of top.pieces) if (p.id === 'front' || p.id === 'back') p.name = 'Jacket ' + p.name.toLowerCase();
+    for (const q of top.ops) if (q.name === 'Hem the skirt and sleeves') q.name = 'Hem the jacket and sleeves';
+    return { pieces: [...top.pieces, ...low.pieces], trims: [...(top.trims || []), ...(low.trims || [])], ops: [...top.ops, ...low.ops] };
   }
 
   // Wide short jacket in soft, matt leather: a pointed collar, a front zip under its two edges, slanting pockets, zips at the wrists, and a

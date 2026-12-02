@@ -11,16 +11,16 @@
     ['Lingerie and corsets', 'spikecorset combinations silkgown camisole tulleteddy wingcorset lacehalter lacebralette heartset meshbrief redfoilbody sequinbody fishnets lacestockings meshlace'],
     ['Tops', 'spikecorset camisole chemisette mohairsweater vnecksweater bluecardigan raglantee pointelletop hoodie croptop tubetop vesttop holotop seamtee meshtee meshtop greytee cardigan wraptee crosstop cablehalter gatherhalter bandhalter ladderhalter brownhalter lacebralette wingcorset tiedyehenley'],
     ['Shirts', 'alohashirt shirt satinshirt snapshirt goldleopard patrol'],
-    ['Dresses', 'pleatsdress delphosgown crystalgown chiffondress featherdress discdress silkgown velvetdress velvetgown gothdress cabledress lacezip barebackknit dress bluedress golddress goldslip pinkslip glossdress sidedress longdress bardotdress tierdress sheerhalter halterdress crossdress plungedress drapehalter keyholemini cutdress skaterred pinkvinyl sequindress chaindress harlequindress knitdress thedress stripedress uniformbelt uniformcoat'],
-    ['Skirts', 'kilt cordskirt tennisskirt dotskirt leatherskirt pinkskirt silverskirt holoskirt chainskirt tutu'],
+    ['Dresses', 'pindress pleatsdress delphosgown crystalgown chiffondress featherdress discdress silkgown velvetdress velvetgown gothdress cabledress lacezip barebackknit dress bluedress golddress goldslip pinkslip glossdress sidedress longdress bardotdress tierdress sheerhalter halterdress crossdress plungedress drapehalter keyholemini cutdress skaterred pinkvinyl sequindress chaindress harlequindress knitdress thedress stripedress uniformbelt uniformcoat'],
+    ['Skirts', 'bouclesuit kilt cordskirt tennisskirt dotskirt leatherskirt pinkskirt silverskirt holoskirt chainskirt tutu'],
     ['Shorts', 'boxers shorts jeanshorts denimhearts hotshorts bikeshorts blueshorts rainbowshorts metalshorts goldshorts holoshorts leathershorts creamshorts suedeshorts zipshorts knitshorts meshbrief'],
     ['Trousers', 'seersuckersuit tonicsuit hikepants pontepants cordpants quiltpants jeans cargopants flarepants widesweats harempants leatherpants riderpants crocsuit crewgrey patrol convictstripe tickstripesuit costumepants leathercostume'],
     ['Leggings', 'leggings scrunchleggings shinyleggings silverleggings hololeggings meshleggings zebraleggings snakeleggings'],
     ['Tights and stockings', 'fishnets lacestockings'],
-    ['Jackets', 'hivisjacket seersuckersuit tonicsuit beltedjacket wooljacket bandjacket furjacket hoodie leatherjacket bikerjacket riderjacket zipjacket snakejacket crocjacket crocsuit pufferjacket bomber vesttop crewgrey convictstripe tickstripesuit costumejacket leathercostume goldlame'],
+    ['Jackets', 'smokingjacket bouclesuit flyingjacket waxjacket hivisjacket seersuckersuit tonicsuit beltedjacket wooljacket bandjacket furjacket hoodie leatherjacket bikerjacket riderjacket zipjacket snakejacket crocjacket crocsuit pufferjacket bomber vesttop crewgrey convictstripe tickstripesuit costumejacket leathercostume goldlame'],
     ['Coats', 'mylarcoat trenchcoat furcollarcoat minkcoat puffercoat coatvinyl coatbutton coatdouble raincoat uniformcoat'],
     ['Uniforms and workwear', 'hivisjacket patrol uniformbelt uniformcoat crewnavy crewgrey prisonorange convictstripe tickstripesuit stripedress hazmat'],
-    ['Two-piece sets', 'seersuckersuit tonicsuit neckset heartset crocsuit crewgrey patrol convictstripe tickstripesuit leathercostume'],
+    ['Two-piece sets', 'bouclesuit seersuckersuit tonicsuit neckset heartset crocsuit crewgrey patrol convictstripe tickstripesuit leathercostume'],
   ].map(([name, ids]) => ({ name, ids: ids.split(' ') }));
   // A texture group is some cloths, some prints, or both. A garment is in it if any of its pieces is cut from one of them.
   const TEX = (name, cloths, prints) => ({ name, cloths: cloths ? cloths.split(' ') : [], prints: prints ? prints.split(' ') : [] });
@@ -77,7 +77,7 @@
     thedress: 'thedress/tiers thedress/lace',
     spikecorset: 'mattcoat/solid satin/solid',
     camisole: 'batiste/solid net/finelace net/guipure satin/solid', chemisette: 'batiste/solid voile/sheernet voile/whitework', silkgown: 'crepe/solid satin/solid', combinations: 'batiste/solid net/guipure',
-    furcollarcoat: 'foxfur/solid melton/melange', bluecardigan: 'fineknit/solid finerib/solid ribknit/solid', mohairsweater: 'mohair/solid ribknit/solid', vnecksweater: 'lambswool/solid ribknit/solid', mylarcoat: 'mylar/solid vinyl/solid', hikepants: 'chino/solid gabardine/solid', boxers: 'jersey/solid ponte/solid', pointelletop: 'pointelleknit/pointelle ribknit/solid',
+    furcollarcoat: 'foxfur/solid melton/melange', bluecardigan: 'fineknit/solid finerib/solid ribknit/solid', mohairsweater: 'mohair/solid ribknit/solid', vnecksweater: 'lambswool/solid ribknit/solid', mylarcoat: 'mylar/solid vinyl/solid', smokingjacket: 'silksatin/solid silkvelvet/solid', flyingjacket: 'shearling/solid suede/solid', waxjacket: 'corduroy/solid waxcotton/solid', hikepants: 'chino/solid gabardine/solid', boxers: 'jersey/solid ponte/solid', pointelletop: 'pointelleknit/pointelle ribknit/solid',
     velvetdress: 'flocknet/flockdots velvet/solid', velvetgown: 'flocknet/sheernet velvet/solid', gothdress: 'flocknet/sheernet net/finelace net/ladderlace satin/solid velvet/solid', cabledress: 'cableknit/solid lambswool/solid ribknit/solid', lacezip: 'mattcoat/solid net/rosenet tricot/edgelace', bandjacket: 'gabardine/goldbraid gabardine/solid satin/solid',
     hoodie: 'ribknit/solid sweat/solid', barebackknit: 'cableknit/solid ribknit/solid stockinette/solid', tulleteddy: 'net/finelace satin/solid tricot/edgelace tricot/solid tulle/solid', quiltpants: 'diamondquilt/solid poplin/solid', cordskirt: 'corduroy/solid net/finelace',
   };
