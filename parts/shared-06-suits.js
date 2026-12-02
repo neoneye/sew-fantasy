@@ -28,7 +28,7 @@
         // bust panel, with a gold strap from the shoulder (under the inner edge of the shell) down to its inner top corner; the two
         // straps make a V. The panel itself reaches up beside its strap, to two fifths of the way up it, and from there straight down
         // to its outer corner. t: the distance round from the centre front, on this side.
-        const aI = 0.035, aO = 0.82, a0 = sgn > 0 ? aI : -aO, a1 = sgn > 0 ? aO : -aI, q0 = y.under - 0.5, q1 = y.bust + 7.5;   // aI: the panel meets the zip tape gold.push('gold' + s, 'strap' + s);
+        const aI = 0.035, aO = 0.82, a0 = sgn > 0 ? aI : -aO, a1 = sgn > 0 ? aO : -aI, q0 = y.under - 0.5, q1 = y.bust + 7.5; gold.push('gold' + s, 'strap' + s);   // aI: the panel meets the zip tape gold.push('gold' + s, 'strap' + s);
         const oldTop = t => q1 - 5 * Math.max(0, 0.5 - (t - aI) / (aO - aI)), w = 0.14, qB = oldTop(0.16) - 0.6, qT = y.shoulder - 2.5, cen = q => 0.16 + 0.6 * (q - qB) / (qT - qB), qM = lerp(qB, qT, 0.4), tb = cen(qB) + w / 2, tM = cen(qM) + w / 2;
         const top = t => t <= tb ? lerp(oldTop(aI), qB, (t - aI) / (tb - aI)) : t <= tM ? qB + (t - tb) * (qT - qB) / 0.6 : lerp(qM, q1, (t - tM) / (aO - tM));
         pieces.push({ id: 'gold' + s, name: `Gold bust panel, ${sgn > 0 ? 'left' : 'right'}`, chart: tc, grain: (a0 + a1) / 2, nu: 30, nv: 12, layer: 1, fab: GOLD, B: lin([a0, q0], [a1, q0]), T: u => { const th = lerp(a0, a1, u); return [th, top(Math.abs(th))]; }, L: lin([a0, q0], [a0, top(Math.abs(a0))]), R: lin([a1, q0], [a1, top(Math.abs(a1))]) });
