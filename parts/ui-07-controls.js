@@ -167,11 +167,8 @@ function uiFabric() {
   $('clothNote').textContent = `${C.kind === 'knit' ? 'Knit' : 'Woven'}, about ${C.weight} g/m², ${C.stretch ? 'stretches ' + C.stretch + ' %' : 'no stretch'}. ${C.note}`;
   const pr = $('prints');
   if (!pr.children.length) for (const [id, P] of Object.entries(SF.PRINTS)) { const b = document.createElement('button'), c = document.createElement('canvas'); c.width = c.height = 72; b.append(c, P.name); b.dataset.p = id; b.onclick = () => setFab({ print: id, ...(P.ground ? { colour: P.ground } : {}) }); pr.appendChild(b); swatch[id] = c; }
-  for (const b of pr.children) {
-    b.className = b.dataset.p === f.print ? 'on' : '';
-    const key = f.cloth + '|' + (SF.PRINTS[b.dataset.p].ground || f.colour); if (b.dataset.k === key) continue; b.dataset.k = key;
-    swatch[b.dataset.p].getContext('2d').putImageData(new ImageData(SF.fabricTile(f.cloth, b.dataset.p, SF.PRINTS[b.dataset.p].ground || f.colour, 72), 72, 72), 0, 0);
-  }
+  for (const b of pr.children) b.className = b.dataset.p === f.print ? 'on' : '';
+  drawSwatches();
   $('colour').value = f.colour; $('thread').value = S.thread;
   // suitability note
   const n = $('note'); let msg = '';
@@ -181,6 +178,18 @@ function uiFabric() {
     if (knit) msg = `${SF.CLOTHS[knit.cloth].name} is a stretch knit. Factories sew knits with overlock and coverstitch machines, because the plain lockstitch seams used for ${/s$/.test(gn) ? 'these ' + gn : 'this ' + gn} would snap when the cloth stretches.`;
     else if (odd) msg = `${SF.CLOTHS[odd.cloth].name} is an unusual choice for ${agn}, but it can be sewn with the same machines.`; }
   n.style.display = msg ? 'block' : 'none'; n.textContent = msg;
+}
+// The print swatches on Customize, each the print in the chosen cloth and colour. Drawing all of them takes most of a second (more
+// the first time, when a few prints build what they are made from), so they are drawn only while Customize is shown, a few at a
+// time with the page let go between, the chosen print first. A swatch already drawn for this cloth and colour is left as it is.
+let swatchJob = 0;
+function drawSwatches() {
+  const f = S.sel ? fabOf(S.sel) : S.fabric, key = b => f.cloth + '|' + (SF.PRINTS[b.dataset.p].ground || f.colour), job = ++swatchJob;
+  const todo = [...$('prints').children].filter(b => b.dataset.k !== key(b)).sort((a, b) => (b.dataset.p === f.print) - (a.dataset.p === f.print));
+  const draw = b => { b.dataset.k = key(b); swatch[b.dataset.p].getContext('2d').putImageData(new ImageData(SF.fabricTile(f.cloth, b.dataset.p, SF.PRINTS[b.dataset.p].ground || f.colour, 72), 72, 72), 0, 0); };
+  if (STILL) { todo.forEach(draw); return; }   // a picture has them all at once
+  const run = () => { if (job !== swatchJob || S.stage !== 5) return; const t = performance.now(); while (todo.length && performance.now() - t < 12) draw(todo.shift()); if (todo.length) setTimeout(run, 0); };
+  run();
 }
 function setFab(patch) {
   if (S.sel) S.over[S.sel] = { ...fabOf(S.sel), ...patch }; else { S.fabric = { ...S.fabric, ...patch }; S.over = {}; }
@@ -208,6 +217,7 @@ function setStage(s, now, home = false) {   /* home: Home, which shows the Studi
   for (const b of [...$('subt').children, ...$('subtC').children]) b.className = +b.dataset.s === s && (s !== 4 || !!b.dataset.cat === !!S.cat) ? 'on' : '';
   pageTitle();
   if (s !== 5 && S.sel) select(null);
+  if (s === 5) drawSwatches();   // drawn only while they can be seen
   if (s === 6) { S.playing = !STILL && !Q.has('op'); uiPlay(); }
   tapes.visible = s === 1; tableG.visible = s === 5; cloth.visible = s > 1 || S.dress; figure.visible = blob.visible = s !== 5;
   for (const o of objs) if (o.decor) o.decor.visible = s === 5 || (s === 1 && !S.dress);

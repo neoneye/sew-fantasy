@@ -473,7 +473,7 @@ function* rebuildSteps() {
     targets();
     for (const o of objs) { const k = keep.find(e => e[0] === o.p.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
     for (const o of trimObjs) { const k = keepT.find(e => e[0] === o.t.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
-    if (S.sel && !garment.byId[S.sel]) S.sel = null; yield 'machine';
+    if (S.sel && !garment.byId[S.sel]) S.sel = null;
     uiGarment(); syncMachine();
   }
 }

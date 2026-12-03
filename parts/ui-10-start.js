@@ -1,5 +1,5 @@
 // -------- start
-// The start takes a few seconds, most of them drafting the garment and building the figure, the pieces and the machine. Between
+// The start takes a second or two, most of it drafting the garment and building the figure and its pieces. Between
 // those steps the browser is let draw the loading box over the view (#loading): what is being done and how far it has got. Until
 // it is done, clicks and keys are held back from the page, which is not ready for them. A still (?still, for pictures) and a page
 // nobody can see go straight through.
@@ -8,7 +8,7 @@ for (const ev of ['keydown', 'keyup', 'pointerdown', 'click', 'dblclick', 'wheel
 const loaded = (pct, text) => { $('loadingPct').textContent = pct + '%'; $('loadingBar').style.width = pct + '%'; $('loadingStep').textContent = text; $('loading').setAttribute('aria-valuenow', pct); };
 const breathe = () => STILL || document.hidden ? null : new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 250); });   // after the next paint; the timer is for a page hidden meanwhile
 // How far it has got after each step, from what the steps took on average (they differ from garment to garment)
-const LOAD_STEPS = { figure: [28, 'Building the figure'], pieces: [47, 'Cutting the pieces'], machine: [63, 'Setting up the machine'] };
+const LOAD_STEPS = { figure: [38, 'Building the figure'], pieces: [66, 'Cutting the pieces'] };
 const startDone = () => { starting = false; $('loading').remove(); };   // at once: it stands where the figure is
 (async () => { try {
   const step = async (pct, text) => { loaded(pct, text); const p = breathe(); if (p) await p; };
@@ -26,7 +26,7 @@ const startDone = () => { starting = false; $('loading').remove(); };   // at on
   try { mv = createMachineView($('mview')); } catch (e) { showErr(e); }
   resize(); await step(4, 'Drafting the garment');
   for (const next of rebuildSteps()) await step(...LOAD_STEPS[next]);
-  await step(94, 'Drawing');
+  await step(92, 'Drawing');
   setStage(S.stage, true, S.home); machineOpts();
   if (Q.has('sel')) select(Q.get('sel'));
   if (Q.has('rot')) turnG.rotation.y = +Q.get('rot');
