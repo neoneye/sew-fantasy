@@ -77,6 +77,12 @@
   #mcap .ph div { flex: 1; min-height: 34px; display: flex; align-items: center; }
   #mcap .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; color: var(--dim); font-size: 11.5px; }
   #mcap .legend i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  /* While the page starts: what it is doing and how far it has got, over the empty view. Removed once the figure is drawn. */
+  #loading { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(280px, 70%); z-index: 2; color: var(--dim); font-size: 14px; }
+  #loading > div { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  #loading b { color: var(--txt); font-weight: 600; font-variant-numeric: tabular-nums; }
+  #loading > i { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  #loading > i > i { display: block; height: 100%; width: 0; background: var(--acc); }   /* no transition: the page is busy between steps, and it would lag */
   #nomachine { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--dim); z-index: 1; background: #15171c; font-size: 15px; }
   #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   #labels div { position: absolute; transform: translate(-50%, -50%); font-size: 11px; color: #fff; background: rgba(21, 23, 28, 0.72); padding: 1px 6px; border-radius: 9px; white-space: nowrap; border: 1px solid rgba(255, 255, 255, 0.18); }

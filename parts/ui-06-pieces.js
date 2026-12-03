@@ -454,23 +454,26 @@ function headUp() {
     for (let k = 0; k < p.pos.length / 3; k++) { const t = Math.min(1, Math.floor(k / W) / p.nv / 0.35), w = t * t * (3 - 2 * t); if (!w) continue;
       const Q = rot(p.pos[3 * k], p.pos[3 * k + 1], p.pos[3 * k + 2], w); p.pos[3 * k] = Q[0]; p.pos[3 * k + 1] = Q[1]; p.pos[3 * k + 2] = Q[2]; } }
 }
-function rebuild() {
+// rebuild does its work in steps, so that the start (ui-10-start.js) can show how far it has got between them; every other
+// caller runs them all at once. Each step yields the share of the work done once it is finished.
+function rebuild() { for (const _ of rebuildSteps()); }
+function* rebuildSteps() {
   const fresh = needBody;
   if (needBody) { saveSettings(); body = SF.makeBody(S.mode === 'stand' ? { ...S.M, ...Object.fromEntries(SF.POSE.map(d => [d.key, d.def])), ...Object.fromEntries(SF.POSE_R.map(d => [d.key, undefined])) } : S.M);   // a dress form has no limbs to pose
     needBody = false; needGarment = true; }   // the figure is built after the garment: its boots depend on the trouser legs
   if (fresh && $('legsOut')) $('legsOut').textContent = `Girths now: thigh ${Math.round(body.legGirth(body.yMidThigh))} cm, knee ${Math.round(body.legGirth(body.y.knee))} cm, calf ${Math.round(body.legGirth(body.y.calf))} cm, ankle ${Math.round(body.legGirth(body.y.ankle))} cm.`;
   if (needGarment) {
     needGarment = false;
-    garment = SF.buildGarment(S.garment, body, S.fit); marker = SF.makeMarker(garment.pieces);
+    garment = SF.buildGarment(S.garment, body, S.fit); marker = SF.makeMarker(garment.pieces); yield 'figure';
     buildFigure();   // after the garment: stand or hanging rail, and how much of a boot shows, depend on it
-    tuckIn(); headUp();
+    tuckIn(); headUp(); yield 'pieces';
     const keep = objs.map(o => [o.p.id, o.f, o.w]), keepT = trimObjs.map(o => [o.t.id, o.f, o.w]);
     buildTable(); buildPieces();
     S.op = clamp(S.op, 0, garment.ops.length - 1);
     targets();
     for (const o of objs) { const k = keep.find(e => e[0] === o.p.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
     for (const o of trimObjs) { const k = keepT.find(e => e[0] === o.t.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
-    if (S.sel && !garment.byId[S.sel]) S.sel = null;
+    if (S.sel && !garment.byId[S.sel]) S.sel = null; yield 'machine';
     uiGarment(); syncMachine();
   }
 }
