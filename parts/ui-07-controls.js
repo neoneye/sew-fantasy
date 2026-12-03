@@ -287,6 +287,13 @@ function initUI() {
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); setFull(!full); } else if (e.key === 'Escape' && full) { e.preventDefault(); setFull(false); }
   });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && full) setFull(false); else resize(); });   /* Esc in the browser's fullscreen never reaches the page as a key */
+  // The number keys 1 to 6 go to the steps of the header, as numbered there. The key's place is what counts, so they work where the
+  // digits need Shift (AZERTY), and on the number pad. Not while typing in a field; a slider just moved does not mind digits.
+  window.addEventListener('keydown', e => {
+    const n = /^(Digit|Numpad)([1-6])$/.exec(e.code || ''), t = e.target, typing = t.isContentEditable || /^(SELECT|TEXTAREA)$/.test(t.tagName || '') || t.tagName === 'INPUT' && !/^(range|checkbox|radio|button|color)$/.test(t.type);
+    if (!n || e.altKey || e.ctrlKey || e.metaKey || e.repeat || typing) return;
+    const b = $('steps').children[+n[2] - 1]; if (b) { e.preventDefault(); b.click(); }
+  });
   // Customize: a random cloth, print and colour, the cloth and print dealt from their decks. About half the time the print is plain, so the cloth itself shows.
   const anyFab = not => { const print = Math.random() < 0.45 ? 'solid' : deal('print', Object.keys(SF.PRINTS).filter(p => p !== 'solid' && !SF.PRINTS[p].place)), c = new THREE.Color().setHSL(Math.random(), 0.35 + 0.5 * Math.random(), 0.3 + 0.4 * Math.random(), THREE.SRGBColorSpace);
     return { cloth: deal('cloth', Object.keys(SF.CLOTHS), id => id !== not), print, colour: SF.PRINTS[print].ground || '#' + c.getHexString(THREE.SRGBColorSpace) }; };
