@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The page itself: one address, which opens on Home. Links with ?stage= are the same page and are not listed. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://neoneye.github.io/sew-fantasy/</loc></url>
+</urlset>
