@@ -74,7 +74,7 @@
   // The jumpsuit on the left: the belted jumpsuit with flared legs, in corduroy, with flapped chest pockets, plaid cuffs turned
   // back on the sleeves, a plaid belt with a brass ring, and piped pockets at the hips.
   function cordjumpsuit(body, fit) {
-    const g = tailoredsuit(body, fit, { bell: true }), y = body.y, shell = SF.makeShell(body, { ease: fit.ease, loose: 0.25 }), ls = SF.makeShell(body, { ease: fit.ease + 1.4, loose: 0, full: true });
+    const g = tailoredsuit(body, fit, { spread: 9 }), y = body.y, shell = SF.makeShell(body, { ease: fit.ease, loose: 0.25 }), ls = SF.makeShell(body, { ease: fit.ease + 1.4, loose: 0, full: true });
     const pk = flapPockets(body, shell); g.pieces.push(...pk.pieces); g.trims.push(...pk.trims);
     const z = g.ops.findIndex(q => /front zip/.test(q.name)); g.ops.splice(z < 0 ? 2 : z, 0, ...pk.ops);
     turnedCuffs(body, g, 6, PLAID70);

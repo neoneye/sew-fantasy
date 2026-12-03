@@ -80,9 +80,9 @@
 
   // Tailored jumpsuit: a fitted long-sleeved bodice with a pointed collar and wide straight legs, joined at the
   // waist under a belt, with a zip down the centre front from the neckline to the hip.
-  function tailoredsuit(body, fit, o = {}) {   // o.plain: a work coverall, with no belt; o.bell: the legs flare out below the knee by fit.flare cm
+  function tailoredsuit(body, fit, o = {}) {   // o.plain: a work coverall, with no belt; o.spread: a low shirt collar that lies open, its points this long below the neckline
     const y = body.y, H = PI / 2, yW = y.waist, e = fit.ease, shell = SF.makeShell(body, { ease: e, loose: 0.25 }), tc = torsoChart(shell);
-    const eL = e + 1.4, low = trousers(body, { length: fit.length, rise: 2.5, ease: eL, hem: fit.hem, ...(o.bell ? { flare: fit.flare } : {}) }, { knit: true, high: true, long: true, ...(o.bell ? { bell: true } : {}) });   /* the legs are cut fuller than the bodice */
+    const eL = e + 1.4, low = trousers(body, { length: fit.length, rise: 2.5, ease: eL, hem: fit.hem }, { knit: true, high: true, long: true });   /* the legs are cut fuller than the bodice */
     const pieces = low.pieces.filter(p => p.id !== 'band'), lowOps = low.ops.filter(q => !/waistband/.test(q.name)), trims = [];
     const big = Math.max(0, body.M.chest * 0.052 - 4.8), yU = y.armpit - 3.8 - 1.6 * big, yS = y.shoulder + 0.6, yT = y.neck + 0.2, sc = sleeveScoop(body, shell, 0.4 + 0.04 * big, yU, yS), ynF = neckFn(yT, fit.neck, 5), ynB = neckFn(yT, 1.2, 2);   /* a fuller arm needs a deeper, wider armhole */
     const fr = (a, b) => [frac(a, yW, yT), frac(b, yW, yT)], sg = (a, b) => ({ ['side' + a]: ['L', ...fr(yW, yU)], ['arm' + a]: ['L', ...fr(yU, yS)], ['sh' + a]: ['L', ...fr(yS, yT)], ['side' + b]: ['R', ...fr(yW, yU)], ['arm' + b]: ['R', ...fr(yU, yS)], ['sh' + b]: ['R', ...fr(yS, yT)], waist: ['B', 0, 1], neck: ['T', 0, 1] });
@@ -106,8 +106,23 @@
       const f = (sv - 0.4) / 0.6, o = 0.7 * Math.sin(Math.min(1, f * 3) * PI / 2) + 0.3 * fall(th) * f, d = fall(th) * Math.pow(f, 1.15) * 0.94 - 0.35 * Math.sin(Math.min(1, f * 3) * PI / 2);
       return [top[0] - h[0] * o, top[1] - d, top[2] - h[2] * o];
     } };
-    const c0 = 0.2, c1 = TAU - 0.2;
-    pieces.push({ id: 'collar', name: 'Collar', chart: collar, grain: PI, nu: 40, nv: 8, layer: 1.5, turned: 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
+    // o.spread: a shirt collar of the seventies. A low stand, and a fall that lies open on the shoulders and the chest, following
+    // the cloth under it (down the back, out along the slope of the shoulders, down the chest) and ending at the front in
+    // long points that spread outwards.
+    const FOLD = 0.35, ynAt = th => Math.cos(th) > 0 ? ynF(th) : ynB(th);
+    const spread = { orient: 1, f(th, sv) {
+      const w = Math.pow(Math.max(0, Math.cos(th)), 2), yn = ynAt(th), B0 = shell(th, yn), n0 = outOf(B0), B = [B0[0] + n0[0] * 0.3, B0[1], B0[2] + n0[2] * 0.3], h = norm([B[0], 0, B[2]]), hs = lerp(2.8, 1.5, w);
+      const Tp = [B[0] - h[0] * 0.7, B[1] + hs, B[2] - h[2] * 0.7];
+      if (sv <= FOLD) { const k = sv / FOLD; return [lerp(B[0], Tp[0], k), lerp(B[1], Tp[1], k), lerp(B[2], Tp[2], k)]; }
+      const ex = lerp(3.4, o.spread, Math.pow(Math.max(0, Math.cos(th)), 6)), s = (sv - FOLD) / (1 - FOLD) * (hs + ex);
+      if (s <= hs) { const k = s / hs, out = 0.75 * Math.sin(PI / 2 * Math.min(1, s / 0.8)); return [lerp(Tp[0], B[0], k) + h[0] * out, lerp(Tp[1], B[1], k), lerp(Tp[2], B[2], k) + h[2] * out]; }
+      // beyond the neckline seam: walk down the cloth until the distance along it is used up
+      let d = s - hs, q = yn, t = th, P = B0; const side = Math.sign(Math.sin(th)) || 1;
+      for (let i = 0; i < 40 && d > 1e-3; i++) { const t1 = t + side * 0.009 * w, q1 = q - 0.35, P1 = shell(t1, q1), l = Math.hypot(P1[0] - P[0], P1[1] - P[1], P1[2] - P[2]); if (l >= d) { const k = d / l; t = lerp(t, t1, k); q = lerp(q, q1, k); d = 0; break; } d -= l; t = t1; q = q1; P = P1; }
+      const Q = shell(t, q), n = outOf(Q); return [Q[0] + n[0] * 0.75, Q[1], Q[2] + n[2] * 0.75];
+    } };
+    const c0 = o.spread ? 0.12 : 0.2, c1 = TAU - c0;
+    pieces.push({ id: 'collar', name: 'Collar', chart: o.spread ? spread : collar, grain: PI, nu: 40, nv: o.spread ? 16 : 8, layer: 1.5, turned: o.spread ? FOLD : 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
     // belt, in the same cloth, with a covered buckle
     const bs = SF.makeShell(body, { ease: eL + 0.7, loose: 0.25 }), b0 = yW - 1.6, b1 = yW + 1.8;   /* outside both the bodice and the fuller legs */
     if (!o.plain) pieces.push({ id: 'belt', name: 'Belt', chart: torsoChart(bs), grain: 0, nu: 44, nv: 2, layer: 1.4, rot: true, B: lin([-PI, b0], [PI, b0]), T: lin([-PI, b1], [PI, b1]), L: lin([-PI, b0], [-PI, b1]), R: lin([PI, b0], [PI, b1]) });
