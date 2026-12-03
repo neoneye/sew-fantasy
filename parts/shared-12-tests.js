@@ -138,6 +138,21 @@
       assert(edge <= 2.5 * mid + 14 * S * 3, `${pr}: edge ${edge} vs interior ${mid}`);
     }
   });
+  SewTests.add('pose: with the feet apart, a skirt, dress or coat goes round the legs, not through them', () => {
+    // The posed legs' outline at each half centimetre of height, from the figure's own surface; a piece that is kept outside
+    // the legs (no chart of its own that follows them) may not have a point more than half a centimetre inside one.
+    const b = SF.makeBody({ ...SF.FORMS.w, stance: 60 }), y = b.y, cuts = {};
+    for (const sgn of [1, -1]) for (let q = y.ankle; q < y.crotch; q += 0.25) for (let k = 0; k < 96; k++) { const P = b.leg(sgn, k / 96, q), key = sgn + ':' + Math.round(P[1] * 2); (cuts[key] = cuts[key] || []).push([P[0], P[2]]); }
+    const hull = pts => { pts.sort((a, c) => a[0] - c[0] || a[1] - c[1]); const cr = (o, a, c) => (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]), lo = [], up = []; for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } lo.pop(); up.pop(); return lo.concat(up); };
+    const H = {}; for (const k in cuts) if (cuts[k].length > 3) H[k] = hull(cuts[k]);
+    const depth = (h, p) => { let d = Infinity; for (let i = 0; i < h.length; i++) { const a = h[i], c = h[(i + 1) % h.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, s = ((c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0])) / l; if (s < d) d = s; } return d; };   // > 0 inside, by that much
+    for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
+      const g = SF.buildGarment(id, b, {});
+      for (const p of g.pieces) { const sp = p.spec; if (sp.ribbon || sp.weld || (sp.chart && (sp.chart.f0 || sp.chart.flipY))) continue;
+        let worst = 0, at = 0; for (let k = 0; k < p.pos.length; k += 3) { if (p.pos[k + 1] > y.crotch) continue; for (const sgn of [1, -1]) { const h = H[sgn + ':' + Math.round(p.pos[k + 1] * 2)]; if (!h) continue; const d = depth(h, [p.pos[k], p.pos[k + 2]]); if (d > worst) { worst = d; at = p.pos[k + 1]; } } }
+        assert(worst < 0.5, `${id} ${p.id}: ${worst.toFixed(1)} cm inside a leg, ${at.toFixed(0)} cm from the floor, with the feet apart`); }
+    }
+  }, true);
   SewTests.add('legs: a garment with trouser legs below the knee tells the boots about them', () => {
     const b = SF.makeBody({ ...SF.FORMS.w });
     for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;

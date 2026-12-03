@@ -284,8 +284,10 @@
       else if (orient < 0) n = [-n[0], -n[1], -n[2]];
       nor[3 * k] = n[0]; nor[3 * k + 1] = n[1]; nor[3 * k + 2] = n[2];
     }
+    // layer: how far the piece stands out over the ones under it. layerAt(u, v): the share of that at each place, so a piece
+    // that laps over another can lie flush with the panel it is sewn to at its other edge (no step at that seam to see through)
     const off = (spec.layer || 0) * 0.28;
-    if (off) for (let k = 0; k < N * 3; k++) pos[k] += nor[k] * off;
+    if (off) for (let k = 0; k < N; k++) { const f = spec.layerAt ? spec.layerAt((k % W) / nu, Math.floor(k / W) / nv) : 1; for (let c = 0; c < 3; c++) pos[3 * k + c] += nor[3 * k + c] * off * f; }
     if (spec.turned) for (let j = 0; j <= nv; j++) if (j / nv > spec.turned) for (let i = 0; i < 3 * W; i++) nor[3 * j * W + i] *= -1;   // turned: from this far up it is folded over (the fall of a collar), and its outside is the other face
     if (spec.turnedAt) for (let k = 0; k < N; k++) if (spec.turnedAt((k % W) / nu, Math.floor(k / W) / nv)) for (let c = 0; c < 3; c++) nor[3 * k + c] *= -1;   // the same for a part that is not a whole run of rows (a lapel)
     // flat: centre on the bounding box, measure the area
