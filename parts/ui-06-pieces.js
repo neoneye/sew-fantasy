@@ -174,7 +174,16 @@ function buildPieces() {
       const ball = new THREE.Mesh(new THREE.SphereGeometry((b.armR(0) + 0.2) * (p.spec.weld.ball || 1), 24, 16), mat); ball.position.set(...b.armFrame(sgn, 0).c); liner.add(ball);
       // and the armhole itself is closed with a patch of the same cloth, lying just under the bodice's own surface.
       // Without it the shoulder showed as a sliver between the bodice edge and the sleeve when the arm moved.
-      if (p.spec.weld.fill) liner.add(new THREE.Mesh(gridGeo(48, 6, (u, v) => { const P = p.spec.weld.fill(u, lerp(1.08, 0, v)), l = Math.hypot(P[0], P[2]) || 1, k = 1 - (p.spec.weld.over ? 0.3 : 0.12) / l; return [P[0] * k, P[1] - (p.spec.weld.over ? 0.3 : 0), P[2] * k]; }, true), mat));
+      // It steps in along the surface's own normal: on top of the shoulder that points up, and a step in towards the
+      // middle of the body would leave the patch level with a yoke lying there, showing through it. At the top of the
+      // armhole, where the sleeve head stays sewn on whatever the arm does, it lies deeper still.
+      const qLo = p.spec.weld.fill ? p.spec.weld.fill(0, 0)[1] : 0, qHi = p.spec.weld.fill ? p.spec.weld.fill(0.5, 0)[1] : 1;
+      if (p.spec.weld.fill) liner.add(new THREE.Mesh(gridGeo(48, 6, (u, v) => { const F = p.spec.weld.fill, kk = lerp(1.08, 0, v), P = F(u, kk), dep = 0.12 + 1.2 * Math.pow(clamp((P[1] - qLo) / ((qHi - qLo) || 1), 0, 1), 4);
+        if (p.spec.weld.over) { const l = Math.hypot(P[0], P[2]) || 1, k = 1 - 0.3 / l; return [P[0] * k, P[1] - 0.3, P[2] * k]; }
+        const A = F(u + 0.004, kk), C = F(u - 0.004, kk), D = F(u, kk + 0.05), E = F(u, kk - 0.05); let n = SF.vec.norm(SF.vec.cross(SF.vec.sub(A, C), SF.vec.sub(D, E)));
+        if (!isFinite(n[0]) || n[0] * P[0] + n[2] * P[2] + 0.5 * n[1] * Math.abs(P[0]) < 0) n = n.map(x => -x);   // away from the body: out at the sides, up on the shoulder
+        if (!isFinite(n[0])) { const l = Math.hypot(P[0], P[2]) || 1, k = 1 - 0.12 / l; return [P[0] * k, P[1], P[2] * k]; }
+        return [P[0] - n[0] * dep, P[1] - n[1] * dep, P[2] - n[2] * dep]; }, true), mat));
       liner.visible = false; cloth.add(liner); o.liner = liner;
     }
     if (p.spec.liner) { const l = new THREE.Group(); for (const [fn, a, b, round] of p.spec.liner) l.add(new THREE.Mesh(gridGeo(a, b, fn, round), mat)); l.visible = false; cloth.add(l); o.liner = l; }   // the same for a sleeve that brings its own

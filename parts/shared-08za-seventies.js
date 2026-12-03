@@ -46,7 +46,7 @@
       const thS = Math.abs(sideAt(0)[0]), thC = fp[mid](0)[0], thP = 0.5, yP = yA - 5.5, yC = yA - 2.2;
       const yokeQ = th => { const a = Math.max(0, sgn * th); return a <= thP ? lerp(yC, yP, a / thP) : lerp(yP, yA, clamp((a - thP) / (thS - thP), 0, 1)); };
       const B = sgn > 0 ? fnp(thC, thS, yokeQ) : fnp(-thS, thC, yokeQ), top = sgn > 0 ? fp.T(0) : fp.T(1), cEdge = lin([thC, yokeQ(thC)], top), ar = frac(yS, yA, yT), id = 'yokeF' + s; ids.push(id);
-      g.pieces.push(withFab(fab, { id, name: `Front yoke, ${sgn > 0 ? 'left' : 'right'}`, chart: fp.chart, grain: 0, nu: 16, nv: 10, layer: (fp.layer || 0) + 0.6, B, T: fp.T, [side]: sideAt, [mid]: cEdge,
+      g.pieces.push(withFab(fab, { id, name: `Front yoke, ${sgn > 0 ? 'left' : 'right'}`, chart: fp.chart, grain: 0, nu: 20, nv: 28 /* rows close enough that it does not cut through the round of the shoulder */, layer: (fp.layer || 0) + 0.6, layerAt: u => { const e = sgn > 0 ? 1 - u : u, k0 = (fp.layer || 0) / ((fp.layer || 0) + 0.6); return lerp(k0, 1, smooth(0, 0.1, e)); } /* down to the front's own level where it is caught in the shoulder seam and the armhole */, B, T: fp.T, [side]: sideAt, [mid]: cEdge,
         segs: { armhole: [side, 0, ar], shoulder: [side, ar, 1], placket: [mid, 0, 1], neck: ['T', 0, 1], bottom: ['B', 0, 1] } }));
     }
     const at = g.ops.findIndex(q => q.name === 'Shoulder seams');

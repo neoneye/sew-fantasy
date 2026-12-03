@@ -58,7 +58,7 @@
     });
     const sideY = fnq(q => H + sc(q), yY, yT), fy = (a, b) => [frac(a, yY, yT), frac(b, yY, yT)];
     pieces.push({
-      id: 'yoke', name: 'Yoke', chart: tc, grain: PI, nu: 20, nv: 12, B: lin([H + sc(yY), yY], [3 * H - sc(yY), yY]), T: fnp(H, 3 * H, ynB), L: sideY, R: mir(sideY, PI), rot: !pf,   // a shirt yoke is cut across the grain; a quilted one keeps its channels level
+      id: 'yoke', name: 'Yoke', chart: tc, grain: PI, nu: 20, nv: 12, layer: 1, layerAt: (u, v) => smooth(0.12, 0, u) * smooth(frac(yS, yY, yT) - 0.1, frac(yS, yY, yT), v) /* along its left shoulder it rises to the left front, which stands off to lap over the right one: else the step between them opened a slit */, B: lin([H + sc(yY), yY], [3 * H - sc(yY), yY]), T: fnp(H, 3 * H, ynB), L: sideY, R: mir(sideY, PI), rot: !pf,   // a shirt yoke is cut across the grain; a quilted one keeps its channels level
       segs: { armholeL: ['L', ...fy(yY, yS)], shoulderL: ['L', ...fy(yS, yT)], armholeR: ['R', ...fy(yY, yS)], shoulderR: ['R', ...fy(yS, yT)], bottom: ['B', 0, 1], neck: ['T', 0, 1] },
     });
     const long = jk || fit.sleeve >= body.armLen - 9, cuffH = 6;   /* a jacket has cuffs at any sleeve length: its sewing steps always include them */
