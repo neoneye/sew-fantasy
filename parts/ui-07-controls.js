@@ -374,6 +374,25 @@ function initUI() {
     const r2 = document.createElement('div'); r2.className = 'row'; r2.style.marginTop = '10px'; const nb = document.createElement('button'); nb.textContent = 'New pattern'; nb.title = 'Another mottling of the same kind'; nb.onclick = () => { S.backdrop.seed = 1 + Math.floor(Math.random() * 9999); applyBackdrop(); saveSettings(); }; r2.appendChild(nb); P.appendChild(r2);
   };
   uiBackdrop();
+  // Randomize: one of the list (dealt, so each comes before any comes again), then made its own: every colour turned round
+  // the colour wheel by the same amount and made lighter or darker together, so they still go together; a grey one is
+  // sometimes tinted; each slider moved up to a quarter of its range; sometimes a print or folds added; a new mottling.
+  $('rndBd').onclick = () => {
+    const ids = Object.keys(BACKDROPS).filter(id => id !== 'none'), B = backdropOf(deal('backdrop', ids, id => id !== S.backdrop.style)), r = Math.random;
+    const dh = r(), dl = 0.75 + 0.55 * r(), tint = r() < 0.5 ? 0.08 + 0.25 * r() : 0, hsl = {};
+    const turn = (hex, h0 = dh) => { const c = new THREE.Color(hex); c.getHSL(hsl, THREE.SRGBColorSpace); c.setHSL((hsl.h + h0) % 1, Math.max(hsl.s, tint), Math.min(0.94, Math.max(0.04, hsl.l * dl)), THREE.SRGBColorSpace); return '#' + c.getHexString(THREE.SRGBColorSpace); };
+    for (const k of BD_COLOURS) B[k] = turn(B[k]);
+    for (const d of BD_SLIDERS) B[d.key] = Math.min(d.max, Math.max(d.min, Math.round((B[d.key] + (2 * r() - 1) * 0.25 * (d.max - d.min)) / d.step) * d.step));
+    if (B.print === 'none' && r() < 0.25) { const ps = Object.keys(BD_PRINTS).slice(1); B.print = ps[Math.floor(r() * ps.length)]; B.p = turn(B.a, 0); B.q = turn(B.a, 0.45); const c = new THREE.Color(B.p); c.multiplyScalar(0.55); B.p = '#' + c.getHexString(THREE.SRGBColorSpace); }
+    if (!B.folds && r() < 0.2) B.folds = 40 + Math.round(60 * r());
+    B.seed = 1 + Math.floor(r() * 9999); S.backdrop = B; saveSettings(); uiBackdrop();
+  };
+  // On the Studio page the left and right arrow keys step through the backdrops, wrapping round at the ends.
+  window.addEventListener('keydown', e => {
+    if (S.stage !== 9 || S.home || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;
+    const ids = Object.keys(BACKDROPS), b = $('bdStyles').children[(ids.indexOf(S.backdrop.style) + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length];
+    e.preventDefault(); if (b) { b.click(); b.scrollIntoView({ block: 'nearest' }); }
+  });
   // click a piece on the table
   let down = null;
   canvas.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
