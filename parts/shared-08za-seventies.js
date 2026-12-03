@@ -113,3 +113,46 @@
     const h = g.ops.find(q => q.name === 'Hem the shirt'); if (h) Object.assign(h, { name: 'Hem the dress', stitch: h.stitch.map(t => ({ ...t, in: 2.5 })), note: 'The hem is turned up twice, 2.5 cm in all, and stitched. On a flared skirt the turned edge is a little longer than the place it lies on; the extra is eased in as it is pressed.' });
     return g;
   }
+
+  // -------- after the owner's photo of four 1970s sequin jumpsuits, all the same cut: skin-tight sequin from neck to ankle, a V
+  // that plunges to the middle of the body with a broad rhinestone border ending in a point below it, a rhinestone choker the
+  // V hangs from, long sleeves that flare at the wrist into two hanging points, and legs that flare from the knee to the floor.
+  const RHINE = { cloth: 'rhinestone', print: 'solid', colour: '#d6d8dc' };
+  function discosuit(body, fit) {
+    const g = catsuit(body, { ...fit, zip: 2 }, { noCollar: true, shortZip: 0.25, flare: true, bell: fit.bell, bellLen: 15, points: fit.points });
+    const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body, false) /* as the catsuit's own */, yT = y.neck + 0.2, ynF0 = neckFn(yT, 1.4, 1.5), xN = body.neckR * 1.05, R = 14;
+    const yV = lerp(y.under, y.waist, fit.plunge / 100), qTop = ynF0(angX(shell, yT - 1, xN)), yTip = yV - fit.border * 1.4;
+    const xv = q => xN * clamp((q - yV) / (qTop - yV), 0, 1), thAt = (q, x) => x <= 0 ? 0 : angX(shell, q, x);
+    // the front neckline: level round the neck, then straight down (as seen from the front) to the point of the V and up again.
+    // It is sampled evenly along its length, so the steep sides of the V are drawn as finely as the rest.
+    const pts = [], N = 30, add = (th, q) => pts.push([th, q]);
+    for (let i = 0; i <= 10; i++) { const th = lerp(-H, -thAt(qTop, xN), i / 10); add(th, i === 10 ? qTop : ynF0(th)); }
+    for (let i = 1; i <= N; i++) { const q = lerp(qTop, yV, i / N); add(-thAt(q, xv(q)), q); }
+    for (let i = N - 1; i >= 0; i--) { const q = lerp(qTop, yV, i / N); add(thAt(q, xv(q)), q); }
+    for (let i = 1; i <= 10; i++) { const th = lerp(thAt(qTop, xN), H, i / 10); add(th, ynF0(th)); }
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot((pts[i][0] - pts[i - 1][0]) * R, pts[i][1] - pts[i - 1][1]));
+    const neckT = s => { const d = s * cum[cum.length - 1]; let i = 1; while (i < pts.length - 1 && cum[i] < d) i++; const k = clamp((d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), 0, 1); return [lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]; };
+    // Inside the front, each column runs straight from the waist to its point on the neckline. Only near the sides does it
+    // bend in with the armhole: drawn by the plain patch, the armholes' curve carried on right across, pulling the cloth over
+    // the V.
+    const F = g.pieces.find(p => p.id === 'front');
+    Object.assign(F, { T: neckT, nu: 64, fill: (u, v) => { const b = F.B(u), t = F.T(u), th = lerp(b[0], t[0], v), q = lerp(b[1], t[1], v), w = smooth(0.5, H, Math.abs(th));
+      return [th + w * (th < 0 ? F.L(v)[0] + H : F.R(v)[0] - H), q]; } });
+    // the rhinestone border: a band each side along the V, broadest at its point, where the two meet in a point of their own
+    const wT = fit.border * 0.7, wB = fit.border, xOut = q => q >= yV ? xv(q) + lerp(wB, wT, (q - yV) / (qTop - yV)) : Math.max(0.35, wB * Math.pow(clamp((q - yTip) / (yV - yTip), 0, 1), 0.7));
+    const inner = fnq(q => thAt(q, xv(q)), yTip, qTop), outer = fnq(q => thAt(q, xOut(q)), yTip, qTop);
+    g.pieces.push({ id: 'borderL', name: 'Rhinestone border, left', chart: tc, grain: 0, nu: 8, nv: 40, layer: 1, fab: RHINE, B: lin(inner(0), outer(0)), T: lin(inner(1), outer(1)), L: inner, R: outer });
+    g.pieces.push({ id: 'borderR', name: 'Rhinestone border, right', chart: tc, grain: 0, nu: 8, nv: 40, layer: 1, fab: RHINE, B: lin(mir(outer)(0), mir(inner)(0)), T: lin(mir(outer)(1), mir(inner)(1)), L: mir(outer), R: mir(inner) });
+    // the choker: a band of rhinestones round the neck, closing with a hook at the back over the zip. At the front it crosses
+    // the top of the V, and the border runs up into it.
+    const ns = SF.makeShell(body, { ease: 0.7, loose: 0 }), yc1 = y.neck + fit.choker, qb = yT - 1;
+    const ring = (th, v) => { const N0 = shell(th, qb), n = outOf(N0), Nb = [N0[0] + n[0] * 0.3, N0[1], N0[2] + n[2] * 0.3], T = ns(th, yc1), k = 1 - Math.pow(1 - v, 1.5); return [lerp(Nb[0], T[0], k), lerp(Nb[1], T[1], v), lerp(Nb[2], T[2], k)]; };
+    const c0 = -PI + 0.06, c1 = PI - 0.06;
+    g.pieces.push({ id: 'choker', name: 'Rhinestone choker', chart: { orient: 1, f: ring }, grain: 0, nu: 72, nv: 6, layer: 1.2, rot: true, fab: RHINE, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
+    const at = g.ops.findIndex(q => q.name === 'Shoulder seams');
+    g.ops.splice(at, 0, { name: 'Sew on the rhinestone border', machine: 'lock', seam: 'topstitch', lay: true, bring: ['borderL', 'borderR'], stitch: ['borderL', 'borderR'].flatMap(id => ['l', 'r', 'b'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))), note: 'The border is satin set with rows of rhinestones, cut as two bands that follow the V and meet in a point below it. Each is laid on the flat front with its inner edge on the neckline and stitched down along its edges between the stones, with a zipper foot so the needle runs beside them. The neckline is cut along the inner edge after.' });
+    const fin = g.ops.find(q => q.name === 'Finish the neckline'); if (fin) Object.assign(fin, { stitch: [...fin.stitch.map(t => ({ ...t, rows: 1 })), { e: 'borderL.t', in: 0.3 }, { e: 'borderR.t', in: 0.3 }], note: 'The plunging V and the back of the neck are bound with a narrow strip of plain stretch lining, turned to the inside, since sequins and stones are too scratchy to lie against the skin. The tops of the border are caught in at the shoulders.' });
+    g.ops.push({ name: 'Make and attach the choker', machine: 'lock', seam: 'superimposed', bring: ['choker'], stitch: [{ e: 'choker.b', in: 0.3 }, { e: 'choker.t', in: 0.3 }, { e: 'choker.l', in: 0.3 }, { e: 'choker.r', in: 0.3 }], note: 'A stiffened band of the rhinestone satin, lined, stitched round its edges and sewn to the neckline at the sides and back. At the front it bridges the top of the V, so the plunge hangs from it. It closes with a hook and eye at the nape, above the back zip.' });
+    const lo = g.ops.find(q => /Overlock|Shoulder seams/.test(q.name)); if (lo && !/Sequins/.test(lo.note)) lo.note = 'Sequin cloth is a stretch mesh with thousands of small discs sewn on. Before a seam is sewn, the sequins inside the seam allowance are crushed or picked off, or the needle breaks on them. ' + lo.note;
+    return g;
+  }
