@@ -1,6 +1,6 @@
 // Runs the SewTests embedded in the page's shared-code script block (parts/shared-*.js), on several cores at once.
 // Usage: node test.mjs                          everything
-//        node test.mjs --garments=jeans,bikini  the tests that walk garments, on these only
+//        node test.mjs --garments=straightlegjeans,polkadotbikini  the tests that walk garments, on these only
 //        node test.mjs --serial                 all in this one process
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { availableParallelism, cpus } from "node:os";

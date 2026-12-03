@@ -56,13 +56,13 @@
     assertNear(b.girth(b.y.hip), F.hip, 0.5, 'hip girth kept'); assertNear(b.seat(Math.PI - 0.46, b.seatY), 6, 1e-9, 'cheek projection');
     assert(b.seat(Math.PI, b.seatY) < 2, 'a cleft between the cheeks'); assertNear(b.seat(-(Math.PI - 0.46), b.seatY), 6, 1e-9, 'both cheeks'); assert(b.legBack(0.75, b.y.crotch - 2) > 2 && b.legBack(0.25, b.y.crotch - 2) === 0, 'the cheek runs on to the back of the thigh only');
     assertNear(b.legGirth(b.yMidThigh) / a.legGirth(a.yMidThigh), 1.3, 0.01, 'thigh'); assertNear(b.legGirth(b.y.calf) / a.legGirth(a.y.calf), 0.8, 0.01, 'calf');
-    const ja = SF.buildGarment('jeans', a, {}), jb = SF.buildGarment('jeans', b, {});
+    const ja = SF.buildGarment('straightlegjeans', a, {}), jb = SF.buildGarment('straightlegjeans', b, {});
     const across = g => { const A = g.byId.frontL.flatAt(0, 0.6), B = g.byId.frontL.flatAt(1, 0.6); return Math.abs(B[0] - A[0]); };   /* halfway up the thigh: the whole width of the piece is that of its fork */
     assert(across(jb) > across(ja) + 5 && jb.byId.frontL.w > ja.byId.frontL.w + 1, 'wider thighs make a wider trouser leg');
   });
   SewTests.add('swimwear: front and back meet under the crotch, with no gap', () => {
     const figs = Object.values(SF.FORMS).concat(Object.values(SF.EXTREMES), [{ ...SF.FORMS.w, inseam: 96 }, { ...SF.FORMS.m, height: 171, inseam: 77.3 }]);   // the last two put the crotch line off the half-centimetre grid
-    for (const [f, M] of figs.entries()) for (const [id, fr, bk] of [['swimsuit', 'front', 'back'], ['bikini', 'botF', 'botB']]) {
+    for (const [f, M] of figs.entries()) for (const [id, fr, bk] of [['redtankswimsuit', 'front', 'back'], ['polkadotbikini', 'botF', 'botB']]) {
       const g = SF.buildGarment(id, SF.makeBody(M), {}), a = g.byId[fr], b = g.byId[bk];
       for (const u of [0, 0.25, 0.5, 0.75, 1]) { const p = a.at(u, 0), q = b.at(1 - u, 0); assert(Math.abs(p[2] - q[2]) < 0.15 && Math.abs(p[0] - q[0]) < 0.15 && Math.abs(p[1] - q[1]) < 0.15, `${id} on ${f}: crotch edges ${(p[2] - q[2]).toFixed(1)} cm apart at u=${u}`); }
     }
@@ -111,14 +111,14 @@
     }
   }), true);
   SewTests.add('garments: widths follow the body (jeans waistband ≈ low-waist girth, swimsuit is cut smaller than the body)', () => {
-    const b = SF.makeBody(SF.FORMS.w), j = SF.buildGarment('jeans', b, {}), s = SF.buildGarment('swimsuit', b, {});
+    const b = SF.makeBody(SF.FORMS.w), j = SF.buildGarment('straightlegjeans', b, {}), s = SF.buildGarment('redtankswimsuit', b, {});
     const band = j.byId.band, g = b.girth(b.y.waist - 3);
     assert(band.h > g && band.h < g + 22 && band.w < 6, `band ${band.h} for girth ${g}`);
     const hipW = 2 * s.byId.front.w;   // front is about half the hip girth at its widest
     assert(hipW < SF.FORMS.w.hip, `swimsuit front ${s.byId.front.w} should be under half the hip`);
   });
   SewTests.add('garments: bigger hips make a wider trouser leg piece', () => {
-    const a = SF.buildGarment('jeans', SF.makeBody(SF.FORMS.w), {}), b = SF.buildGarment('jeans', SF.makeBody({ ...SF.FORMS.w, hip: 115 }), {});
+    const a = SF.buildGarment('straightlegjeans', SF.makeBody(SF.FORMS.w), {}), b = SF.buildGarment('straightlegjeans', SF.makeBody({ ...SF.FORMS.w, hip: 115 }), {});
     assert(b.byId.backL.w > a.byId.backL.w + 2, `${a.byId.backL.w} → ${b.byId.backL.w}`);
   });
   SewTests.add('marker: pieces fit the cloth width and efficiency is plausible', () => each((g, label) => {
