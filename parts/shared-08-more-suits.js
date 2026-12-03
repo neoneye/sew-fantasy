@@ -127,9 +127,9 @@
       const c = Math.cos(th), w = Math.pow(Math.max(0, c), 2), yn = ynAt(th), B0 = shell(th, yn), n0 = outOf(B0), B = [B0[0] + n0[0] * 0.3, B0[1], B0[2] + n0[2] * 0.3], h = norm([B[0], 0, B[2]]), hs = lerp(2.8, 1.5, w);
       const Tp = [B[0] - h[0] * 0.7, B[1] + hs, B[2] - h[2] * 0.7];
       if (sv <= FOLD) { const k = sv / FOLD; return [lerp(B[0], Tp[0], k), lerp(B[1], Tp[1], k), lerp(B[2], Tp[2], k)]; }
-      const fa = Math.abs(Math.atan2(Math.sin(th), Math.cos(th))), ex = Math.max(2.6, o.spread - (o.spread - 2.6) * (fa - 0.12) / 0.6) /* straight from the tip, so it is a sharp point */, s = (sv - FOLD) / (1 - FOLD) * (hs + ex);
+      const fa = Math.abs(Math.atan2(Math.sin(th), Math.cos(th))), ex = Math.max(1.6, o.spread - (o.spread - 1.6) * (fa - 0.12) / 1.25) /* straight from the tip, so it is a sharp point */, s = (sv - FOLD) / (1 - FOLD) * (hs + ex);
       // the slant below level: steep at the back, where the fall lies against the stand, less at the sides and the points
-      const phi = (c < 0 ? lerp(66, 76, -c) : lerp(66, 57, c)) * deg, side = Math.sign(B[0]) || 1, hd = norm([h[0] + side * 1.5 * w, 0, h[2]]);
+      const phi = (c < 0 ? lerp(74, 78, -c) : lerp(74, 57, c)) * deg, side = Math.sign(B[0]) || 1, hd = norm([h[0] + side * 1.5 * w, 0, h[2]]);
       const roll = 0.5 * Math.sin(PI / 2 * Math.min(1, s / 0.6)), a = s * Math.cos(phi), dn = s * Math.sin(phi);
       return clear([Tp[0] + h[0] * roll + hd[0] * a, Tp[1] - dn, Tp[2] + h[2] * roll + hd[2] * a]);
     } };
