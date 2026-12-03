@@ -188,6 +188,12 @@
     finally { SF.labLook = look; }
     for (let r = 0; r < 3; r++) { const round = new Set(seen.slice(r * all.length, (r + 1) * all.length)); assert(round.size === all.length, `round ${r}: ${all.length - round.size} garments came twice`); }
   });
+  SewTests.add('deal: each of a list once before any again; one passed over now comes later in the same round', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e'], deck = []; let n = 11; const rnd = () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const got = [SF.deal(deck, ids, id => id !== 'c', rnd)]; while (got.length < 5) got.push(SF.deal(deck, ids, () => true, rnd));
+    assert(new Set(got).size === 5, `one round: ${got}`); assert(SF.deal(deck, ids, () => true, rnd) && deck.length === 4, 'a new round when the deck is empty');
+    assert(SF.deal([], ids, () => false, rnd) === null, 'nothing that will do: null');
+  });
   SewTests.add('categories: every garment is in a product group, every texture in a texture group, and the table of fabrics is right', () => {
     const all = Object.keys(SF.GARMENTS), listed = new Set(SF.PRODUCTS.flatMap(g => g.ids)), cl = new Set(SF.TEXTURES.flatMap(t => t.cloths)), pr = new Set(SF.TEXTURES.flatMap(t => t.prints));
     for (const id of all) assert(listed.has(id), `${id} is in no product group`);

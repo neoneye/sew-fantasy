@@ -1,4 +1,6 @@
 // -------- UI
+// Randomize keeps a deck for each list it picks from (SF.deal), so a shoe, hat, cloth and so on comes again only once all the others have.
+const decks = {}, deal = (key, ids, ok) => SF.deal(decks[key] ||= [], ids, ok);
 function slider(parent, d, get, set) {
   const l = document.createElement('label'); l.className = 'sl';
   const fmt = v => (d.step < 1 ? (+v).toFixed(1) : String(+v)) + (d.unit ? ' ' + d.unit : ' cm');
@@ -61,7 +63,7 @@ function uiMeasures() {
   for (const d of SF.MEASURES) slider(m, d, () => S.M[d.key], v => { S.M[d.key] = v; needBody = true; });
   // Skin: the finishes, then the colour and the sliders. These act on the one shared material, so nothing is rebuilt.
   { const top = $('skinTop'), st = $('skinStyles'), P = $('skinP'); top.innerHTML = ''; st.innerHTML = ''; P.innerHTML = ''; applySkin();
-    rr(top, () => { const ids = Object.keys(SKINS), any = a => a[Math.floor(Math.random() * a.length)], base = SKINS[any(ids)]; S.skin.c = base.c; S.skin.metal = Math.random() < 0.35 ? 100 : 0; S.skin.gloss = S.skin.metal ? 55 + Math.round(Math.random() * 42) : Math.round(Math.random() * 80); S.skin.refl = S.skin.metal ? 90 + Math.round(Math.random() * 60) : Math.round(Math.random() * 90); S.skin.lacquer = S.skin.metal || Math.random() < 0.5 ? 0 : Math.round(Math.random() * 100); },
+    rr(top, () => { const base = SKINS[deal('skin', Object.keys(SKINS))]; S.skin.c = base.c; S.skin.metal = Math.random() < 0.35 ? 100 : 0; S.skin.gloss = S.skin.metal ? 55 + Math.round(Math.random() * 42) : Math.round(Math.random() * 80); S.skin.refl = S.skin.metal ? 90 + Math.round(Math.random() * 60) : Math.round(Math.random() * 90); S.skin.lacquer = S.skin.metal || Math.random() < 0.5 ? 0 : Math.round(Math.random() * 100); },
       () => { S.skin = skinOf(S.skin.style); });
     for (const [id, k] of Object.entries(SKINS)) { const bt = document.createElement('button'); bt.textContent = k.name; bt.className = S.skin.style === id ? 'on' : ''; bt.onclick = () => { S.skin = skinOf(id); saveSettings(); uiMeasures(); }; st.appendChild(bt); }
     const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px'; const sp = document.createElement('span'); sp.textContent = 'Colour'; const inp = document.createElement('input'); inp.type = 'color'; inp.value = S.skin.c; inp.oninput = () => { S.skin.c = inp.value; applySkin(); saveSettings(); }; row.append(sp, inp); P.appendChild(row);
@@ -73,9 +75,8 @@ function uiMeasures() {
   // Randomize draws a style to wear if the figure is hairless, then colours, their use, and the sliders; Reset goes back to the chosen style as it comes.
   const HAIR_COLOURS = ['#17130f', '#2b1d14', '#4b2a17', '#6f4124', '#8a6746', '#b08a55', '#d9bf8a', '#ead6a8', '#a3401f', '#c9c5bf', '#f0668a', '#3f6fb0'];
   rr($('hairTop'), () => {
-    const ids = Object.keys(SF.HAIR_STYLES).filter(id => id !== 'none'), any = a => a[Math.floor(Math.random() * a.length)];
-    if (S.hair.style === 'none') S.hair = hairOf(any(ids));
-    S.hair.c1 = any(HAIR_COLOURS); S.hair.c2 = any(HAIR_COLOURS); S.hair.mix = any(Object.keys(SF.HAIR_MIX));
+    if (S.hair.style === 'none') S.hair = hairOf(deal('hair', Object.keys(SF.HAIR_STYLES).filter(id => id !== 'none')));
+    S.hair.c1 = deal('hairC1', HAIR_COLOURS); S.hair.c2 = deal('hairC2', HAIR_COLOURS); S.hair.mix = deal('hairMix', Object.keys(SF.HAIR_MIX));
     for (const d of SF.HAIR) S.hair[d.key] = rnd(d);
   }, () => { S.hair = hairOf(S.hair.style); });
   if (S.hair.style !== 'none') {
@@ -228,18 +229,18 @@ function initUI() {
   const paintShoes = () => { for (const c of $('shoes').querySelectorAll('button')) c.className = c.dataset.shoe === S.shoe ? 'on' : ''; };
   for (const [id, sh] of Object.entries(SHOES)) { const b = document.createElement('button'); b.textContent = sh.name; b.dataset.shoe = id; b.onclick = () => { S.shoe = id; needBody = true; paintShoes(); uiMeasures(); }; $('shoes').appendChild(b); }
   if (!SHOES[S.shoe]) S.shoe = 'none'; paintShoes();
-  // Randomize: another shoe from the list, never the one already worn; the shoe itself is not changed
-  $('rndShoe').onclick = () => { const ids = Object.keys(SHOES).filter(id => id !== S.shoe), b = $('shoes').querySelector(`[data-shoe="${ids[Math.floor(Math.random() * ids.length)]}"]`); if (b) b.click(); };   /* not scrolled to: the button stays where it is, to be pressed again */
+  // Randomize: another shoe from the list, never the one already worn, and none again until all have been; the shoe itself is not changed
+  $('rndShoe').onclick = () => { const b = $('shoes').querySelector(`[data-shoe="${deal('shoe', Object.keys(SHOES), id => id !== S.shoe)}"]`); if (b) b.click(); };   /* not scrolled to: the button stays where it is, to be pressed again */
   // headwear: hats and face covers, worn like the shoes at every stage
   const paintHats = () => { for (const c of $('hats').querySelectorAll('button')) c.className = c.dataset.hat === S.hat ? 'on' : ''; };
   for (const [id, h] of Object.entries(HEADWEAR)) { const b = document.createElement('button'); b.textContent = h.name; b.dataset.hat = id; b.onclick = () => { S.hat = id; needBody = true; paintHats(); uiMeasures(); }; $('hats').appendChild(b); }
   if (!HEADWEAR[S.hat]) S.hat = 'none'; paintHats();
-  $('rndHat').onclick = () => { const ids = Object.keys(HEADWEAR).filter(id => id !== S.hat), b = $('hats').querySelector(`[data-hat="${ids[Math.floor(Math.random() * ids.length)]}"]`); if (b) b.click(); };
+  $('rndHat').onclick = () => { const b = $('hats').querySelector(`[data-hat="${deal('hat', Object.keys(HEADWEAR), id => id !== S.hat)}"]`); if (b) b.click(); };
   // glasses, worn with or without a hat
   const paintGlasses = () => { for (const c of $('glasses').querySelectorAll('button')) c.className = c.dataset.gl === S.glasses ? 'on' : ''; };
   for (const [id, g] of Object.entries(GLASSES)) { const b = document.createElement('button'); b.textContent = g.name; b.dataset.gl = id; b.onclick = () => { S.glasses = id; needBody = true; paintGlasses(); uiMeasures(); }; $('glasses').appendChild(b); }
   if (!GLASSES[S.glasses]) S.glasses = 'none'; paintGlasses();
-  $('rndGlasses').onclick = () => { const ids = Object.keys(GLASSES).filter(id => id !== S.glasses), b = $('glasses').querySelector(`[data-gl="${ids[Math.floor(Math.random() * ids.length)]}"]`); if (b) b.click(); };
+  $('rndGlasses').onclick = () => { const b = $('glasses').querySelector(`[data-gl="${deal('glasses', Object.keys(GLASSES), id => id !== S.glasses)}"]`); if (b) b.click(); };
   // On the Accessories tab the left and right arrow keys step through the shoes, wrapping round at the ends.
   window.addEventListener('keydown', e => {
     if (S.stage !== 3 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;
@@ -253,7 +254,6 @@ function initUI() {
   $('exMd').onclick = () => saveText(`sew-fantasy-${S.garment}.md`, docMD(docModel()), 'text/markdown');
   $('exJson').onclick = () => saveText(`sew-fantasy-${S.garment}.json`, docJSON(docModel()), 'application/json');
   $('exPrint').onclick = () => { const w = window.open(URL.createObjectURL(new Blob([docFile(true)], { type: 'text/html' })), '_blank'); if (!w) saveText(`sew-fantasy-${S.garment}.html`, docFile(false), 'text/html'); };
-  const anyOf = a => a[Math.floor(Math.random() * a.length)];
   // On Cloth → Categories the left and right arrow keys step through the group the garment was picked from, wrapping round at the ends.
   window.addEventListener('keydown', e => {
     if (S.stage !== 4 || !S.cat || !catIds || !catIds.includes(S.garment) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;
@@ -277,9 +277,9 @@ function initUI() {
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); setFull(!full); } else if (e.key === 'Escape' && full) { e.preventDefault(); setFull(false); }
   });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && full) setFull(false); else resize(); });   /* Esc in the browser's fullscreen never reaches the page as a key */
-  // Customize: a random cloth, print and colour. About half the time the print is plain, so the cloth itself shows.
-  const anyFab = not => { const print = Math.random() < 0.45 ? 'solid' : anyOf(Object.keys(SF.PRINTS).filter(p => p !== 'solid' && !SF.PRINTS[p].place)), c = new THREE.Color().setHSL(Math.random(), 0.35 + 0.5 * Math.random(), 0.3 + 0.4 * Math.random(), THREE.SRGBColorSpace);
-    return { cloth: anyOf(Object.keys(SF.CLOTHS).filter(id => id !== not)), print, colour: SF.PRINTS[print].ground || '#' + c.getHexString(THREE.SRGBColorSpace) }; };
+  // Customize: a random cloth, print and colour, the cloth and print dealt from their decks. About half the time the print is plain, so the cloth itself shows.
+  const anyFab = not => { const print = Math.random() < 0.45 ? 'solid' : deal('print', Object.keys(SF.PRINTS).filter(p => p !== 'solid' && !SF.PRINTS[p].place)), c = new THREE.Color().setHSL(Math.random(), 0.35 + 0.5 * Math.random(), 0.3 + 0.4 * Math.random(), THREE.SRGBColorSpace);
+    return { cloth: deal('cloth', Object.keys(SF.CLOTHS), id => id !== not), print, colour: SF.PRINTS[print].ground || '#' + c.getHexString(THREE.SRGBColorSpace) }; };
   // A fabric for every piece (zips keep their own look). alike: the left and the right piece of a pair share one.
   const eachPiece = (g, alike, fab) => { S.over = {}; const of = {}; for (const p of g.pieces) if (p.spec.kind !== 'zip') { const k = alike ? p.id.replace(/[LR](?=\d*$)/, '') : p.id; S.over[p.id] = of[k] = of[k] || fab(p); } };
   // Lab: another garment, never the one already chosen (SF.labLook). It starts as designed. The temperature T sets how far each change
@@ -295,9 +295,8 @@ function initUI() {
   ];
   for (const d of LAB) { const l = document.createElement('label'); l.className = 'sl'; l.title = d.tip; l.innerHTML = `<span>${d.label}</span><span class="val"></span><input type="range" id="lab-${d.key}" min="${d.min}" max="${d.max}" step="${d.step}">`;
     const inp = l.querySelector('input'), val = l.querySelector('.val'); inp.value = S.lab[d.key]; val.textContent = d.fmt(S.lab[d.key]); inp.oninput = () => { S.lab[d.key] = +inp.value; val.textContent = d.fmt(S.lab[d.key]); saveSettings(); }; $('labP').append(l); }
-  const labDeck = [];   // the garments Randomize has yet to deal, so none comes again before all have been shown
   $('rndType').onclick = () => {
-    const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes') }, Math.random, labDeck); if (!L) return;
+    const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes') }, Math.random, decks.garment ||= []); if (!L) return;
     setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; paintLab(L);
   };
   // one fabric for the whole garment

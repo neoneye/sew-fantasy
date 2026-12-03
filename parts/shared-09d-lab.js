@@ -61,15 +61,22 @@
       changes: kept.slice().sort((a, b) => order[a.kind] - order[b.kind]).map(c => ({ kind: c.kind, name: c.name, to: c.kind === 'fabric' && c.key === 'cloth' ? SF.CLOTHS[c.v].name : c.kind === 'fabric' && c.key === 'print' ? SF.PRINTS[c.v].name : '' })) };
   };
 
-  // A garment other than this one, with a look from labLook. Garments with too many fabrics of their own are passed over. Given a deck
-  // (an array kept between calls, at first empty), garments are dealt from it: a shuffled list of them all, each taken out as it is
-  // picked, so Randomize goes through every garment once before any comes again. When nothing left in it will do, it is shuffled anew.
-  SF.labPick = function (not, body, o, rnd = Math.random, deck = []) {
-    const shuffled = () => { const ids = Object.keys(SF.GARMENTS); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; } return ids; };
+  // Randomize, wherever it picks from a list, deals from a deck: a shuffled copy of the list (kept by the caller, at first empty), each
+  // taken out as it is dealt, so every one comes once before any comes again. One that will not do now (ok is false: the one already
+  // worn, say) stays in the deck for later. When nothing left in it will do, it is shuffled anew. null if nothing in the list will do.
+  SF.deal = function (deck, ids, ok = () => true, rnd = Math.random) {
+    const has = new Set(ids);
     for (let round = 0; round < 2; round++) {
-      if (round || !deck.length) deck.splice(0, deck.length, ...shuffled());
-      for (let i = 0; i < deck.length; i++) { const id = deck[i]; if (id === not || !SF.GARMENTS[id] || SF.fabricsOf(id).length > o.fabrics) continue; const L = SF.labLook(id, body, o, rnd); if (L) { deck.splice(i, 1); return L; } }
+      if (round || !deck.length) { const d = ids.slice(); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } deck.splice(0, deck.length, ...d); }
+      const i = deck.findIndex(id => has.has(id) && ok(id)); if (i >= 0) return deck.splice(i, 1)[0];
     }
     return null;
+  };
+
+  // A garment other than this one, with a look from labLook, dealt from the deck (see SF.deal). Garments with too many fabrics of their
+  // own are passed over.
+  SF.labPick = function (not, body, o, rnd = Math.random, deck = []) {
+    let L = null; SF.deal(deck, Object.keys(SF.GARMENTS), id => id !== not && SF.fabricsOf(id).length <= o.fabrics && !!(L = SF.labLook(id, body, o, rnd)), rnd);
+    return L;
   };
 
