@@ -295,8 +295,9 @@ function initUI() {
   ];
   for (const d of LAB) { const l = document.createElement('label'); l.className = 'sl'; l.title = d.tip; l.innerHTML = `<span>${d.label}</span><span class="val"></span><input type="range" id="lab-${d.key}" min="${d.min}" max="${d.max}" step="${d.step}">`;
     const inp = l.querySelector('input'), val = l.querySelector('.val'); inp.value = S.lab[d.key]; val.textContent = d.fmt(S.lab[d.key]); inp.oninput = () => { S.lab[d.key] = +inp.value; val.textContent = d.fmt(S.lab[d.key]); saveSettings(); }; $('labP').append(l); }
+  const labDeck = [];   // the garments Randomize has yet to deal, so none comes again before all have been shown
   $('rndType').onclick = () => {
-    const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes') }); if (!L) return;
+    const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes') }, Math.random, labDeck); if (!L) return;
     setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; paintLab(L);
   };
   // one fabric for the whole garment

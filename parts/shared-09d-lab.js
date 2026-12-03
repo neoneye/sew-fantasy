@@ -61,10 +61,15 @@
       changes: kept.slice().sort((a, b) => order[a.kind] - order[b.kind]).map(c => ({ kind: c.kind, name: c.name, to: c.kind === 'fabric' && c.key === 'cloth' ? SF.CLOTHS[c.v].name : c.kind === 'fabric' && c.key === 'print' ? SF.PRINTS[c.v].name : '' })) };
   };
 
-  // A garment other than this one, with a look from labLook. Garments with too many fabrics of their own are passed over.
-  SF.labPick = function (not, body, o, rnd = Math.random) {
-    const ids = Object.keys(SF.GARMENTS).filter(g => g !== not); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-    for (const id of ids) { if (SF.fabricsOf(id).length > o.fabrics) continue; const L = SF.labLook(id, body, o, rnd); if (L) return L; }
+  // A garment other than this one, with a look from labLook. Garments with too many fabrics of their own are passed over. Given a deck
+  // (an array kept between calls, at first empty), garments are dealt from it: a shuffled list of them all, each taken out as it is
+  // picked, so Randomize goes through every garment once before any comes again. When nothing left in it will do, it is shuffled anew.
+  SF.labPick = function (not, body, o, rnd = Math.random, deck = []) {
+    const shuffled = () => { const ids = Object.keys(SF.GARMENTS); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; } return ids; };
+    for (let round = 0; round < 2; round++) {
+      if (round || !deck.length) deck.splice(0, deck.length, ...shuffled());
+      for (let i = 0; i < deck.length; i++) { const id = deck[i]; if (id === not || !SF.GARMENTS[id] || SF.fabricsOf(id).length > o.fabrics) continue; const L = SF.labLook(id, body, o, rnd); if (L) { deck.splice(i, 1); return L; } }
+    }
     return null;
   };
 

@@ -181,6 +181,13 @@
         for (const [pid, f] of Object.entries(L.over)) { const p = g.byId[pid]; if (p) assert(SF.misfit(f.cloth, G, SF.pieceFab(p, f0, {}).cloth) <= o.misfit, `${tag}: ${pid} in ${f.cloth}`); } } }
     assert(SF.labLook('tutu', b, { temp: 1, misfit: 1, fabrics: 1, changes: 5 }) === null, 'a garment of several fabrics is passed over when only one is allowed');
   }, true);
+  SewTests.add('lab: Randomize deals every garment once before any comes again, and never the one already worn', () => {
+    const look = SF.labLook, all = Object.keys(SF.GARMENTS), deck = [], seen = []; let n = 3, not = all[5];
+    SF.labLook = id => ({ id });   // the deal is what is tested here, not the look
+    try { for (let i = 0; i < 3 * all.length; i++) { const L = SF.labPick(not, null, { fabrics: Infinity }, () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648, deck); assert(L && L.id !== not, `pick ${i}: ${L && L.id} again`); seen.push(not = L.id); } }
+    finally { SF.labLook = look; }
+    for (let r = 0; r < 3; r++) { const round = new Set(seen.slice(r * all.length, (r + 1) * all.length)); assert(round.size === all.length, `round ${r}: ${all.length - round.size} garments came twice`); }
+  });
   SewTests.add('categories: every garment is in a product group, every texture in a texture group, and the table of fabrics is right', () => {
     const all = Object.keys(SF.GARMENTS), listed = new Set(SF.PRODUCTS.flatMap(g => g.ids)), cl = new Set(SF.TEXTURES.flatMap(t => t.cloths)), pr = new Set(SF.TEXTURES.flatMap(t => t.prints));
     for (const id of all) assert(listed.has(id), `${id} is in no product group`);
