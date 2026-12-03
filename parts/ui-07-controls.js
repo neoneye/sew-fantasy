@@ -312,10 +312,17 @@ function initUI() {
   ];
   for (const d of LAB) { const l = document.createElement('label'); l.className = 'sl'; l.title = d.tip; l.innerHTML = `<span>${d.label}</span><span class="val"></span><input type="range" id="lab-${d.key}" min="${d.min}" max="${d.max}" step="${d.step}">`;
     const inp = l.querySelector('input'), val = l.querySelector('.val'); inp.value = S.lab[d.key]; val.textContent = d.fmt(S.lab[d.key]); inp.oninput = () => { S.lab[d.key] = +inp.value; val.textContent = d.fmt(S.lab[d.key]); saveSettings(); }; $('labP').append(l); }
-  $('rndType').onclick = () => {
+  // Some garments take seconds to draft, and a look of several new fabrics needs a texture for each, so it is done in steps with
+  // the progress box if it takes long (see busy).
+  const RND_STEPS = { figure: [50, 'Building the figure'], pieces: [60, 'Cutting the pieces'] };
+  $('rndType').onclick = () => busy(async step => {
+    await step(2, 'Picking a garment');
     const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes') }, Math.random, decks.garment ||= []); if (!L) return;
     setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; paintLab(L);
-  };
+    await step(30, 'Drafting the garment');
+    for (const next of rebuildSteps()) await step(...RND_STEPS[next]);
+    await step(92, 'Drawing'); wake(); tick(0); render();
+  }, $('rndType'));
   // one fabric for the whole garment
   $('rndFab').onclick = () => { if (S.sel) select(null); setFab(anyFab(S.fabric.cloth)); };
   // a different fabric for every piece (zips keep their own look)

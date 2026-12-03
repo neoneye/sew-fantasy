@@ -1,17 +1,25 @@
 // -------- start
-// The start takes a second or two, most of it drafting the garment and building the figure and its pieces. Between
-// those steps the browser is let draw the loading box over the view (#loading): what is being done and how far it has got. Until
-// it is done, clicks and keys are held back from the page, which is not ready for them. A still (?still, for pictures) and a page
-// nobody can see go straight through.
-let starting = true;
-for (const ev of ['keydown', 'keyup', 'pointerdown', 'click', 'dblclick', 'wheel', 'input', 'change']) addEventListener(ev, e => { if (starting) e.stopImmediatePropagation(); }, { capture: true, passive: true });
+// Long work, done in steps with the progress box over the view (#loading) between them: what is being done and how far it has
+// got. The start is such work, and so is the Lab's Randomize, whose garment may need a slow draft and several new fabrics.
+// Between the steps the browser is let draw the box; until the work is done, clicks and keys are held back from the page and the
+// view is not drawn (frame), since the page is half way between one garment and the next. A still (?still, for pictures) and a
+// page nobody can see go straight through.
+let holding = true;
+for (const ev of ['keydown', 'keyup', 'pointerdown', 'click', 'dblclick', 'wheel', 'input', 'change']) addEventListener(ev, e => { if (holding) e.stopImmediatePropagation(); }, { capture: true, passive: true });
 const loaded = (pct, text) => { $('loadingPct').textContent = pct + '%'; $('loadingBar').style.width = pct + '%'; $('loadingStep').textContent = text; $('loading').setAttribute('aria-valuenow', pct); };
 const breathe = () => STILL || document.hidden ? null : new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 250); });   // after the next paint; the timer is for a page hidden meanwhile
+// run(step) does the work, calling `await step(pct, text)` between its parts. With a button (the one pressed): it says it is
+// working, and the pointer is the busy one, drawn before the work starts, so a press is answered at once; the box is shown only
+// at the first step after a quarter of a second, so quick work does not flash it over the figure.
+async function busy(run, button = null) {
+  holding = true; const t0 = performance.now(), box = $('loading'), was = button && button.textContent; let first = true;
+  box.hidden = !!button; document.body.classList.add('busy'); if (button) { button.textContent = 'Working\u2026'; button.classList.add('working'); }
+  const step = async (pct, text) => { loaded(pct, text); if (button && !first) { if (performance.now() - t0 < 250) return; box.hidden = false; } first = false; const p = breathe(); if (p) await p; };
+  try { await run(step); } finally { holding = false; box.hidden = true; document.body.classList.remove('busy'); if (button) { button.textContent = was; button.classList.remove('working'); } }   // at once: it stands where the figure is
+}
 // How far it has got after each step, from what the steps took on average (they differ from garment to garment)
 const LOAD_STEPS = { figure: [38, 'Building the figure'], pieces: [66, 'Cutting the pieces'] };
-const startDone = () => { starting = false; $('loading').remove(); };   // at once: it stands where the figure is
-(async () => { try {
-  const step = async (pct, text) => { loaded(pct, text); const p = breathe(); if (p) await p; };
+busy(async step => { try {
   await step(2, 'Drafting the garment');
   initUI(); initPicture();
   setGarment(S.garment); S.op = +(Q.get('op') || 0); S.opT = +(Q.get('t') || 0);
@@ -38,6 +46,5 @@ const startDone = () => { starting = false; $('loading').remove(); };   // at on
     if (Q.has('az')) { const a = +Q.get('az') * PI / 180, t = controls.target, d = camera.position.distanceTo(t) * (+(Q.get('zoom') || 1)), el = +(Q.get('el') || 12) * PI / 180; camera.position.set(t.x + d * Math.sin(a) * Math.cos(el), t.y + d * Math.sin(el), t.z + d * Math.cos(a) * Math.cos(el)); controls.update(); }
     resize(); render(); document.title = 'ready';
     if (Q.has('export')) { const im = new Image(); im.src = exportURL(); im.style.cssText = 'position:fixed;inset:0;height:100vh;z-index:99;background:#000'; document.body.appendChild(im); }
-  } else { wake(); frame(); }
-  startDone();
-} catch (e) { startDone(); showErr(e); } })();
+  } else { wake(); holding = false; frame(); }
+} catch (e) { showErr(e); } });

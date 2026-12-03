@@ -83,8 +83,11 @@
   #mcap .ph div { flex: 1; min-height: 34px; display: flex; align-items: center; }
   #mcap .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; color: var(--dim); font-size: 11.5px; }
   #mcap .legend i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
-  /* While the page starts: what it is doing and how far it has got, over the empty view. Removed once the figure is drawn. */
-  #loading { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(280px, 70%); z-index: 2; color: var(--dim); font-size: 14px; }
+  /* Long work (the start, the Lab's Randomize): what is being done and how far it has got, over the view. See busy(). */
+  #loading { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(300px, 80%); z-index: 2; color: var(--dim); font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }   /* a card of its own: it may stand over the figure */
+  #loading[hidden] { display: none; }
+  body.busy, body.busy * { cursor: progress !important; }
+  button.working { color: var(--acc); border-color: var(--acc); }
   #loading > div { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
   #loading b { color: var(--txt); font-weight: 600; font-variant-numeric: tabular-nums; }
   #loading > i { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
