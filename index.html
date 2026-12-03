@@ -8,6 +8,20 @@ layout: null
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sew Fantasy</title>
+<script>
+// Google Analytics, only on the published site. Not on localhost, the local Flask server, a page opened from disk, a
+// copy published by someone else, or in a browser driven by a test or a script. The documentation has the same check.
+if (location.hostname === 'neoneye.github.io' && !navigator.webdriver) {
+  const ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-2F6NE7JWTR';
+  document.head.appendChild(ga);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date());
+  gtag('config', 'G-2F6NE7JWTR');
+}
+</script>
 <style>
 {% include_relative parts/style.css -%}
 </style>
