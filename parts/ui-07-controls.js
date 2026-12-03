@@ -347,16 +347,31 @@ function initUI() {
   $('xray').checked = S.xray; $('xray').oninput = e => { S.xray = e.target.checked; };
   $('turn').oninput = e => (S.turn = e.target.checked);
   $('save').onclick = saveImage;
-  // Studio backdrop: a row of backdrops, then three colours, the sliders and a button for another pattern of the same kind.
+  // Studio backdrop: a row of backdrops, then its colours and its sliders in groups (paint, cloth, print, light, vignette),
+  // and a button for another pattern of the same kind. The print's own colours and repeat show only when there is a print.
   const uiBackdrop = () => {
     const st = $('bdStyles'), P = $('bdP'); st.innerHTML = ''; P.innerHTML = ''; applyBackdrop();
     for (const [id, b] of Object.entries(BACKDROPS)) { const bt = document.createElement('button'); bt.textContent = b.name; bt.className = S.backdrop.style === id ? 'on' : ''; bt.onclick = () => { S.backdrop = backdropOf(id); saveSettings(); uiBackdrop(); }; st.appendChild(bt); }
     if (S.backdrop.style === 'none') return;
-    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px'; row.style.flexWrap = 'wrap';
-    for (const [k, label] of [['a', 'Cloth'], ['b', 'Mottle'], ['g', 'Light']]) { const pair = document.createElement('label'); pair.style.cssText = 'display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-right:10px'; pair.textContent = label; const inp = document.createElement('input'); inp.type = 'color'; inp.value = S.backdrop[k]; inp.oninput = () => { S.backdrop[k] = inp.value; applyBackdrop(); saveSettings(); }; pair.appendChild(inp); row.appendChild(pair); }   // each name stays with its swatch when the row wraps
-    P.appendChild(row);
-    for (const d of BD_SLIDERS) slider(P, d, () => S.backdrop[d.key], v => { S.backdrop[d.key] = v; applyBackdrop(); saveSettings(); });
-    const r2 = document.createElement('div'); r2.className = 'row'; r2.style.marginTop = '6px'; const nb = document.createElement('button'); nb.textContent = 'New pattern'; nb.title = 'Another mottling of the same kind'; nb.onclick = () => { S.backdrop.seed = 1 + Math.floor(Math.random() * 9999); applyBackdrop(); saveSettings(); }; r2.appendChild(nb); P.appendChild(r2);
+    const B = S.backdrop, set = () => { applyBackdrop(); saveSettings(); };
+    const colours = (keys) => {   // each name stays with its swatch when the row wraps
+      const row = document.createElement('div'); row.className = 'row bdCols';
+      for (const [k, label] of keys) { const pair = document.createElement('label'); pair.textContent = label; const inp = document.createElement('input'); inp.type = 'color'; inp.value = B[k]; inp.oninput = () => { B[k] = inp.value; set(); }; pair.appendChild(inp); row.appendChild(pair); }
+      P.appendChild(row);
+    };
+    colours([['a', 'Cloth'], ['b', 'Mottle'], ['g', 'Light']]);
+    for (const grp of ['Paint', 'Cloth', 'Print', 'Light', 'Vignette']) {
+      const h = document.createElement('div'); h.className = 'bdHead'; h.textContent = grp; P.appendChild(h);
+      if (grp === 'Print') {
+        const seg = document.createElement('div'); seg.className = 'seg';
+        for (const [id, name] of Object.entries(BD_PRINTS)) { const bt = document.createElement('button'); bt.textContent = name; bt.className = B.print === id ? 'on' : ''; bt.onclick = () => { B.print = id; set(); uiBackdrop(); }; seg.appendChild(bt); }
+        P.appendChild(seg);
+        if (B.print === 'none') continue;
+        colours([['p', 'Print'], ['q', B.print === 'stripes' ? 'Stripe' : 'Flowers']]);
+      }
+      for (const d of BD_SLIDERS) if (d.group === grp) slider(P, d, () => B[d.key], v => { B[d.key] = v; set(); });
+    }
+    const r2 = document.createElement('div'); r2.className = 'row'; r2.style.marginTop = '10px'; const nb = document.createElement('button'); nb.textContent = 'New pattern'; nb.title = 'Another mottling of the same kind'; nb.onclick = () => { S.backdrop.seed = 1 + Math.floor(Math.random() * 9999); applyBackdrop(); saveSettings(); }; r2.appendChild(nb); P.appendChild(r2);
   };
   uiBackdrop();
   // click a piece on the table

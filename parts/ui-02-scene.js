@@ -83,15 +83,33 @@ const BACKDROPS = {
   teal: { name: 'Old-master teal', a: '#3d5a52', b: '#2f7f86', g: '#7f9cc8', mottle: 85, size: 100, glow: 60, gsize: 190, gy: 190, vig: 45, crease: 60, floor: -5 },
   midnight: { name: 'Midnight blue', a: '#101d33', b: '#27405f', g: '#5f9fdc', mottle: 70, size: 120, glow: 65, gsize: 120, gy: 130, vig: 60, crease: 0, floor: -10 },
   blush: { name: 'Blush on blue', a: '#3f69a8', b: '#7a7fc0', g: '#f4a9a6', mottle: 60, size: 140, glow: 95, gsize: 210, gy: 160, vig: 30, crease: 0, floor: 0 },
+  canvas: { name: 'Tan canvas', a: '#8f7656', b: '#c2aa82', g: '#d9c7a2', mottle: 75, size: 70, edge: 25, speck: 15, glow: 35, gsize: 260, gy: 150, vig: 45, vsize: 40, crease: 15, floor: 0 },
+  oxblood: { name: 'Oxblood paint', a: '#2e1c1b', b: '#6a4b42', g: '#8c6c5e', mottle: 80, size: 110, edge: 35, glow: 30, gsize: 220, gy: 170, vig: 50, crease: 35, floor: -10 },
+  rose: { name: 'Dusty rose paper', a: '#9c6f69', b: '#b0837b', g: '#d3aba0', mottle: 10, size: 200, glow: 55, gsize: 320, gy: 150, vig: 55, vsize: 45, vsoft: 85, vround: 60, crease: 0, floor: 0 },
+  seventies: { name: 'Seventies brown', a: '#2a1c1f', b: '#4a3134', g: '#c3825f', mottle: 25, size: 180, glow: 75, gsize: 230, gy: 140, vig: 75, vsize: 60, vsoft: 80, vround: 80, crease: 0, floor: -15 },
+  portrait: { name: 'School portrait', a: '#262b33', b: '#3e4650', g: '#8d959e', mottle: 45, size: 210, speck: 16, glow: 60, gsize: 150, gy: 175, vig: 65, vsize: 55, vsoft: 70, vround: 100, crease: 0, floor: 0 },
+  tiedye: { name: 'Eighties tie-dye', a: '#1d3550', b: '#a6c8d8', g: '#d4e6ee', mottle: 100, size: 75, edge: 85, glow: 25, gsize: 260, gy: 160, vig: 40, crease: 45, floor: 0 },
+  velvet: { name: 'Plum velvet drape', a: '#41364c', b: '#5c4f68', g: '#9b8fae', mottle: 25, size: 160, folds: 85, fw: 50, glow: 30, gsize: 300, gy: 170, vig: 45, crease: 55, floor: 5 },
+  medallion: { name: 'Medallion wallpaper', a: '#cdb5ab', b: '#d9c4ba', g: '#ead9cf', mottle: 20, size: 140, print: 'medallions', p: '#7b5b4b', q: '#7b5b4b', ps: 75, glow: 25, gsize: 300, gy: 170, vig: 40, crease: 0, floor: -20 },
+  bouquet: { name: 'Bouquet wallpaper', a: '#a5a993', b: '#b3b7a2', g: '#d2d5c3', mottle: 15, size: 140, print: 'bouquets', p: '#3f6b52', q: '#e08a96', ps: 70, glow: 30, gsize: 300, gy: 170, vig: 40, crease: 0, floor: -20 },
+  regency: { name: 'Striped wallpaper', a: '#c9ae7d', b: '#d8c193', g: '#eadcbc', mottle: 35, size: 120, print: 'sprigs', p: '#7fae96', q: '#c4473d', ps: 70, speck: 8, glow: 25, gsize: 300, gy: 170, vig: 45, crease: 0, floor: -20 },
 };
+// The prints a backdrop can carry on its wall, by number for the shader; 'none' is the plain painted cloth.
+const BD_PRINTS = { none: 'No print', stripes: 'Stripes', sprigs: 'Striped sprigs', medallions: 'Medallions', bouquets: 'Bouquets' };
 const BD_SLIDERS = [
-  { key: 'mottle', label: 'Mottling', min: 0, max: 100, step: 1, unit: '%' }, { key: 'size', label: 'Blotch size', min: 40, max: 320, step: 5 },
-  { key: 'glow', label: 'Light pool', min: 0, max: 100, step: 1, unit: '%' }, { key: 'gsize', label: 'Light pool size', min: 60, max: 450, step: 5 }, { key: 'gy', label: 'Light pool height', min: 0, max: 320, step: 5 },
-  { key: 'vig', label: 'Dark corners', min: 0, max: 100, step: 1, unit: '%' }, { key: 'crease', label: 'Creases', min: 0, max: 100, step: 1, unit: '%' }, { key: 'floor', label: 'Floor, darker to lighter', min: -40, max: 40, step: 1, unit: '%' },
+  { key: 'mottle', group: 'Paint', label: 'Mottling', min: 0, max: 100, step: 1, unit: '%' }, { key: 'size', group: 'Paint', label: 'Blotch size', min: 40, max: 320, step: 5 },
+  { key: 'edge', group: 'Paint', label: 'Blotch edges, soft to sharp', min: 0, max: 100, step: 1, unit: '%' }, { key: 'speck', group: 'Paint', label: 'Speckles', min: 0, max: 100, step: 1, unit: '%' },
+  { key: 'folds', group: 'Cloth', label: 'Hanging folds', min: 0, max: 100, step: 1, unit: '%' }, { key: 'fw', group: 'Cloth', label: 'Fold width', min: 20, max: 120, step: 1 },
+  { key: 'crease', group: 'Cloth', label: 'Creases', min: 0, max: 100, step: 1, unit: '%' }, { key: 'floor', group: 'Cloth', label: 'Floor, darker to lighter', min: -40, max: 40, step: 1, unit: '%' },
+  { key: 'ps', group: 'Print', label: 'Print repeat', min: 30, max: 160, step: 1 },
+  { key: 'glow', group: 'Light', label: 'Light pool', min: 0, max: 100, step: 1, unit: '%' }, { key: 'gsize', group: 'Light', label: 'Light pool size', min: 60, max: 450, step: 5 }, { key: 'gy', group: 'Light', label: 'Light pool height', min: 0, max: 320, step: 5 },
+  { key: 'vig', group: 'Vignette', label: 'Vignette', min: 0, max: 100, step: 1, unit: '%' }, { key: 'vsize', group: 'Vignette', label: 'Vignette reach', min: 0, max: 100, step: 1, unit: '%' },
+  { key: 'vsoft', group: 'Vignette', label: 'Vignette softness', min: 0, max: 100, step: 1, unit: '%' }, { key: 'vround', group: 'Vignette', label: 'Vignette, oval to round', min: 0, max: 100, step: 1, unit: '%' },
 ];
-const backdropOf = id => ({ style: id, a: '#5c5c5c', b: '#c2c2c2', g: '#d0d0d0', mottle: 50, size: 130, glow: 30, gsize: 230, gy: 160, vig: 40, crease: 0, floor: 0, seed: 1, ...BACKDROPS[id], name: undefined });
+const BD_COLOURS = ['a', 'b', 'g', 'p', 'q'];
+const backdropOf = id => ({ style: id, a: '#5c5c5c', b: '#c2c2c2', g: '#d0d0d0', mottle: 50, size: 130, edge: 0, speck: 0, folds: 0, fw: 45, print: 'none', p: '#6b4f3f', q: '#c9706a', ps: 70, glow: 30, gsize: 230, gy: 160, vig: 40, vsize: 50, vsoft: 50, vround: 0, crease: 0, floor: 0, seed: 1, ...BACKDROPS[id], name: undefined });
 S.backdrop = backdropOf(BACKDROPS[Q.get('backdrop')] ? Q.get('backdrop') : 'none');
-if (!STILL) try { const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'), bd = o && o.backdrop; if (bd && !Q.has('backdrop') && BACKDROPS[bd.style]) { const h = backdropOf(bd.style); for (const d of BD_SLIDERS) if (typeof bd[d.key] === 'number' && bd[d.key] >= d.min && bd[d.key] <= d.max) h[d.key] = bd[d.key]; for (const k of ['a', 'b', 'g']) if (/^#[0-9a-f]{6}$/i.test(bd[k] || '')) h[k] = bd[k]; if (typeof bd.seed === 'number') h.seed = bd.seed; S.backdrop = h; } } catch (e) { /* no storage */ }
+if (!STILL) try { const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'), bd = o && o.backdrop; if (bd && !Q.has('backdrop') && BACKDROPS[bd.style]) { const h = backdropOf(bd.style); for (const d of BD_SLIDERS) if (typeof bd[d.key] === 'number' && bd[d.key] >= d.min && bd[d.key] <= d.max) h[d.key] = bd[d.key]; for (const k of BD_COLOURS) if (/^#[0-9a-f]{6}$/i.test(bd[k] || '')) h[k] = bd[k]; if (BD_PRINTS[bd.print]) h.print = bd.print; if (typeof bd.seed === 'number') h.seed = bd.seed; S.backdrop = h; } } catch (e) { /* no storage */ }
 // The mottling is the costly part (some two hundred noise samples a point), so it is painted once into a picture of the
 // unrolled cloth whenever a setting changes, and the view only looks that picture up. The pool of light and the dark
 // corners depend on where the camera is, and are cheap, so they are added on screen.
@@ -106,10 +124,10 @@ const bdBake = (() => {
   const rt = new THREE.WebGLRenderTarget(2048, 1024, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping });
   const mat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, toneMapped: false,
-    uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uMot: { value: 0.5 }, uScale: { value: 130 }, uCrease: { value: 0 }, uSeed: { value: 1 } },
+    uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uMot: { value: 0.5 }, uScale: { value: 130 }, uCrease: { value: 0 }, uSeed: { value: 1 }, uEdge: { value: 0.2 }, uFold: { value: 0 }, uFn: { value: 64 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `
-      varying vec2 vUv; uniform vec3 uA, uB; uniform float uMot, uScale, uCrease, uSeed;
+      varying vec2 vUv; uniform vec3 uA, uB; uniform float uMot, uScale, uCrease, uSeed, uEdge, uFold, uFn;
       ${BD_POS}
       float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -117,13 +135,18 @@ const bdBake = (() => {
                    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
       float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 11.7; a *= 0.5; } return s / 0.96875; }
       void main() {
-        vec3 p = clothAt(vUv) / uScale + uSeed * 13.37;
+        vec3 c = clothAt(vUv), p = c / uScale + uSeed * 13.37;
         vec3 w = vec3(fbm(p + 3.1), fbm(p + 7.7), fbm(p + 1.3)) - 0.5;          // the blotches are pulled about, like paint sponged on
-        float n = fbm(p + 2.2 * w), m = smoothstep(0.3, 0.7, n);
+        float n = fbm(p + 2.2 * w), m = smoothstep(0.5 - uEdge, 0.5 + uEdge, n);   // uEdge: half the width of a blotch's edge, from soft to cut sharp, as dye
         vec3 col = mix(uA, uB, m * uMot);
         col *= 1.0 + 0.5 * uMot * (fbm(p * 2.7 + 9.0 + w) - 0.5);                // finer light and dark in the paint
         float ln = noise(p * 2.6 + 5.0 * w), ridge = pow(1.0 - abs(2.0 * ln - 1.0), 26.0);   // creases: thin wandering lines where the cloth was folded
         col *= 1.0 - 0.3 * uCrease * ridge * (0.4 + 0.6 * noise(p * 1.3 + 40.0));
+        // hanging folds: uFn of them round the wall, wandering a little, their crests catching the light as velvet does; they
+        // hang down the wall and spread out a little way over the floor
+        float ph = vUv.x * uFn * 6.283185307 + 6.0 * (fbm(c / 300.0 + 4.0 + uSeed) - 0.5), fs = sin(ph) + 0.35 * sin(2.0 * ph + 4.0 * fbm(c / 90.0 + 9.0));
+        float on = smoothstep(${(BD_R - BD_CR - 200).toFixed(1)}, ${(BD_R - BD_CR + BD_CR * PI / 2).toFixed(1)}, vUv.y * ${BD_LEN.toFixed(3)});
+        col *= 1.0 + uFold * on * (0.36 * fs + 0.45 * pow(max(fs, 0.0), 5.0) - 0.08);
         gl_FragColor = vec4(col, 0.55 + 0.45 * smoothstep(0.2, 0.8, fbm(p * 0.9 + 21.0 + w)));   // the fourth value: how unevenly the pool of light takes
       }`,
   });
@@ -138,16 +161,101 @@ const backdrop = (() => {
   for (let k = 0; k < P.count; k++) { const r = Math.hypot(P.getX(k), P.getZ(k)), y = P.getY(k), sLen = y <= 0 ? r : y < BD_CR - 1e-6 ? f + BD_CR * Math.atan2(r - f, BD_CR - y) : f + BD_CR * PI / 2 + y - BD_CR; U.setY(k, sLen / BD_LEN); }   // the picture runs along the cloth by length, as it was painted
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, toneMapped: false,
-    uniforms: { uTex: { value: bdBake.rt.texture }, uG: { value: new THREE.Color() }, uGlow: { value: 0.3 }, uGsize: { value: 230 }, uGy: { value: 160 }, uVig: { value: 0.4 }, uFloor: { value: 0 }, uOrg: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(1, 1) } },
+    uniforms: { uTex: { value: bdBake.rt.texture }, uG: { value: new THREE.Color() }, uGlow: { value: 0.3 }, uGsize: { value: 230 }, uGy: { value: 160 }, uVig: { value: 0.4 }, uVsize: { value: 0.5 }, uVsoft: { value: 0.5 }, uVround: { value: 0 }, uFloor: { value: 0 }, uSpeck: { value: 0 }, uPrint: { value: 0 }, uP: { value: new THREE.Color() }, uQ: { value: new THREE.Color() }, uPn: { value: 41 }, uBase: { value: 0.5 }, uOrg: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(1, 1) } },
     vertexShader: 'varying vec3 vP; varying vec2 vUv; void main() { vP = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-      varying vec3 vP; varying vec2 vUv; uniform sampler2D uTex; uniform vec3 uG, uC; uniform float uGlow, uGsize, uGy, uVig, uFloor; uniform vec2 uRes, uOrg;
+      varying vec3 vP; varying vec2 vUv; uniform sampler2D uTex; uniform vec3 uG, uC, uP, uQ; uniform float uGlow, uGsize, uGy, uVig, uVsize, uVsoft, uVround, uFloor, uSpeck, uPrint, uPn, uBase; uniform vec2 uRes, uOrg;
+      // The print on the wall is drawn here, at the screen's own sharpness, from shapes measured in cm: A is the size of a
+      // pixel there, so every edge is smoothed over one pixel however near or far the camera is.
+      float A;
+      float fill(float d) { return 1.0 - smoothstep(-A, A, d); }
+      float fill2(float d, float a) { return 1.0 - smoothstep(-a, a, d); }
+      mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+      float leaf(vec2 p, float L, float W) { float t = clamp(p.y / L, -1.0, 1.0); return max(abs(p.x) - W * (1.0 - t * t), abs(p.y) - L); }   // pointed at both ends, along y
+      float petals(vec2 p, float r, float n) { float a = atan(p.y, p.x); return length(p) - r * (0.62 + 0.38 * abs(cos(a * n * 0.5))); }
+      float oval(vec2 p, vec2 r) { return (length(p / r) - 1.0) * min(r.x, r.y); }
+      vec3 flower(vec3 col, vec2 p, float r, vec3 c) {   // a rose seen from above: petals, a ring of shadow, a pale heart
+        col = mix(col, c, fill(petals(p, r, 5.0)));
+        col = mix(col, c * 0.72, fill(abs(length(p) - r * 0.5) - r * 0.07));
+        return mix(col, mix(c, vec3(1.0, 0.93, 0.7), 0.55), fill(length(p) - r * 0.2));
+      }
+      vec3 leaves(vec3 col, vec2 p, float r, float n, float a0, vec3 c) {   // n leaves round a point, as a sprig's or a bouquet's
+        for (int i = 0; i < 7; i++) { if (float(i) >= n) break; float a = a0 + 6.283185 * float(i) / n; vec2 q = rot(-a) * p - vec2(0.0, r * 1.55); col = mix(col, c, fill(leaf(q, r * 0.75, r * 0.28))); }
+        return col;
+      }
+      vec3 paper(vec2 X, vec3 g, vec3 P, vec3 Q, float W) {   // X: round and up the wall, in cm; g: the ground; W: one repeat across
+        vec3 col = g;
+        if (uPrint < 2.5) {   // stripes; with sprigs, small roses down the broad stripe of ground
+          float x = mod(X.x, W), y = X.y, b = abs(x - 0.3 * W);
+          col = mix(col, uPrint < 1.5 ? Q : mix(g, P, 0.6), fill(b - 0.075 * W));
+          col = mix(col, P, fill(abs(b - 0.068 * W) - 0.005 * W));
+          col = mix(col, g, fill(length(vec2(b, mod(y, 0.07 * W) - 0.035 * W)) - 0.014 * W));   // a chain of dots down its middle
+          col = mix(col, P, fill(abs(abs(x - 0.3 * W) - 0.17 * W) - 0.004 * W));
+          col = mix(col, P, fill(length(vec2(abs(x - 0.6 * W), mod(y, 0.03 * W) - 0.015 * W)) - 0.006 * W));   // a dotted line
+          if (uPrint > 1.5) {
+            vec2 p = vec2(x - 0.8 * W, mod(y, 0.45 * W) - 0.225 * W);
+            col = leaves(col, p, 0.05 * W, 3.0, 0.5, P * 0.75);
+            col = flower(col, p, 0.065 * W, Q);
+          }
+        } else {   // medallions and roses in turn, or bouquets on a pale trail; each column half a repeat lower than the last
+          float H = uPrint < 3.5 ? 1.3 * W : W, col0 = floor(X.x / W), y = X.y + (mod(col0, 2.0) > 0.5 ? 0.5 * H : 0.0), row = floor(y / H);
+          vec2 p = vec2(mod(X.x, W) - 0.5 * W, mod(y, H) - 0.5 * H), m = vec2(abs(p.x), p.y);
+          if (uPrint < 3.5) {
+            float e = 0.5 * W - m.x, u = p.x, t = 0.022 * W;   // a lattice band down each column's edge
+            float lat = min(abs(fract((u + y) / t) - 0.5), abs(fract((u - y) / t) - 0.5)) * t - 0.0025 * W;
+            col = mix(col, P, fill(max(lat, e - 0.06 * W))); col = mix(col, P, fill(abs(e - 0.06 * W) - 0.004 * W));
+            if (mod(col0 + row, 2.0) < 0.5) {
+              vec2 r = vec2(0.15 * W, 0.2 * W);
+              col = mix(col, P, fill(abs(oval(p, r)) - 0.008 * W));
+              vec2 k = p / (r * 0.8); float a = atan(k.y, k.x), ka = (floor(a / 0.349066) + 0.5) * 0.349066;   // eighteen dots inside the ring
+              col = mix(col, P, fill(length(p - vec2(cos(ka), sin(ka)) * r * 0.8) - 0.007 * W));
+              col = flower(col, p, 0.06 * W, Q);
+              for (int i = 0; i < 2; i++) { float s = i == 0 ? 1.0 : -1.0;   // scrolls above and below, mirrored left and right
+                col = mix(col, P, fill(leaf(rot(-0.8 * s) * (m - vec2(0.13 * W, s * 0.22 * W)), 0.07 * W, 0.022 * W)));
+                col = mix(col, P, fill(abs(length(m - vec2(0.2 * W, s * 0.3 * W)) - 0.03 * W) - 0.006 * W)); }
+              col = mix(col, P, fill(leaf(m - vec2(0.0, 0.28 * W), 0.05 * W, 0.02 * W)));
+            } else {
+              col = leaves(col, p, 0.06 * W, 6.0, 0.3, P);
+              col = flower(col, p - vec2(-0.05 * W, 0.05 * W), 0.05 * W, Q); col = flower(col, p - vec2(0.06 * W, 0.03 * W), 0.045 * W, Q);
+              col = flower(col, p - vec2(0.0, -0.05 * W), 0.055 * W, Q);
+            }
+          } else {
+            vec3 pale = mix(g, vec3(1.0, 0.98, 0.92), 0.4);
+            float tx = 0.2 * W * sin(6.283185 * mod(y, H) / H), d = abs(p.x - tx) - 0.018 * W;   // the trail behind
+            col = mix(col, pale, fill(d));
+            for (int i = 0; i < 4; i++) { float yy = (float(i) + 0.5) / 4.0 * H - 0.5 * H; vec2 q = p - vec2(0.2 * W * sin(6.283185 * (yy + 0.5 * H) / H), yy);
+              col = mix(col, pale, fill(petals(q, 0.055 * W, 6.0))); col = mix(col, pale, fill(leaf(rot(1.2) * (q - vec2(0.07 * W, 0.0)), 0.055 * W, 0.02 * W))); }
+            col = leaves(col, p, 0.115 * W, 7.0, 0.2, P);
+            col = flower(col, p - vec2(-0.1 * W, 0.045 * W), 0.115 * W, Q);
+            col = flower(col, p - vec2(0.115 * W, 0.07 * W), 0.095 * W, mix(Q, vec3(1.0, 0.85, 0.4), 0.45));
+            col = flower(col, p - vec2(0.015 * W, -0.1 * W), 0.105 * W, mix(Q, vec3(0.6, 0.85, 0.85), 0.35));
+            col = flower(col, p - vec2(0.0, 0.14 * W), 0.06 * W, mix(Q, vec3(1.0), 0.3));
+          }
+        }
+        return col;
+      }
+      float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       void main() {
         vec4 t = texture2D(uTex, vUv); vec3 col = t.rgb;
+        if (uPrint > 0.5) {   // the print is on the wall and the curve, and ends before the floor; the paint's blotches show through it
+          float s = vUv.y * ${BD_LEN.toFixed(3)}, a = atan(vP.x, vP.z), W = 6.283185 * ${BD_R.toFixed(1)} / uPn;
+          vec2 X = vec2((a + 3.141593) * ${BD_R.toFixed(1)}, s);
+          A = length(fwidth(vP)) * 0.6;   // from the position, not from X: X jumps where the angle comes round, behind the figure
+          float sh = clamp(dot(col, vec3(0.3, 0.59, 0.11)) / uBase, 0.6, 1.4), on = smoothstep(${(BD_R - BD_CR + 20).toFixed(1)}, ${(BD_R - BD_CR + 90).toFixed(1)}, s);
+          col = mix(col, paper(X, col, uP * sh, uQ * sh, W), on);
+        }
+        if (uSpeck > 0.0) {   // speckles: paint flicked on, mostly pale, some dark, a few mm across
+          vec3 c = vP / 2.4, i = floor(c), f = fract(c);
+          float r = hash3(i + 5.3), d = length(f - 0.3 - 0.4 * vec3(hash3(i), hash3(i + 17.1), hash3(i + 31.7))) * 2.4 - 0.2 - 0.5 * r;
+          float k = fill2(d, length(fwidth(vP))) * step(hash3(i + 3.7), uSpeck * 0.5);
+          col = mix(col, hash3(i + 9.1) < 0.8 ? mix(col, vec3(1.0), 0.3) : col * 0.55, k);
+        }
         float gd = length(vP - uC) / uGsize, g = exp(-gd * gd) * t.a;   // the pool of light, broken up by the mottling
         col = mix(col, uG, clamp(g * uGlow, 0.0, 1.0));
         col *= 1.0 + uFloor * (1.0 - smoothstep(0.0, 110.0, vP.y));
-        vec2 sc = (gl_FragCoord.xy - uOrg) / uRes - 0.5; col *= 1.0 - uVig * 0.85 * smoothstep(0.22, 0.78, length(sc));
+        vec2 sc = (gl_FragCoord.xy - uOrg) / uRes - 0.5; sc.x *= mix(1.0, uRes.x / uRes.y, uVround);   // round: a circle on the screen; oval: the frame's shape
+        float vc = 0.8 - 0.6 * uVsize, vw = 0.04 + 1.04 * uVsoft;
+        col *= 1.0 - uVig * 0.85 * smoothstep(vc - 0.5 * vw, vc + 0.5 * vw, length(sc));
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -160,7 +268,11 @@ const backdrop = (() => {
 function applyBackdrop() {
   const B = S.backdrop, u = backdrop.material.uniforms, k = bdBake.mat.uniforms;
   k.uA.value.set(B.a); k.uB.value.set(B.b); k.uMot.value = B.mottle / 100; k.uScale.value = B.size; k.uCrease.value = B.crease / 100; k.uSeed.value = B.seed; bdBake.dirty = true;
-  u.uG.value.set(B.g); u.uGlow.value = B.glow / 100; u.uGsize.value = B.gsize; u.uGy.value = B.gy; u.uVig.value = B.vig / 100; u.uFloor.value = B.floor / 100;
+  k.uEdge.value = 0.2 - 0.192 * B.edge / 100; k.uFold.value = B.folds / 100; k.uFn.value = Math.max(3, Math.round(2 * PI * BD_R / B.fw));
+  u.uG.value.set(B.g); u.uGlow.value = B.glow / 100; u.uGsize.value = B.gsize; u.uGy.value = B.gy; u.uFloor.value = B.floor / 100; u.uSpeck.value = B.speck / 100;
+  u.uVig.value = B.vig / 100; u.uVsize.value = B.vsize / 100; u.uVsoft.value = B.vsoft / 100; u.uVround.value = B.vround / 100;
+  u.uPrint.value = Object.keys(BD_PRINTS).indexOf(B.print); u.uP.value.set(B.p); u.uQ.value.set(B.q); u.uPn.value = Math.max(4, Math.round(2 * PI * BD_R / B.ps));   // a whole number of repeats round the wall
+  const ca = new THREE.Color(B.a), cb = new THREE.Color(B.b), lum = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; u.uBase.value = Math.max(0.02, lum(ca.lerp(cb, 0.5 * B.mottle / 100)));
 }
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 const figure = new THREE.Group(), cloth = new THREE.Group(), tableG = new THREE.Group(), tapes = new THREE.Group(), turnG = new THREE.Group();
