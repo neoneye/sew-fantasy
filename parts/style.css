@@ -22,6 +22,13 @@
   /* Two pages have subtabs. Cloth: Categories, Type and Customize (stages 4, 4 and 5 inside). Finished: Finished and Sew (7 and 6). */
   #subt, #subtC { display: none; } body[data-stage="6"] #subt, body[data-stage="7"] #subt, body[data-stage="8"] #subt, body[data-stage="10"] #subt, body[data-stage="4"] #subtC, body[data-stage="5"] #subtC { display: flex; }
   body[data-stage="1"] .s1, body[data-stage="2"] .s2, body[data-stage="3"] .s3, body[data-stage="4"] .s4, body[data-stage="5"] .s5, body[data-stage="6"] .s6, body[data-stage="7"] .s7, body[data-stage="8"] .s8, body[data-stage="9"] .s9, body[data-stage="10"] .s10 { display: flex; }
+  /* Home: what Sew Fantasy is, beside the Studio's scene. Shown by the HTML itself, so search engines and link previews read it. */
+  body[data-stage="home"] .shome { display: flex; }
+  #homeBtn { display: inline-flex; align-items: center; padding: 5px 8px; } #homeBtn:not(.on) { color: var(--dim); }
+  .card.home h1 { font-size: 24px; margin: 2px 0 6px; } .card.home .lead { color: var(--txt); font-size: 14px; }
+  .card.home ul { margin: 0; padding-left: 18px; color: var(--dim); } .card.home li { margin: 0 0 6px; } .card.home li:last-child { margin-bottom: 0; } .card.home b { color: var(--txt); font-weight: 600; }
+  .card.home a { color: var(--acc); }
+  .card.home .start { margin-top: 4px; padding: 7px 22px; font-weight: 600; background: #5b4418; border-color: var(--acc); color: #fff; } .card.home .start:hover { background: #6d521d; }
   #doc { display: none; position: absolute; inset: 0; z-index: 6; overflow: auto; background: #d9d5cc; padding: 22px 16px 60px; } body[data-stage="8"] #doc { display: block; }
   /* Finished → Picture, only there with the server in server/ */
   #pic { display: none; position: absolute; inset: 0; z-index: 6; overflow: auto; background: var(--bg); padding: 14px 18px 40px; } body[data-stage="10"] #pic { display: block; }
@@ -107,4 +114,5 @@
     body[data-stage="5"] #main { height: 130vh; }
     #preview { width: auto; left: 0; top: 45%; border-left: 0; border-top: 1px solid var(--line); } body[data-stage="5"] #labels { right: 0; bottom: 55%; }
     #mpane { border-left: 0; border-top: 1px solid var(--line); }
+    header #steps { order: 1; flex-basis: 100%; }   /* the house button, Docs and GitHub share the first row; the steps go below */
   }

@@ -11,7 +11,7 @@ try {
   if (needBody) uiMeasures();
   if (STILL) $('mview').dataset.preserve = '1';
   try { mv = createMachineView($('mview')); } catch (e) { showErr(e); }
-  resize(); rebuild(); setStage(S.stage, true); machineOpts();
+  resize(); rebuild(); setStage(S.stage, true, S.home); machineOpts();
   if (Q.has('sel')) select(Q.get('sel'));
   if (Q.has('rot')) turnG.rotation.y = +Q.get('rot');
   window.__sf = { get drawn() { return drawn; }, get headGeo() { return HEAD_GEO; }, wake, S, setStage, setOp, tick, render, rebuild, select, setFab, setGarment, saveImage, exportURL, viewURL, docModel, docMD, docJSON, docFile, get mv() { return mv; }, get garment() { return garment; }, camera, controls, turnG, resize };

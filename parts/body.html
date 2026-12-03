@@ -1,7 +1,8 @@
 </head>
-<body data-stage="9">
+<body data-stage="home">
 <div id="app">
   <header>
+    <button id="homeBtn" class="on" title="Home: what Sew Fantasy is" aria-label="Home"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M2 7.5 8 2.5l6 5M3.8 6.2V13.5h3V9.8h2.4v3.7h3V6.2"/></svg></button>
     <div class="seg" id="steps">
       <button data-s="9"><b>1</b>Studio</button><button data-s="1"><b>2</b>Model</button><button data-s="2"><b>3</b>Pose</button><button data-s="3"><b>4</b>Accessories</button><button data-s="4"><b>5</b>Cloth</button><button data-s="7"><b>6</b>Finished</button>
     </div>
@@ -11,6 +12,27 @@
   <div id="panel">
     <div class="seg" id="subtC"><button data-s="4">Lab</button><button data-s="4" data-cat="1" title="Every garment by what it is and what it is made of">Categories</button><button data-s="5">Customize</button></div>
     <div class="seg" id="subt"><button data-s="7">Finished</button><button data-s="6">Sew</button><button data-s="8">Export</button><button data-s="10" id="picTab" hidden>Picture</button></div>
+    <div class="stage shome">
+      <div class="card home">
+        <h1>Sew Fantasy</h1>
+        <p class="lead">A mannequin, over 250 garments and a lot of sliders, in your browser.</p>
+        <p>Every garment is a real pattern, drafted on the figure: its pieces are unrolled from the body, laid out on a cutting table, checked against each other and sewn step by step.</p>
+        <button id="homeStart" class="start">Start</button>
+      </div>
+      <div class="card home">
+        <h2>What you can do</h2>
+        <ul>
+          <li><b>Studio</b> and <b>Model</b>: set the backdrop and the figure's measurements, or start from a real person's, and give it a head, hair and a finish from ivory to chrome.</li>
+          <li><b>Pose</b> and <b>Accessories</b>: pose the figure and put on shoes, hats and glasses.</li>
+          <li><b>Cloth</b>: pick a garment, browse them by kind and cloth, or let Randomize pick, and change the cloth, print and fit of every piece.</li>
+          <li><b>Finished</b>: see it worn, watch it sewn on the machines a factory would use, and save the sewing instructions with the pattern as a web page, Markdown or JSON.</li>
+        </ul>
+      </div>
+      <div class="card home">
+        <h2>More</h2>
+        <p>Nothing to install, and free: the source code is on <a href="https://github.com/neoneye/sew-fantasy">GitHub</a> under the MIT license. The <a href="https://neoneye.github.io/sew-fantasy/documentation/">documentation</a> describes every page and garment and how the pieces are made. Run from the code, Sew Fantasy can also send the mannequin to an image model for a picture of somebody wearing the outfit.</p>
+      </div>
+    </div>
     <div class="stage s9">
       <div class="card"><h2>Studio backdrop</h2><div class="seg" id="bdStyles"></div><div id="bdP"></div></div>
     </div>

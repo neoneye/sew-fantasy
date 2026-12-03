@@ -104,8 +104,10 @@ let catIds = null;   // the garments of the group last picked from, which the ar
 function paintCats() { for (const d of $('cats').querySelectorAll('details')) { d.classList.toggle('has', d._ids.includes(S.garment)); for (const b of d.querySelectorAll('button')) b.className = b.dataset.g === S.garment ? 'on' : ''; } }
 function setCat(on) { S.cat = on; document.body.dataset.cat = on ? '1' : '0'; for (const b of $('subtC').children) if (S.stage === 4 && +b.dataset.s === 4) b.className = !!b.dataset.cat === on ? 'on' : ''; pageTitle(); }
 // The tab's title names the page and its subpage, as the buttons that are lit: "Cloth → Lab". A still render keeps its own.
+const HOME_TITLE = document.title;   // as index.html has it, for search engines and bookmarks
 function pageTitle() {
   if (STILL) return;
+  if (S.home) { document.title = HOME_TITLE; return; }
   const name = el => el && el.lastChild.textContent.trim(), step = name($('steps').querySelector('.on')), sub = name([...$('subt').children, ...$('subtC').children].find(b => b.className === 'on'));
   if (step) document.title = `${step}${sub && sub !== step ? ` → ${sub}` : ''}`;
 }
@@ -195,12 +197,13 @@ function select(id) {
 // it opens as the figure was left. The table view is forgotten when the garment changes, since its
 // pieces are then laid out differently, and the sewing line always turns to face the seam being sewn.
 const camMem = {}, viewOf = s => s === 5 ? 'table' : s === 6 ? 'sew' : 'figure';
-function setStage(s, now) {
+function setStage(s, now, home = false) {   /* home: Home, which shows the Studio's scene (s = 9) with its own panel */
   const prev = S.stage;
   if (!now && garment && !tween) camMem[viewOf(prev)] = { pos: camera.position.toArray(), target: controls.target.toArray(), g: S.garment };
   if (prev === 5 && s !== 5 && !now && garment) camMem.figure = { pos: pcam.position.toArray(), target: pcontrols.target.toArray() };   // the preview is the figure's view: turned on Customize, it stays turned
-  S.stage = s; document.body.dataset.stage = s;
-  for (const b of $('steps').children) b.className = +b.dataset.s === s || ((s === 6 || s === 8 || s === 10) && +b.dataset.s === 7) || (s === 5 && +b.dataset.s === 4) ? 'on' : '';   // Sew is a subtab of Finished, Customize of Cloth
+  S.stage = s; S.home = home; document.body.dataset.stage = home ? 'home' : s;
+  $('homeBtn').className = home ? 'on' : '';
+  for (const b of $('steps').children) b.className = !home && +b.dataset.s === s || ((s === 6 || s === 8 || s === 10) && +b.dataset.s === 7) || (s === 5 && +b.dataset.s === 4) ? 'on' : '';   // Sew is a subtab of Finished, Customize of Cloth
   for (const b of [...$('subt').children, ...$('subtC').children]) b.className = +b.dataset.s === s && (s !== 4 || !!b.dataset.cat === !!S.cat) ? 'on' : '';
   pageTitle();
   if (s !== 5 && S.sel) select(null);
@@ -245,6 +248,7 @@ function initUI() {
   });
   uiCats(); if (Q.get('tab') === 'categories') setCat(true);
   for (const b of [...$('steps').children, ...$('subt').children, ...$('subtC').children]) b.onclick = () => { if (b.parentNode === $('subtC') && +b.dataset.s === 4) setCat(!!b.dataset.cat); setStage(+b.dataset.s); };
+  $('homeBtn').onclick = () => setStage(9, false, true); $('homeStart').onclick = () => setStage(9);
   $('exHtml').onclick = () => saveText(`sew-fantasy-${S.garment}.html`, docFile(false), 'text/html');
   $('exMd').onclick = () => saveText(`sew-fantasy-${S.garment}.md`, docMD(docModel()), 'text/markdown');
   $('exJson').onclick = () => saveText(`sew-fantasy-${S.garment}.json`, docJSON(docModel()), 'application/json');

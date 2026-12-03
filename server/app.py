@@ -53,9 +53,10 @@ def create_app(folder=None):
     def page():
         return Response(assemble(), mimetype="text/html", headers={"Cache-Control": "no-store"})
 
-    @app.get("/screenshot1.jpg")
-    def screenshot():
-        return send_from_directory(ROOT, "screenshot1.jpg")
+    @app.get("/<any('screenshot1.jpg', 'favicon.svg', 'apple-touch-icon.png', 'og-image.jpg'):name>")
+    def beside_page(name):
+        """The files the page names beside itself: its icons and pictures."""
+        return send_from_directory(ROOT, name)
 
     @app.get("/api/status")
     def status():
