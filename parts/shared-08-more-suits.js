@@ -106,23 +106,35 @@
       const f = (sv - 0.4) / 0.6, o = 0.7 * Math.sin(Math.min(1, f * 3) * PI / 2) + 0.3 * fall(th) * f, d = fall(th) * Math.pow(f, 1.15) * 0.94 - 0.35 * Math.sin(Math.min(1, f * 3) * PI / 2);
       return [top[0] - h[0] * o, top[1] - d, top[2] - h[2] * o];
     } };
-    // o.spread: a shirt collar of the seventies. A low stand, and a fall that lies open on the shoulders and the chest, following
-    // the cloth under it (down the back, out along the slope of the shoulders, down the chest) and ending at the front in
-    // long points that spread outwards.
-    const FOLD = 0.35, ynAt = th => Math.cos(th) > 0 ? ynF(th) : ynB(th);
+    // o.spread: a shirt collar of the seventies. A low stand, and a fall that rolls over at its top and drops at a slant round
+    // the neck, as a stiffened collar does: it rests on the cloth only where it meets it (most of the way round the back), stands
+    // off the slope of the shoulders, and ends at the front in long points that hang free over the chest, spread outwards.
+    const FOLD = 0.35, ynAt = th => Math.cos(th) > 0 ? ynF(th) : ynB(th), deg = PI / 180;
+    // A point of the fall that would lie inside the cloth under it is set on top of it, by the shorter way: out from the body
+    // (on the chest and the back, which are steep) or up (on the slope of the shoulder, where going out would carry it far).
+    const inside = (x, yy, z) => {
+      const cz = (shell(0, yy)[2] + shell(PI, yy)[2]) / 2, al = Math.atan2(Math.abs(x), z - cz), sg = x < 0 ? -1 : 1, ang = t => { const Q = shell(sg * t, yy); return Math.atan2(Math.abs(Q[0]), Q[2] - cz); };
+      let lo = 0, hi = PI; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (ang(m) < al) lo = m; else hi = m; }   // the shell's own angle is not the angle round the body: find the one that points at the point
+      const S = shell(sg * (lo + hi) / 2, yy); return { S, cz, d: Math.hypot(S[0], S[2] - cz) + 0.6 - Math.hypot(x, z - cz) };
+    };
+    const clear = P => {
+      const I = inside(P[0], P[1], P[2]); if (I.d <= 0) return P;
+      let up = null; for (let k = 1; k <= 24; k++) if (inside(P[0], P[1] + k * 0.25, P[2]).d <= 0) { up = k * 0.25; break; }
+      if (up !== null && up <= I.d) return [P[0], P[1] + up, P[2]];
+      const r = Math.hypot(P[0], P[2] - I.cz) || 1, k = (r + I.d) / r; return [P[0] * k, P[1], I.cz + (P[2] - I.cz) * k];
+    };
     const spread = { orient: 1, f(th, sv) {
-      const w = Math.pow(Math.max(0, Math.cos(th)), 2), yn = ynAt(th), B0 = shell(th, yn), n0 = outOf(B0), B = [B0[0] + n0[0] * 0.3, B0[1], B0[2] + n0[2] * 0.3], h = norm([B[0], 0, B[2]]), hs = lerp(2.8, 1.5, w);
+      const c = Math.cos(th), w = Math.pow(Math.max(0, c), 2), yn = ynAt(th), B0 = shell(th, yn), n0 = outOf(B0), B = [B0[0] + n0[0] * 0.3, B0[1], B0[2] + n0[2] * 0.3], h = norm([B[0], 0, B[2]]), hs = lerp(2.8, 1.5, w);
       const Tp = [B[0] - h[0] * 0.7, B[1] + hs, B[2] - h[2] * 0.7];
       if (sv <= FOLD) { const k = sv / FOLD; return [lerp(B[0], Tp[0], k), lerp(B[1], Tp[1], k), lerp(B[2], Tp[2], k)]; }
-      const ex = lerp(3.4, o.spread, Math.pow(Math.max(0, Math.cos(th)), 6)), s = (sv - FOLD) / (1 - FOLD) * (hs + ex);
-      if (s <= hs) { const k = s / hs, out = 0.75 * Math.sin(PI / 2 * Math.min(1, s / 0.8)); return [lerp(Tp[0], B[0], k) + h[0] * out, lerp(Tp[1], B[1], k), lerp(Tp[2], B[2], k) + h[2] * out]; }
-      // beyond the neckline seam: walk down the cloth until the distance along it is used up
-      let d = s - hs, q = yn, t = th, P = B0; const side = Math.sign(Math.sin(th)) || 1;
-      for (let i = 0; i < 40 && d > 1e-3; i++) { const t1 = t + side * 0.009 * w, q1 = q - 0.35, P1 = shell(t1, q1), l = Math.hypot(P1[0] - P[0], P1[1] - P[1], P1[2] - P[2]); if (l >= d) { const k = d / l; t = lerp(t, t1, k); q = lerp(q, q1, k); d = 0; break; } d -= l; t = t1; q = q1; P = P1; }
-      const Q = shell(t, q), n = outOf(Q); return [Q[0] + n[0] * 0.75, Q[1], Q[2] + n[2] * 0.75];
+      const fa = Math.abs(Math.atan2(Math.sin(th), Math.cos(th))), ex = Math.max(2.6, o.spread - (o.spread - 2.6) * (fa - 0.12) / 0.6) /* straight from the tip, so it is a sharp point */, s = (sv - FOLD) / (1 - FOLD) * (hs + ex);
+      // the slant below level: steep at the back, where the fall lies against the stand, less at the sides and the points
+      const phi = (c < 0 ? lerp(66, 76, -c) : lerp(66, 57, c)) * deg, side = Math.sign(B[0]) || 1, hd = norm([h[0] + side * 1.5 * w, 0, h[2]]);
+      const roll = 0.5 * Math.sin(PI / 2 * Math.min(1, s / 0.6)), a = s * Math.cos(phi), dn = s * Math.sin(phi);
+      return clear([Tp[0] + h[0] * roll + hd[0] * a, Tp[1] - dn, Tp[2] + h[2] * roll + hd[2] * a]);
     } };
     const c0 = o.spread ? 0.12 : 0.2, c1 = TAU - c0;
-    pieces.push({ id: 'collar', name: 'Collar', chart: o.spread ? spread : collar, grain: PI, nu: 40, nv: o.spread ? 16 : 8, layer: 1.5, turned: o.spread ? FOLD : 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
+    pieces.push({ id: 'collar', name: 'Collar', chart: o.spread ? spread : collar, grain: PI, nu: o.spread ? 72 : 40, nv: o.spread ? 16 : 8, layer: 1.5, turned: o.spread ? FOLD : 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
     // belt, in the same cloth, with a covered buckle
     const bs = SF.makeShell(body, { ease: eL + 0.7, loose: 0.25 }), b0 = yW - 1.6, b1 = yW + 1.8;   /* outside both the bodice and the fuller legs */
     if (!o.plain) pieces.push({ id: 'belt', name: 'Belt', chart: torsoChart(bs), grain: 0, nu: 44, nv: 2, layer: 1.4, rot: true, B: lin([-PI, b0], [PI, b0]), T: lin([-PI, b1], [PI, b1]), L: lin([-PI, b0], [-PI, b1]), R: lin([PI, b0], [PI, b1]) });
