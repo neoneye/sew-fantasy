@@ -80,14 +80,33 @@
 
   // Tailored jumpsuit: a fitted long-sleeved bodice with a pointed collar and wide straight legs, joined at the
   // waist under a belt, with a zip down the centre front from the neckline to the hip.
-  function tailoredsuit(body, fit, o = {}) {   // o.plain: a work coverall, with no belt; o.spread: a low shirt collar that lies open, its points this long below the neckline
+  function tailoredsuit(body, fit, o = {}) {   // o.plain: a work coverall, with no belt; o.revers: the front opens in a V fit.neck deep, with revers and a large pointed collar (fit.collar, fit.revers)
     const y = body.y, H = PI / 2, yW = y.waist, e = fit.ease, shell = SF.makeShell(body, { ease: e, loose: 0.25 }), tc = torsoChart(shell);
     const eL = e + 1.4, low = trousers(body, { length: fit.length, rise: 2.5, ease: eL, hem: fit.hem }, { knit: true, high: true, long: true });   /* the legs are cut fuller than the bodice */
     const pieces = low.pieces.filter(p => p.id !== 'band'), lowOps = low.ops.filter(q => !/waistband/.test(q.name)), trims = [];
     const big = Math.max(0, body.M.chest * 0.052 - 4.8), yU = y.armpit - 3.8 - 1.6 * big, yS = y.shoulder + 0.6, yT = y.neck + 0.2, sc = sleeveScoop(body, shell, 0.4 + 0.04 * big, yU, yS), ynF = neckFn(yT, fit.neck, 5), ynB = neckFn(yT, 1.2, 2);   /* a fuller arm needs a deeper, wider armhole */
     const fr = (a, b) => [frac(a, yW, yT), frac(b, yW, yT)], sg = (a, b) => ({ ['side' + a]: ['L', ...fr(yW, yU)], ['arm' + a]: ['L', ...fr(yU, yS)], ['sh' + a]: ['L', ...fr(yS, yT)], ['side' + b]: ['R', ...fr(yW, yU)], ['arm' + b]: ['R', ...fr(yU, yS)], ['sh' + b]: ['R', ...fr(yS, yT)], waist: ['B', 0, 1], neck: ['T', 0, 1] });
     const sideF = fnq(q => H - sc(q), yW, yT), sideB = fnq(q => H + sc(q), yW, yT);
-    pieces.push({ id: 'front', name: 'Bodice front', chart: tc, grain: 0, nu: 26, nv: 26, B: lin([-H, yW], [H, yW]), T: fnp(-H, H, ynF), L: mir(sideF), R: sideF, segs: sg('R', 'L') });
+    // o.revers: the neckline runs straight down (seen from the front) from beside the neck to the top of the zip. Its lower half
+    // turns back as the revers; the upper half, to the notch, is where the collar is sewn on. The V is sampled evenly along its
+    // length, so its steep sides are drawn as finely as the rest.
+    const V = o.revers ? (() => {
+      const xN = shell(H, yT)[0], yZ = yT - fit.neck, qN = (yT + yZ) / 2, xv = q => xN * clamp((q - yZ) / (yT - yZ), 0, 1), thAt = (q, x) => x <= 0 ? 0 : angX(shell, q, x);
+      const pts = [], N = 40, R = 14;
+      for (let i = 0; i <= N; i++) { const q = lerp(yT, yZ, i / N); pts.push([i === 0 ? -H : -thAt(q, xv(q)), q]); }
+      for (let i = N - 1; i >= 0; i--) { const q = lerp(yT, yZ, i / N); pts.push([i === 0 ? H : thAt(q, xv(q)), q]); }
+      const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot((pts[i][0] - pts[i - 1][0]) * R, pts[i][1] - pts[i - 1][1]));
+      const len = cum[cum.length - 1], T = s => { const d = s * len; let i = 1; while (i < pts.length - 1 && cum[i] < d) i++; const k = clamp((d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), 0, 1); return [lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]; };
+      return { xN, yZ, qN, xv, thAt, T, sN: cum[N / 2] / len };
+    })() : null;
+    const F = { id: 'front', name: 'Bodice front', chart: tc, grain: 0, nu: V ? 64 : 26, nv: 26, B: lin([-H, yW], [H, yW]), T: V ? V.T : fnp(-H, H, ynF), L: mir(sideF), R: sideF, segs: sg('R', 'L') };
+    if (V) {
+      delete F.segs.neck; Object.assign(F.segs, { neckR: ['T', 0, V.sN], lapR: ['T', V.sN, 0.5], lapL: ['T', 0.5, 1 - V.sN], neckL: ['T', 1 - V.sN, 1] });
+      // each column runs straight from the waist to its point on the V; only near the sides does it bend in with the armhole
+      // (drawn by the plain patch, the armholes' curve would be carried right across, pulling the cloth over the V)
+      F.fill = (u, v) => { const b = F.B(u), t = F.T(u), th = lerp(b[0], t[0], v), q = lerp(b[1], t[1], v), w = smooth(0.5, H, Math.abs(th)); return [th + w * (th < 0 ? F.L(v)[0] + H : F.R(v)[0] - H), q]; };
+    }
+    pieces.push(F);
     pieces.push({ id: 'back', name: 'Bodice back', chart: tc, grain: PI, nu: 22, nv: 26, B: lin([H, yW], [3 * H, yW]), T: fnp(H, 3 * H, ynB), L: sideB, R: mir(sideB, PI), segs: sg('L', 'R') });
     for (const sgn of [1, -1]) {
       const s = sgn > 0 ? 'L' : 'R', A0 = body.rest.arms[sgn], tOf = P => SF.vec.dot(SF.vec.sub(P, A0.S), A0.d);
@@ -106,49 +125,56 @@
       const f = (sv - 0.4) / 0.6, o = 0.7 * Math.sin(Math.min(1, f * 3) * PI / 2) + 0.3 * fall(th) * f, d = fall(th) * Math.pow(f, 1.15) * 0.94 - 0.35 * Math.sin(Math.min(1, f * 3) * PI / 2);
       return [top[0] - h[0] * o, top[1] - d, top[2] - h[2] * o];
     } };
-    // o.spread: a shirt collar of the seventies. Its seam lies exactly on the neckline; a stand rises from it close round the
-    // neck (3 cm at the back, 2.5 at the front), rolls over in a round crest and falls back down outside it, free of the cloth,
-    // to 1 cm below the seam at the back and sides. At the front the fall ends in two straight-edged points, this long from
-    // the crest, slanting 35° out from the vertical and held just off the chest: nothing ties them down.
-    const FOLD = 0.35, c0 = o.spread ? 0.12 : 0.2, c1 = TAU - c0;
-    const spread = o.spread ? (() => {
-      const ROLL0 = 0.275, ROLL1 = 0.425, RAD = 0.4, JOIN = 1.05, ynAt = a => Math.cos(a) > 0 ? ynF(a) : ynB(a);
-      const close = SF.makeShell(body, { ease: Math.min(e, 0.9), loose: 0.25 }), addN = (P, n, d) => [P[0] + n[0] * d, P[1], P[2] + n[2] * d];
-      // the chart's angle is not the angle round the body: find the chart angle whose point lies in a given direction
-      const ray = (surf, alpha, q) => { if (alpha <= 0) return surf(0, q); if (alpha >= PI) return surf(PI, q); let lo = 0, hi = PI; for (let k = 0; k < 22; k++) { const a = (lo + hi) / 2, P = surf(a, q); if (Math.atan2(Math.max(0, P[0]), P[2]) < alpha) lo = a; else hi = a; } return surf((lo + hi) / 2, q); };
-      const bearing = a => { const P = close(a, y.neck); return Math.atan2(Math.max(0, P[0]), P[2]); };
-      const roots = new Map(), root = a => { if (roots.has(a)) return roots.get(a); const h = 3 - 0.5 * Math.max(0, Math.cos(a)) ** 2, P = ray(close, bearing(a), ynAt(a) + h - RAD), r = { P, n: outOf(P) }; roots.set(a, r); return r; };   // where the stand turns into the roll
-      const crest = a => { const { P, n } = root(a); return [P[0] + RAD * n[0], P[1] + RAD, P[2] + RAD * n[2]]; };
-      const chestZ = (x, q) => shell(angX(shell, q, Math.abs(x)), q)[2];
-      const edge0 = a => { const P = ray(shell, bearing(a), ynAt(a) - 1); return addN(P, outOf(P), 0.35); };   // round the back and sides: 1 cm below the seam, just off the cloth
+    // o.revers: the collar of a seventies jumpsuit, with a notch where it meets the revers. Its seam runs round the back of the
+    // neck and down the V to the notch, halfway down. Round the back a stand rises close to the neck (2.5 cm at the back, 2 at
+    // the sides) and rolls over; down the V it is only a roll along the edge, like the revers below it. The fall comes down
+    // outside, to 1 cm below the seam at the back, out over the shoulders, and at the front to two large points that lie on the
+    // chest, fit.collar out from the middle: the outer edge runs straight down to each point, the lower edge back up to the notch.
+    const FOLD = 0.35, c0 = V ? 0 : 0.2, c1 = TAU - c0, addN = (P, n, d) => [P[0] + n[0] * d, P[1], P[2] + n[2] * d], bearingOf = P => Math.atan2(Math.max(0, P[0]), P[2]);
+    // the chart's angle is not the angle round the body: find the chart angle whose point lies in a given direction
+    const ray = (surf, alpha, q) => { if (alpha <= 0) return surf(0, q); if (alpha >= PI) return surf(PI, q); let lo = 0, hi = PI; for (let k = 0; k < 22; k++) { const a = (lo + hi) / 2, P = surf(a, q); if (Math.atan2(Math.max(0, P[0]), P[2]) < alpha) lo = a; else hi = a; } return surf((lo + hi) / 2, q); };
+    const notched = V ? (() => {
+      const ROLL0 = 0.275, ROLL1 = 0.425, RAD = 0.4, kx = body.neckR / 6, xTip = fit.collar * kx, qTip = V.qN - 3 * kx;
+      const close = SF.makeShell(body, { ease: Math.min(e, 0.9), loose: 0.25 });
+      let lo = y.shoulder, hi = yT; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (shell(H, m)[0] > xTip) lo = m; else hi = m; } const qSh = lo;   // where the shoulder line is that far out
+      // a: 0 at the notch, a quarter turn beside the neck, half a turn at the middle of the back
+      const seam = a => { if (a >= H) return shell(a, ynB(a)); const q = lerp(V.qN, yT, a / H); return shell(V.thAt(q, V.xv(q)), q); };
+      const roots = new Map(), root = a => { if (roots.has(a)) return roots.get(a); const S = seam(a), b = bearingOf(S), h = a >= H ? lerp(2, 2.5, smooth(H, PI, a)) : lerp(RAD + 0.15, 2, smooth(0.45 * H, H, a)), q = S[1] + h - RAD, w = smooth(0.55 * H, H, a), A = ray(shell, b, q), P = lerp3(addN(A, outOf(A), 0.1), ray(close, b, q), w), r = { S, P, n: outOf(P) }; roots.set(a, r); return r; };   // where the stand turns into the roll
+      const onFront = (x, q, d) => { const P = shell(angX(shell, q, x), q); return addN(P, outOf(P), d); };
+      const edge = a => { if (a <= H) return onFront(xTip, lerp(qTip, qSh, a / H), 0.35); const S = seam(a), P = ray(shell, bearingOf(S), S[1] - lerp(yT - qSh, 1, smooth(H, 0.8 * PI, a))); return addN(P, outOf(P), 0.35); };
+      const clear = (Q, d) => { const P = ray(shell, bearingOf(Q), Q[1]), rP = Math.hypot(P[0], P[2]), rQ = Math.hypot(Q[0], Q[2]); if (rQ >= rP + d || rQ < 1e-6) return Q; const k = (rP + d) / rQ; return [Q[0] * k, Q[1], Q[2] * k]; };   // never inside the cloth beneath
       const fallTo = (a, E, t) => {   // from the roll down to the outer edge, bowing a little away from the stand
         const { P, n } = root(a), S = addN(P, n, 2 * RAD), v = 1 - t, K = [S[0], S[1] - (S[1] - E[1]) * 0.3, S[2]], L = lerp3(S, E, 0.72);
         const Q = S.map((s, i) => v * v * v * s + 3 * v * v * t * K[i] + 3 * v * t * t * L[i] + t * t * t * E[i]);
-        return addN(Q, n, (0.7 + 0.65 * Math.max(0, e - 1.4)) * Math.sin(PI * t) ** 2);
+        return clear(addN(Q, n, (0.7 + 0.65 * Math.max(0, e - 1.4)) * Math.sin(PI * t) ** 2), 0.3);
       };
-      const A = edge0(JOIN), C = crest(c0), tilt = 35 * PI / 180;
-      const pointAt = d => { const x = C[0] + d * Math.sin(tilt), q = C[1] - d * Math.cos(tilt); return [x, q, chestZ(x, q) + 0.35]; };
-      const pointLength = E => { let l = RAD * PI / 2, P = fallTo(c0, E, 0); for (let i = 1; i <= 48; i++) { const Q = fallTo(c0, E, i / 48); l += dist(P, Q); P = Q; } return l; };   // along the front edge, with the outer quarter of the roll
-      let dl = 0, dh = o.spread; for (let k = 0; k < 24; k++) { const d = (dl + dh) / 2; if (pointLength(pointAt(d)) < o.spread) dl = d; else dh = d; }
-      const tip = pointAt((dl + dh) / 2);
-      const edge = a => { if (a >= JOIN) return edge0(a); const u = clamp((a - c0) / (JOIN - c0), 0, 1), x = lerp(tip[0], A[0], u), q = lerp(tip[1], A[1], u); return [x, q, chestZ(x, q) + lerp(0.35, A[2] - chestZ(A[0], A[1]), u)]; };   // the point's outer edge: straight, seen from the front
       return { orient: 1, f(th, sv) {
         const side = th > PI ? -1 : 1, a = th > PI ? TAU - th : th;
-        if (sv === 0) return shell(th, ynAt(th));   // the seam, exactly on the neckline
-        const yn = ynAt(a), { P, n } = root(a); let Q;
-        if (sv <= ROLL0) { const t = sv / ROLL0, q = lerp(yn, P[1], t), w = smooth(0, 1, t), B = shell(a, yn), b = Math.atan2(Math.max(0, B[0]), B[2]), al = lerp(b, bearing(a), w); Q = lerp3(ray(shell, al, q), ray(close, al, q), w); }   // the stand, drawn in to the neck as it rises
-        else if (sv <= ROLL1) { const b = (sv - ROLL0) / (ROLL1 - ROLL0) * PI; Q = [P[0] + RAD * (1 - Math.cos(b)) * n[0], P[1] + RAD * Math.sin(b), P[2] + RAD * (1 - Math.cos(b)) * n[2]]; }   // the roll
-        else Q = fallTo(a, edge(a), (sv - ROLL1) / (1 - ROLL1));
+        let Q; if (sv === 0) Q = seam(a);   // the seam, exactly on the neckline
+        else { const { S, P, n } = root(a);
+          if (sv <= ROLL0) { const t = sv / ROLL0; Q = lerp3(S, P, t * (2 - t)); }   // the stand
+          else if (sv <= ROLL1) { const b = (sv - ROLL0) / (ROLL1 - ROLL0) * PI; Q = [P[0] + RAD * (1 - Math.cos(b)) * n[0], P[1] + RAD * Math.sin(b), P[2] + RAD * (1 - Math.cos(b)) * n[2]]; }   // the roll
+          else Q = fallTo(a, edge(a), (sv - ROLL1) / (1 - ROLL1)); }
         return [side * Q[0], Q[1], Q[2]];
       } };
     })() : null;
-    pieces.push({ id: 'collar', name: 'Collar', chart: o.spread ? spread : collar, grain: PI, nu: o.spread ? 120 : 40, nv: o.spread ? 40 : 8, layer: o.spread ? 0 : 1.5, turned: o.spread ? FOLD : 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
+    pieces.push({ id: 'collar', name: 'Collar', chart: V ? notched : collar, grain: PI, nu: V ? 120 : 40, nv: V ? 40 : 8, layer: V ? 0 : 1.5, turned: V ? FOLD : 0.42, rot: true, B: lin([c0, 0], [c1, 0]), T: lin([c0, 1], [c1, 1]), L: lin([c0, 0], [c0, 1]), R: lin([c1, 0], [c1, 1]) });
+    // the revers: the lower half of each side of the V turned back, a triangle with its point out on the chest, below the collar's points
+    if (V) {
+      const kx = body.neckR / 6, qr = V.qN - 4.2 * kx, xr = V.xv(qr) + fit.revers * kx, bx = 0.45, by = V.yZ + 0.15;
+      // it is sewn on along the fold and rolls up just beyond it, then lies flat towards its outer edges
+      const rc = { orient: 1, yq: true, f: (th, q) => { const A = shell(th, q), d = Math.max(0, Math.abs(A[0]) - V.xv(q)), k = smooth(V.yZ, V.yZ + 4, q) * smooth(V.qN, V.qN - 1.5, q); return addN(A, outOf(A), 0.55 * k * (d / 0.8) * Math.exp(1 - d / 0.8)); } };
+      const P = (x, q) => [V.thAt(q, x), q], line = (a, b) => u => P(lerp(a[0], b[0], u), lerp(a[1], b[1], u));
+      const fold = v => { const q = lerp(V.yZ, V.qN, v); return P(V.xv(q), q); }, out = line([bx, by], [xr, qr]), top = line([V.xv(V.qN), V.qN], [xr, qr]), bot = line([0, V.yZ], [bx, by]);
+      pieces.push({ id: 'reverL', name: 'Rever, left', chart: rc, grain: 0.3, nu: 10, nv: 30, layer: 1.5, layerAt: u => smooth(0, 0.15, u), B: bot, T: top, L: fold, R: out, segs: { fold: ['L', 0, 1], out: ['R', 0, 1], top: ['T', 0, 1], bot: ['B', 0, 1] } });
+      pieces.push({ id: 'reverR', name: 'Rever, right', chart: rc, grain: -0.3, nu: 10, nv: 30, layer: 1.5, layerAt: u => smooth(1, 0.85, u), B: u => mir(bot)(1 - u), T: u => mir(top)(1 - u), L: mir(out), R: mir(fold), segs: { fold: ['R', 0, 1], out: ['L', 0, 1], top: ['T', 0, 1], bot: ['B', 0, 1] } });
+    }
     // belt, in the same cloth, with a covered buckle
     const bs = SF.makeShell(body, { ease: eL + 0.7, loose: 0.25 }), b0 = yW - 1.6, b1 = yW + 1.8;   /* outside both the bodice and the fuller legs */
     if (!o.plain) pieces.push({ id: 'belt', name: 'Belt', chart: torsoChart(bs), grain: 0, nu: 44, nv: 2, layer: 1.4, rot: true, B: lin([-PI, b0], [PI, b0]), T: lin([-PI, b1], [PI, b1]), L: lin([-PI, b0], [-PI, b1]), R: lin([PI, b0], [PI, b1]) });
     if (!o.plain) { const P = bs(0, yW + 0.1); trims.push(button('buckle', 'belt', [0, P[1], P[2] + 0.5], [0, 0, 1], 1.9, 'tack')); }
     // zip: from the bottom of the neckline down the centre front, through the waist seam, to the hip
-    const ls = SF.makeShell(body, { ease: eL, loose: 0, full: true }), yTop = ynF(0) - 0.3, yBot = y.hip + 3, path = [];
+    const ls = SF.makeShell(body, { ease: eL, loose: 0, full: true }), yTop = (V ? V.yZ : ynF(0)) - 0.3, yBot = y.hip + 3, path = [];
     for (let i = 0; i <= 14; i++) { const q = lerp(yTop, yW, i / 14), P = shell(0, q); path.push([0, q, P[2] + 0.5]); }
     for (let i = 1; i <= 8; i++) { const q = lerp(yW, yBot, i / 8), P = ls(0, q); path.push([0, q, P[2] + 0.5]); }
     pieces.push({ id: 'zip', name: 'Front zip', kind: 'zip', ribbon: true, width: 2.2, nv: 40, path, out: () => [0, 0, 1] });
@@ -164,6 +190,12 @@
       { name: 'Hem the sleeves', machine: 'lock', seam: 'hem', stitch: ['sleeveL.wrist', 'sleeveR.wrist'].map(s => ({ e: s, in: 2 })), note: 'The sleeve ends are turned up 2 cm and stitched. A tailor would use a blind-stitch machine here, whose curved needle catches only a thread of the outer cloth so the hem does not show; this line has none, so it is a plain lockstitch.' },
       { name: 'Make and thread the belt', machine: 'lock', seam: 'topstitch', bring: ['belt', 'buckle'], stitch: [{ e: 'belt.t', in: 0.25 }, { e: 'belt.b', in: 0.25 }], note: 'The belt is a strip of the same cloth over a stiff interlining, turned and topstitched along both edges, with a buckle covered to match.' },
     ];
+    if (V) {   // the collar is sewn down the V to the notch as well as round the neck; below it the V is faced, and the facing turned out as the revers
+      const at = ops.findIndex(q => q.name === 'Attach the collar');
+      ops.splice(at, 1, { name: 'Face the V and turn back the revers', machine: 'lock', seam: 'superimposed', bring: ['reverL', 'reverR'], joins: [J('reverL.fold', 'front.lapL', 0.3), J('reverR.fold', 'front.lapR', 0.3)], stitch: [{ e: 'reverL.out', in: 0.4 }, { e: 'reverL.top', in: 0.4 }, { e: 'reverR.out', in: 0.4 }, { e: 'reverR.top', in: 0.4 }], caught: ['reverL.bot', 'reverR.bot'], note: 'Each rever is the top of a facing cut from the corduroy. It is sewn to its side of the V right side to right side, turned out and pressed back flat over the front, so the seam is the edge of the V, then topstitched down along its other edges. Its foot goes into the zip seam.' },
+        { name: 'Attach the collar', machine: 'lock', seam: 'superimposed', bring: ['collar'], joins: [J('collar.b', 'front.neckL+back.neck+front.neckR', 1)], stitch: [{ e: 'collar.t', in: 0.5 }, { e: 'collar.l', in: 0.5 }, { e: 'collar.r', in: 0.5 }], note: 'The collar is made up first (stitched, turned, pressed, topstitched), then sewn round the back of the neck and down each side of the V to the notch, where it meets the rever. Its large points lie out on the chest.' });
+      ops.find(q => q.name === 'Set in the front zip').note = 'The centre front is open from the point of the V to the hip. One zip tape is sewn to each edge with a zipper foot, across the waist seam, and the seam is closed below the zip stop.';
+    }
     if (o.plain) { ops.splice(ops.findIndex(q => /thread the belt/.test(q.name)), 1); ops.find(q => q.name === 'Waist seam').note = 'The bodice and the legs are joined round the waist, with a length of elastic caught in the seam at the back so the coverall sits close without a belt.'; }
     return { pieces, trims, ops, legs: low.legs, notions: o.plain ? ['Elastic 2.5 cm wide for the back waist: three quarters of the length of the back waist edge (given under The pieces)'] : [] };
   }
