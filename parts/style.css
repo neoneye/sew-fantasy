@@ -46,6 +46,12 @@
   label.ck { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: #d5d7dc; }
   label.ck input { accent-color: var(--acc); margin: 0; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  /* Finished: the figure or the dress form, then the two checkboxes, what X-ray shows (under it, set in to its text), and Save image */
+  #finCard #modes { margin-top: 10px; }
+  #finCard #modeNote { margin: 8px 0 0; } #finCard #modeNote:empty { display: none; }
+  #finCard label.ck { margin-top: 12px; } #finCard label.ck + label.ck { margin-top: 10px; }
+  #finCard .row.sub { margin-top: 8px; padding-left: 19px; }
+  #finCard .row.save { margin-top: 16px; }
   select, input[type=color] { background: #262a33; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; font: inherit; padding: 4px 6px; }
   select { width: 100%; }
   input[type=color] { width: 46px; height: 26px; padding: 1px; }
