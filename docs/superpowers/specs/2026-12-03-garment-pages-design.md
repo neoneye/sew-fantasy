@@ -109,6 +109,21 @@ The project is non-commercial: the owner turned down affiliate and "buy" links.
 - **Wikipedia links are checked** against Wikipedia's API by a separate script when the mapping changes: each title
   must exist and not be a disambiguation page. The page generator itself needs no network.
 
+## Calls made while building it (the owner was away; check these)
+
+- **The group pages keep their hand-written paragraphs.** Moving them to the garment pages, as planned above, would mean
+  editing about 250 paragraphs by hand and losing the ones that describe several garments together. Instead every
+  "Open it" link on a group page gets an "Its page" link beside it. The garment page's facts come only from the app, so
+  they can't disagree with it; the paragraphs on the group pages still can, as before.
+- **The picture** is the app's clean export at 900 × 1200 on the slate backdrop, in the default pose and hair.
+- **The swatch** hangs on a mid grey (`#4c515b`), so black cloth and white cloth both stand out. Fur cloths show their
+  base cloth without the fur shell; open (lace, net) and sheer cloths show through as on the figure.
+- **EUR** is converted at 0.86 per USD, prices dated December 2026. Shops: amazon.com, Etsy, eBay, Google Shopping.
+- **The loops** are 512 × 512, 72 frames at 24 a second, H.264 in limited-range BT.709 (what players expect; ffmpeg
+  makes full range from JPEG frames otherwise, which some players show washed out), about 60–200 KB each.
+- **Zensical** rewrites `<source src>` in a page's HTML as a path from the Markdown file, but not `poster`; the generator
+  writes each accordingly.
+
 ## What a garment page shows
 
 ```
