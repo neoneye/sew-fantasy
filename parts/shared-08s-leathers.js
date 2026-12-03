@@ -78,14 +78,14 @@
     const roll = Q => lerp(eb, xn, (Q - qb) / (qn - qb)), at = (s, v) => { const c = fF((1 + s) / 2, v); return [c, shell(c[0], c[1])]; }, inner = (P, v) => v <= vb ? edge(P[1]) : roll(P[1]), memo = new Map();
     // where along the row v the edge, or the fold, is
     const s0 = v => { if (memo.has(v)) return memo.get(v); let lo = -0.6, hi = 0.97; for (let i = 0; i < 34; i++) { const m = (lo + hi) / 2, P = at(m, v)[1]; if (P[0] < inner(P, v)) lo = m; else hi = m; } memo.set(v, lo); return lo; };
-    const foldAt = v => at(s0(v), v)[1], strip = v => 0.9 * smooth(vb, vb - 0.16, v), stripS = v => { const a = s0(v), w = strip(v); if (w <= 0) return a; const x0 = at(a, v)[1][0]; let lo = a, hi = a + 0.3; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (at(m, v)[1][0] < x0 + w) lo = m; else hi = m; } return lo; };
+    const sMemo = new Map(), foldAt = v => at(s0(v), v)[1], strip = v => 0.9 * smooth(vb, vb - 0.16, v), stripS = v => { if (sMemo.has(v)) return sMemo.get(v); const a = s0(v), w = strip(v); if (w <= 0) return a; const x0 = at(a, v)[1][0]; let lo = a, hi = a + 0.3; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (at(m, v)[1][0] < x0 + w) lo = m; else hi = m; } sMemo.set(v, lo); return lo; };   // remembered, as s0: asked for once for every column
     const vA = prin ? frac(prin.qA, yHem, yT) : 0, oMemo = new Map(), sOut = v => { if (!prin || v >= vA) return 1; if (oMemo.has(v)) return oMemo.get(v); let lo = stripS(v), hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2, P = at(m, v)[1]; if (P[0] < prin.x(P[1])) lo = m; else hi = m; } oMemo.set(v, lo); return lo; };
     // the lapel as it lies on the chest: a = 0 at its outer edge, 1 at the fold
     const lay = (a, v) => { const t = clamp((v - vb) / (1 - vb), 0, 1), F = foldAt(Math.max(v, vb)), E = [lerp(eb, tip[0], t), lerp(qb, tip[1], t) - bow * Math.sin(PI * t)]; return [lerp(E[0], F[0], a), lerp(E[1], F[1], a), F]; };
     const open = (a, v) => { const [x, q, F] = lay(a, v), dx = xn - eb, dy = qn - qb, l = dx * dx + dy * dy, k = ((x - eb) * dx + (q - qb) * dy) / l, fx = eb + k * dx, fy = qb + k * dy; return [2 * fx - x, 2 * fy - q, F]; };
     const CODE = 100, ch = {
       orient: 1, yq: true, code: CODE,
-      f: (p, q) => { if (p < 50) return shell(p, q); const a = clamp(p - CODE, 0, 1), [x, Q] = lay(a, q), [,, F] = lay(a, q), w = Math.hypot(F[0] - x, F[1] - Q), k = 1 - Math.exp(-w / 0.8), b = prin ? 1 - 0.75 * Math.pow(clamp(1 - a * Math.max(1, w) / 1.3, 0, 1), 2) : 1 /* a thick cloth rounds off towards its edge */, P = on(sgn * x, Q, 0.12 + rise * k * b); return P; },
+      f: (p, q) => { if (p < 50) return shell(p, q); const a = clamp(p - CODE, 0, 1), [x, Q, F] = lay(a, q), w = Math.hypot(F[0] - x, F[1] - Q), k = 1 - Math.exp(-w / 0.8), b = prin ? 1 - 0.75 * Math.pow(clamp(1 - a * Math.max(1, w) / 1.3, 0, 1), 2) : 1 /* a thick cloth rounds off towards its edge */, P = on(sgn * x, Q, 0.12 + rise * k * b); return P; },
       f0: (p, q) => { if (p < 50) return shell(p, q); const [x, Q, F] = open(clamp(p - CODE, 0, 1), q); return [sgn * x, Q, F[2]]; },
     };
     const gen = (u, v) => { if (u >= uf - 1e-9) { const s = lerp(stripS(v), sOut(v), (u - uf) / (1 - uf)), c = at(s, v)[0]; return [sgn * c[0], c[1]]; }

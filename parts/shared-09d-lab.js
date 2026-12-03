@@ -33,16 +33,18 @@
       for (const [key, name] of [['cloth', 'cloth'], ['print', 'print'], ['colour', 'colour']]) if (!same(f[key], fabric0[key])) all.push({ kind: 'fabric', name, key, v: f[key] });
       if (!same(th, G.thread)) all.push({ kind: 'thread', name: 'thread', v: th });
     }
-    const apart = rnd() < T * T, alike = rnd() < 0.5; let g = null; const draft = fit => SF.buildGarment(id, body, fit);
-    if (apart || o.fabrics < Infinity) g = draft(fit0);
-    if (o.fabrics < Infinity && SF.fabricsUsed(g, fabric0, {}).size > o.fabrics) return null;
-    if (apart) { const by = new Map(); for (const p of g.pieces) if (p.spec.kind !== 'zip') { const k = alike ? p.id.replace(/[LR](?=\d*$)/, '') : p.id; if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
+    // The garment as designed is only looked at for its pieces and their fabrics, so it is not drafted: the pieces as given are
+    // enough. The look is drafted once, and held for the page, which builds it next (see buildGarment).
+    const apart = rnd() < T * T, alike = rnd() < 0.5; let g = null; const draft = fit => SF.buildGarment(id, body, fit, true);
+    const plan = (apart || o.fabrics < Infinity) && { pieces: G.build(body, fit0).pieces.map(sp => ({ spec: sp, id: sp.id, name: sp.name })) };
+    if (o.fabrics < Infinity && SF.fabricsUsed(plan, fabric0, {}).size > o.fabrics) return null;
+    if (apart) { const by = new Map(); for (const p of plan.pieces) if (p.spec.kind !== 'zip') { const k = alike ? p.id.replace(/[LR](?=\d*$)/, '') : p.id; if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
       for (const ps of by.values()) { const own = SF.pieceFab(ps[0], fabric0, {}); all.push({ kind: 'piece', name: ps[0].name.replace(ps.length > 1 ? /, (left|right)\b.*$/ : /$^/, ''), ids: ps.map(p => p.id), own, fresh: blend(own), pick: rnd() }); } }
     for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
     let kept = all.slice(0, o.changes === Infinity ? all.length : o.changes);
     // a fit the garment cannot be drafted with: its usual fit
     const fitOf = ks => ({ ...fit0, ...Object.fromEntries(ks.filter(c => c.kind === 'fit').map(c => [c.key, c.v])) });
-    if (kept.some(c => c.kind === 'fit') || !g) try { g = draft(fitOf(kept)); } catch (e) { kept = kept.filter(c => c.kind !== 'fit'); g = draft(fit0); }
+    try { g = draft(fitOf(kept)); } catch (e) { kept = kept.filter(c => c.kind !== 'fit'); g = draft(fit0); }
     // The fabrics. A piece gets a new one while there is room for another; after that it can only take one the garment already has.
     const make = () => {
       const fabric = { ...fabric0 }, over = {}, done = new Set();

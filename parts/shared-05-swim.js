@@ -365,7 +365,7 @@
   function cutArm(body, shell, share, yU, y0, yT, NR = 220, corner = 8, meet = false) {   /* on top the surface lies so flat that rows of even height are far apart across it; so there are many, and the armhole ends on one */
     const y = body.y, H = PI / 2, xs0 = Math.min(body.sect(y.shoulder).a * share, shell(H, yU + 4)[0] - 0.4); let lo = y.armpit, hi = yT - 0.6; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (shell(H, m)[0] > xs0) lo = m; else hi = m; }
     const qc = y0 + Math.ceil(frac((lo + hi) / 2, y0, yT) * NR) / NR * (yT - y0), xs = meet ? shell(H, qc)[0] : xs0 /* meet: the edge runs up exactly to the end of the shoulder seam */, hR = Math.min(qc - yU - 3, corner + 1.1 * Math.max(0, shell(H, yU)[0] - xs - 3)) /* a wide chest gets a taller corner */, xAt = (q, back) => { const u = clamp((q - yU) / hR, 0, 1), k = Math.sqrt(1 - (1 - u) * (1 - u)); return lerp(H, SF.angOut(shell, q, xs, back), k); };
-    const edge = back => q => q <= yU || q >= qc - 1e-6 ? 0 : H - xAt(q, back);
+    const edge = back => { const memo = new Map(); return q => { if (q <= yU || q >= qc - 1e-6) return 0; let a = memo.get(q); if (a === undefined) memo.set(q, a = H - xAt(q, back)); return a; }; };   // remembered: a piece asks for each row's edge once for every column
     return { qc, NR, F: edge(false), B: edge(true) };
   }
   // calmEdge: at its top such an armhole turns out to the shoulder at once. The inside of the piece opens out gradually over the

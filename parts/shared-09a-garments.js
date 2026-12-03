@@ -776,8 +776,13 @@
   SF.defaultFit = id => Object.fromEntries(SF.GARMENTS[id].fit.map(f => [f.key, f.def]));
 
   // Build a whole garment: pieces (worn + flat), trims, and operations resolved against the pieces.
-  SF.buildGarment = function (id, body, fit) {
-    const G = SF.GARMENTS[id], raw = G.build(body, { ...SF.defaultFit(id), ...fit });
+  // hold: the garment is kept for whoever asks next for the same one (same garment, fit and figure), and only for that one ask.
+  // The Lab drafts the look it picks, and the page then builds that very garment again to show it; some take seconds to draft.
+  let kept = null;
+  SF.buildGarment = function (id, body, fit, hold = false) {
+    const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(body.M), was = kept; kept = null;
+    if (was && was.key === key) return was.g;
+    const G = SF.GARMENTS[id], raw = G.build(body, all);
     // Every piece that does not follow the legs by itself (skirts, dress and coat bodies, their zips and straps) is kept
     // outside the posed legs. Trouser legs and swimwear follow the stance in their own charts; sleeves are on the arms.
     // A piece with a push of its own (a jacket block keeps its cloth off the shoulders) is pushed by that first, then out of
@@ -849,7 +854,8 @@
       for (let j = 0; j <= p.nv; j++) for (let i = 0; i <= p.nu; i++) { const t = (alongV ? j / p.nv : i / p.nu) - 0.5, s = (alongV ? i / p.nu : j / p.nv) - 0.5, X = t * len, Y = (alongV ? -s : s) * cw, k = 2 * (j * W + i); p.flat[k] = give ? X : -Y; p.flat[k + 1] = give ? Y : X; }
       SF.reflat(p); p.reframe(); }
     for (const p of pieces) if (p.spec.doubled) { keep(p); for (let k = 1; k < p.flat.length; k += 2) p.flat[k] *= 2; SF.reflat(p); }
-    return { id, G, pieces, byId, trims: raw.trims, ops, legs: raw.legs, notions: raw.notions || [] };
+    const g = { id, G, pieces, byId, trims: raw.trims, ops, legs: raw.legs, notions: raw.notions || [] }; if (hold) kept = { key, g };
+    return g;
   };
   const NECKBAND = /^(collar|hood|neckBand)/i;
   // Stretch or shrink a flat piece along the run of one of its edges until that edge has the wanted length.
