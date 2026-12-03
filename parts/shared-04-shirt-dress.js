@@ -37,8 +37,11 @@
     // o.puffer: the jacket quilted, with a hood in place of the collar, optionally flaring to an A-line coat.
     // o.uniform: a uniform shirt, cut closer so it tucks into trousers, with a flapped pocket on each side of the chest,
     // and a strap on each shoulder.
+    // o.loose: how far the cloth hangs straight down from the widest part above instead of following the body (0 to 1);
+    // o.flare: a skirt that widens below the waist, this many cm out for every cm down (a shirtwaist dress); o.btnTo: the
+    // lowest button's height; o.hangTop: where the cloth starts to hang (the waist, for a skirt that falls from the hips).
     const jk = !!o.jacket, pf = !!o.puffer, un = !!o.uniform;
-    const y = body.y, shell = SF.makeShell(body, { ease: fit.ease, loose: un ? 0.12 : 0.9, hangTop: y.armpit, ...(pf && fit.flare ? { flare: fit.flare * 0.004, flareTop: y.waist } : {}) });
+    const y = body.y, shell = SF.makeShell(body, { ease: fit.ease, loose: o.loose ?? (un ? 0.12 : 0.9), hangTop: o.hangTop ?? y.armpit, ...(pf && fit.flare ? { flare: fit.flare * 0.004, flareTop: y.waist } : o.flare ? { flare: o.flare, flareTop: y.waist - 2 } : {}) });
     const tc = torsoChart(shell), H = PI / 2;
     const yHem = y.crotch + 2 - fit.length, big = Math.max(0, body.M.chest * 0.052 - 4.8), yU = y.armpit - 4 - 1.6 * big, yS = y.shoulder + 0.6, yT = y.neck + 0.2, W = 0.4 + 0.04 * big;   // a fuller arm needs a deeper, wider armhole
     const sc = sleeveScoop(body, shell, W, yU, yS, 0.2), ynF = neckOval(body, shell, yT, 5.5, 1.6), ynB = ynF, yY = yU + 0.62 * (yS - yU), ov = jk ? 0.012 : 0.085;   // a zip front meets edge to edge; a buttoned one laps over
@@ -122,7 +125,7 @@
       const E = path[7]; trims.push(button('ebtn' + sd, 'epaulette' + sd, [E[0], E[1] + 0.25, E[2]], [0, 1, 0], 0.55, 'steel'));
     }
     if (!jk && !un) pieces.push({ id: 'pocket', name: 'Chest pocket', chart: tc, grain: 0.62, nu: 6, nv: 6, layer: 2.2, B: u => [lerp(0.3, 0.95, u), y.bust - 9.5 + 1.4 * Math.abs(2 * u - 1)], T: lin([0.3, y.bust + 3], [0.95, y.bust + 3]), L: lin([0.3, y.bust - 8.1], [0.3, y.bust + 3]), R: lin([0.95, y.bust - 8.1], [0.95, y.bust + 3]) });
-    const holes = [], nb = o.buttons || 7, yb0 = ynF(0) - 2, yb1 = yHem + (un ? 7 : 13);
+    const holes = [], nb = o.buttons || 7, yb0 = ynF(0) - 2, yb1 = o.btnTo ?? yHem + (un ? 7 : 13);
     for (let i = 0; i < (jk ? 0 : nb); i++) {
       const q = lerp(yb0, yb1, i / (nb - 1)), P = shell(0, q);
       trims.push(button('btn' + (i + 1), 'frontL', [P[0], P[1], P[2] + 0.45], [0, 0, 1], 0.55, un ? 'dark' : undefined));

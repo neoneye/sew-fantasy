@@ -80,9 +80,9 @@
 
   // Tailored jumpsuit: a fitted long-sleeved bodice with a pointed collar and wide straight legs, joined at the
   // waist under a belt, with a zip down the centre front from the neckline to the hip.
-  function tailoredsuit(body, fit, o = {}) {   // o.plain: a work coverall, with no belt
+  function tailoredsuit(body, fit, o = {}) {   // o.plain: a work coverall, with no belt; o.bell: the legs flare out below the knee by fit.flare cm
     const y = body.y, H = PI / 2, yW = y.waist, e = fit.ease, shell = SF.makeShell(body, { ease: e, loose: 0.25 }), tc = torsoChart(shell);
-    const eL = e + 1.4, low = trousers(body, { length: fit.length, rise: 2.5, ease: eL, hem: fit.hem }, { knit: true, high: true, long: true });   /* the legs are cut fuller than the bodice */
+    const eL = e + 1.4, low = trousers(body, { length: fit.length, rise: 2.5, ease: eL, hem: fit.hem, ...(o.bell ? { flare: fit.flare } : {}) }, { knit: true, high: true, long: true, ...(o.bell ? { bell: true } : {}) });   /* the legs are cut fuller than the bodice */
     const pieces = low.pieces.filter(p => p.id !== 'band'), lowOps = low.ops.filter(q => !/waistband/.test(q.name)), trims = [];
     const big = Math.max(0, body.M.chest * 0.052 - 4.8), yU = y.armpit - 3.8 - 1.6 * big, yS = y.shoulder + 0.6, yT = y.neck + 0.2, sc = sleeveScoop(body, shell, 0.4 + 0.04 * big, yU, yS), ynF = neckFn(yT, fit.neck, 5), ynB = neckFn(yT, 1.2, 2);   /* a fuller arm needs a deeper, wider armhole */
     const fr = (a, b) => [frac(a, yW, yT), frac(b, yW, yT)], sg = (a, b) => ({ ['side' + a]: ['L', ...fr(yW, yU)], ['arm' + a]: ['L', ...fr(yU, yS)], ['sh' + a]: ['L', ...fr(yS, yT)], ['side' + b]: ['R', ...fr(yW, yU)], ['arm' + b]: ['R', ...fr(yU, yS)], ['sh' + b]: ['R', ...fr(yS, yT)], waist: ['B', 0, 1], neck: ['T', 0, 1] });

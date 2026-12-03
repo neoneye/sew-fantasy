@@ -142,6 +142,7 @@
     cherries: { name: 'Cherries' },
     darkcherries: { name: 'Dark cherries, scattered' },
     windowplaid: { name: 'Window plaid' },
+    plaid70: { name: 'Seventies plaid' },
     slantbands: { name: 'Slanting colour bands (placement print)', place: true },
     hourglass: { name: 'Hourglass stripes (placement print)', place: true },
     pinksnake: { name: 'Snake skin' },
