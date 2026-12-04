@@ -713,3 +713,47 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
   const extra = shoe && shoe.kind ? shoe.sole + shoe.platform : 0;
   return { parts, worn, tuck: tuckLegs, lift: lift - up + extra, footX: Math.abs(K[0]), balls: [], at: (d, w, h) => place([xa + d, h, w]) };   // at: a point in the posed foot, from the ankle along the foot, sideways and up from the sole (for the bones)
 }
+
+// A boot under a skirt. A tight skirt or dress that ends below the top of a tall boot goes over the boot, and the boot's shaft
+// is drawn in under it, wherever the cloth would be too close round the leg for it, so that it does not show through. Looked at
+// from the middle of the leg, each way round and at each height, the boot stays a little inside the first cloth it meets, and
+// from just below the hem it narrows into that. Trouser legs are left out (the boot is told about those as `legs`), and so is
+// whatever hangs free of the body (cords, ties). Only how the boot is worn changes.
+function bootUnderSkirt(b, sgn, worn, g) {
+  if (!g || !worn.length) return;
+  let top = -1e9; for (const w of worn) { const a = w.geo.attributes.position.array; for (let k = 1; k < a.length; k += 3) top = Math.max(top, a[k]); }
+  const own = g.pieces.filter(p => { const sp = p.spec; return !sp.weld && !sp.ribbon && !(sp.chart && (sp.chart.f0 || sp.chart.flipY)); });
+  let low = 1e9; for (const p of own) for (let k = 1; k < p.pos.length; k += 3) low = Math.min(low, p.pos[k]); if (low > top - 0.2) return;
+  const DY = 0.5, NA = 120, gap = 0.3, y0 = Math.max(0, Math.floor(low / DY) * DY), NS = Math.ceil((top - y0) / DY) + 4;
+  // the middle of the leg at each height, as it stands
+  const axis = []; for (let y = 0; y <= b.y.crotch + 2; y += 1) { const S2 = b.legSect(y), C = b.poseLeg(sgn, [sgn * S2.cx, y, S2.cz]); axis.push(C); }
+  const mid = Y => { let n = 0; while (n < axis.length - 2 && axis[n + 1][1] < Y) n++; const A = axis[n], B = axis[n + 1], t = clamp((Y - A[1]) / ((B[1] - A[1]) || 1), 0, 1); return [lerp(A[0], B[0], t), lerp(A[2], B[2], t)]; };
+  // the cloth cut at each height: a list of short lines seen from above
+  const cut = Array.from({ length: NS }, () => []);
+  const tri = (P, Q, R) => { const lo = Math.min(P[1], Q[1], R[1]), hi = Math.max(P[1], Q[1], R[1]); if (hi < y0 || lo > top + DY) return;
+    for (let s = Math.max(0, Math.ceil((lo - y0) / DY)); s < NS && y0 + s * DY <= hi; s++) { const Y = y0 + s * DY, X = []; for (const [U, V] of [[P, Q], [Q, R], [R, P]]) { if ((U[1] - Y) * (V[1] - Y) > 0 || U[1] === V[1]) continue; const t = (Y - U[1]) / (V[1] - U[1]); X.push([lerp(U[0], V[0], t), lerp(U[2], V[2], t)]); } if (X.length >= 2) cut[s].push(X[0][0], X[0][1], X[1][0], X[1][1]); } };
+  for (const p of own) { const W = p.nu + 1, P = p.pos, at = n => [P[3 * n], P[3 * n + 1], P[3 * n + 2]];
+    for (let j = 0; j < p.nv; j++) for (let i = 0; i < p.nu; i++) { const a = at(j * W + i), c = at(j * W + i + 1), d = at((j + 1) * W + i), e = at((j + 1) * W + i + 1); tri(a, c, e); tri(a, e, d); } }
+  // how far out from the middle of the leg the first cloth is, each way round, at each height (Infinity: none)
+  const R = cut.map((L, s) => { const out = new Float32Array(NA).fill(Infinity); if (!L.length) return out; const [ox, oz] = mid(y0 + s * DY);
+    for (let n = 0; n < NA; n++) { const th = n / NA * TAU, dx = Math.sin(th), dz = Math.cos(th);
+      for (let i = 0; i < L.length; i += 4) { const ax = L[i] - ox, az = L[i + 1] - oz, ex = L[i + 2] - L[i], ez = L[i + 3] - L[i + 1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+        const t = (ax * ez - az * ex) / den, u = (ax * dz - az * dx) / den; if (t > 0 && u >= 0 && u <= 1 && t < out[n]) out[n] = t; } }
+    return out; });
+  const room = (s, th) => { if (s < 0 || s >= NS) return Infinity; const f = (th / TAU % 1 + 1) % 1 * NA, n = Math.floor(f) % NA, w = f - Math.floor(f), A = R[s][n], B = R[s][(n + 1) % NA]; return A === Infinity || B === Infinity ? Math.min(A, B) : lerp(A, B, w); };
+  // How far out the boot itself reaches, each way round and at each height (its leather, not its lining or its zip, which lie
+  // inside it or just on it). Every point there is moved in by the same amount, so the lining and the zip keep their places
+  // on the leather: pressed each to the same line, they showed through it in dark specks.
+  const NB = 60, out = Array.from({ length: NS }, () => new Float32Array(NB).fill(-1)), polar = (P, k) => { const [ox, oz] = mid(P[k + 1]), dx = P[k] - ox, dz = P[k + 2] - oz; return [ox, oz, dx, dz, Math.hypot(dx, dz), Math.atan2(dx, dz)]; };
+  const bin = th => (th / TAU % 1 + 1) % 1 * NB;
+  for (const w of worn) { const a = w.geo.attributes.position.array; for (let k = 0; k < a.length; k += 3) { if (a[k + 1] < low - 8) continue; const [, , , , r, th] = polar(a, k), s = Math.round((a[k + 1] - y0) / DY), n = Math.floor(bin(th)) % NB; if (s >= 0 && s < NS) out[s][n] = Math.max(out[s][n], r); } }
+  for (let pass = 0; pass < 3; pass++) for (let s = 0; s < NS; s++) for (let n = 0; n < NB; n++) if (out[s][n] < 0) { let m = -1; for (const [ds, dn] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const t = s + ds; if (t >= 0 && t < NS) m = Math.max(m, out[t][(n + dn + NB) % NB]); } if (m >= 0) out[s][n] = m - 1e-4; }
+  const outAt = (Y, th) => { const fs = clamp((Y - y0) / DY, 0, NS - 1), s = Math.floor(fs), t = fs - s, fn = bin(th) - 0.5, n = Math.floor(fn), u = fn - n, g = (s2, n2) => out[Math.min(NS - 1, s2)][(n2 % NB + NB) % NB];
+    return lerp(lerp(g(s, n), g(s, n + 1), u), lerp(g(s + 1, n), g(s + 1, n + 1), u), t); };
+  for (const w of worn) { const pa = w.geo.attributes.position, a = pa.array; let moved = false;
+    for (let k = 0; k < a.length; k += 3) { const Y = a[k + 1]; if (Y < low - 8) continue; const [ox, oz, dx, dz, r, th] = polar(a, k); if (r < 1e-6) continue;
+      const s0 = Math.round((Y - y0) / DY); let lim = Infinity;
+      for (let d = 0; d <= 12; d++) lim = Math.min(lim, room(s0 + d, th) - gap + 0.25 * Math.max(0, y0 + (s0 + d) * DY - Y));   // below the hem it narrows gently into it, over a few centimetres, or the step showed from below
+      const by = Math.max(0, outAt(Y, th) - lim); if (by > 0 && lim > 0) { const r2 = Math.max(0.2, r - by); a[k] = ox + dx / r * r2; a[k + 2] = oz + dz / r * r2; moved = true; } }
+    if (moved) { pa.needsUpdate = true; w.geo.computeBoundingSphere(); } }
+}
