@@ -45,6 +45,7 @@ function picShot(id, W = 768, H = 1024) {
     hemi.groundColor.set('#a8a096'); lamp.intensity = 0.9;
     if (swap) { S.mode = 'figure'; S.xray = false; needBody = true; }
     settle(); if (swap) render();
+    if (id === 'screen') setGround(camera, true);   /* as the Finished view shows it, in the studio: the Picture tab itself draws the scene with no backdrop, and what was drawn last decided which one came out */
     return id === 'screen' ? viewURL('image/jpeg', 1600) : exportURL(W, H, 'image/jpeg', PIC_VIEWS.find(v => v[0] === id)[2]);
   } finally { hemi.groundColor.copy(ground); lamp.intensity = 0; if (swap) { [S.mode, S.xray] = keep; needBody = true; settle(); } }
 }

@@ -43,20 +43,20 @@ function applyXray() {
   skin.opacity = on ? 0.16 : 1;
   figure.traverse(o => { if (o.userData.bone) o.visible = on; });
 }
+// seen from below, the floor and everything standing in for it get out of the way
+function setGround(cam, studio) {
+  const under = cam.position.y < 1; backdrop.visible = studio && S.backdrop.style !== 'none'; floor.visible = !under && !backdrop.visible; blob.visible = !under && (studio || S.stage === 6) && !backdrop.visible;   // the backdrop stands wherever the figure is shown in the studio (not at the cutting table or the sewing line); its own floor replaces the plain one
+  for (const o of figure.children) if (o.userData.floor) o.visible = !under && !backdrop.visible;   // on a backdrop the figure stands on the cloth itself, with no disc under it
+  if (backdrop.visible && bdBake.dirty) bdBake.run();   // repaint the cloth only when a setting changed
+}
 function render() {
   applyXray();
-  // seen from below, the floor and everything standing in for it get out of the way
-  const ground = (cam, studio) => {
-    const under = cam.position.y < 1; backdrop.visible = studio && S.backdrop.style !== 'none'; floor.visible = !under && !backdrop.visible; blob.visible = !under && (studio || S.stage === 6) && !backdrop.visible;   // the backdrop stands wherever the figure is shown in the studio (not at the cutting table or the sewing line); its own floor replaces the plain one
-    for (const o of figure.children) if (o.userData.floor) o.visible = !under && !backdrop.visible;   // on a backdrop the figure stands on the cloth itself, with no disc under it
-    if (backdrop.visible && bdBake.dirty) bdBake.run();   // repaint the cloth only when a setting changed
-  };
   turnG.updateMatrixWorld();
   const table = S.stage === 5, H = canvas.clientHeight, part = el => { const w = el.offsetWidth, h = el.offsetHeight, x = el.offsetLeft, y = H - el.offsetTop - h; renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); };
   if (table) { renderer.setScissorTest(true); part(labels); }
-  ground(camera, S.stage === 9 || S.stage === 7 || S.stage < 5); renderer.render(scene, camera);
+  setGround(camera, S.stage === 9 || S.stage === 7 || S.stage < 5); renderer.render(scene, camera);
   if (table) {
-    ground(pcam, true); part($('preview')); asWorn(() => renderer.render(scene, pcam)); ground(camera, false);
+    setGround(pcam, true); part($('preview')); asWorn(() => renderer.render(scene, pcam)); setGround(camera, false);
     renderer.setScissorTest(false); renderer.setViewport(0, 0, canvas.clientWidth, H);
   }
   flushDispose(); drawLabels();
