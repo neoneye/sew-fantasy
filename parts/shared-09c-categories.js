@@ -17,7 +17,7 @@
     ['Trousers', 'camocargo canvasoveralls seersuckersuit tonicsuit hikepants pontepants cordpants quiltpants straightlegjeans cargopants paisleyflares widesweats harempants leatherpants riderpants crocsuit crewgrey patrol convictstripe tickstripesuit costumepants leathercostume'],
     ['Leggings', 'velvetleggings heatherleggings scrunchleggings shinyleggings silverleggings hololeggings meshleggings zebraleggings snakeleggings'],
     ['Tights and stockings', 'lurextights fishnets lacestockings'],
-    ['Jackets', 'tweedjacket greytrackjacket fleecehoodie ripstopanorak smokingjacket bouclesuit flyingjacket waxjacket hivisjacket seersuckersuit tonicsuit beltedjacket wooljacket bandjacket furjacket hoodie blackleatherjacket bikerjacket riderjacket zipjacket snakejacket crocjacket crocsuit greypufferjacket bomber vesttop crewgrey convictstripe tickstripesuit costumejacket leathercostume goldlame'],
+    ['Jackets', 'plumwindbreaker redanorak tweedjacket greytrackjacket fleecehoodie ripstopanorak smokingjacket bouclesuit flyingjacket waxjacket hivisjacket seersuckersuit tonicsuit beltedjacket wooljacket bandjacket furjacket hoodie blackleatherjacket bikerjacket riderjacket zipjacket snakejacket crocjacket crocsuit greypufferjacket bomber vesttop crewgrey convictstripe tickstripesuit costumejacket leathercostume goldlame'],
     ['Coats', 'houndstoothcoat ripstopanorak mylarcoat trenchcoat furcollarcoat minkcoat redpuffercoat coatvinyl coatbutton coatdouble raincoat uniformcoat'],
     ['Uniforms and workwear', 'canvasoveralls chambrayshirt hivisjacket patrol uniformbelt uniformcoat crewnavy crewgrey prisonorange convictstripe tickstripesuit stripedress hazmat'],
     ['Two-piece sets', 'bouclesuit seersuckersuit tonicsuit neckset heartset crocsuit crewgrey patrol convictstripe tickstripesuit leathercostume'],
@@ -48,7 +48,7 @@
     TEX('Mesh, net and tulle', 'net tulle holomesh softtulle shimmervoile chiffon flocknet voile crystalnet organza', 'mesh diamondnet meshswirl sheerv fishnet1 fishnet2 fishnet3 fishnet4 fishnet5 sheernet flockdots'),
     TEX('Lace', '', 'lace floralnet rosenet finelace whitework guipure ladderlace picot edgelace heartlace'),
     TEX('Openwork', 'pointelleknit', 'pointelle eyelet lasercut ladder tiers'),
-    TEX('Quilted and coated', 'quilt diamondquilt coated ripstop'),
+    TEX('Quilted and coated', 'quilt diamondquilt coated ripstop nylontaffeta'),
     TEX('Snake and crocodile', 'croc snakeskin holosnake snakefoil', 'pinksnake python foilsnake nightscales'),
     TEX('Leopard and zebra', '', 'leopard pinkleopard zebra zebragrey'),
     TEX('Flowers and fruit', '', 'floral embroidery mintfront mintback mintdense mintspray floralnet rosenet finelace whitework guipure cherries darkcherries lasercut hibiscus'),
@@ -80,7 +80,7 @@
     camisole: 'batiste/solid net/finelace net/guipure satin/solid', chemisette: 'batiste/solid voile/sheernet voile/whitework', silkgown: 'crepe/solid satin/solid', combinations: 'batiste/solid net/guipure',
     furcollarcoat: 'foxfur/solid melton/melange', bluecardigan: 'fineknit/solid finerib/solid ribknit/solid', mohairsweater: 'mohair/solid ribknit/solid', vnecksweater: 'lambswool/solid ribknit/solid', mylarcoat: 'mylar/solid vinyl/solid', smokingjacket: 'silksatin/solid silkvelvet/solid', angoracardigan: 'angora/solid finerib/solid ribknit/solid', fleecehoodie: 'fleece/solid ribknit/solid', argylesweater: 'lambswool/argyle ribknit/solid', zebramonokini: 'chainmail/solid tricot/zebra', flyingjacket: 'shearling/solid suede/solid', waxjacket: 'corduroy/solid waxcotton/solid', hikepants: 'chino/solid gabardine/solid', boxers: 'jersey/solid ponte/solid', pointelletop: 'pointelleknit/pointelle ribknit/solid',
     velvetdress: 'flocknet/flockdots velvet/solid', velvetgown: 'flocknet/sheernet velvet/solid', gothdress: 'flocknet/sheernet net/finelace net/ladderlace satin/solid velvet/solid', cabledress: 'cableknit/solid lambswool/solid ribknit/solid', lacezip: 'mattcoat/solid net/rosenet tricot/edgelace', bandjacket: 'gabardine/goldbraid gabardine/solid satin/solid',
-    hoodie: 'ribknit/solid sweat/solid', greytrackjacket: 'ribknit/solid satinlycra/solid', barebackknit: 'cableknit/solid ribknit/solid stockinette/solid', tulleteddy: 'net/finelace satin/solid tricot/edgelace tricot/solid tulle/solid', quiltpants: 'diamondquilt/solid poplin/solid', cordskirt: 'corduroy/solid net/finelace',
+    plumwindbreaker: 'nylontaffeta/solid ribknit/solid', hoodie: 'ribknit/solid sweat/solid', greytrackjacket: 'ribknit/solid satinlycra/solid', barebackknit: 'cableknit/solid ribknit/solid stockinette/solid', tulleteddy: 'net/finelace satin/solid tricot/edgelace tricot/solid tulle/solid', quiltpants: 'diamondquilt/solid poplin/solid', cordskirt: 'corduroy/solid net/finelace',
   };
   SF.fabricsOf = id => (FABRICS[id] || `${SF.GARMENTS[id].cloth}/${SF.GARMENTS[id].print}`).split(' ').map(s => s.split('/'));
   SF.texturesOf = id => { const F = SF.fabricsOf(id); return SF.TEXTURES.filter(t => F.some(([c, p]) => t.cloths.includes(c) || t.prints.includes(p))); };
