@@ -7,7 +7,9 @@
   // The neckline of ringNeck smoothed over w (radians) either side, its corners rounded where it comes up onto the flat top of the
   // shoulder; the top of the shoulder itself is kept. Without w it is left as it is.
   function roundNeckRing(r, w) {
-    if (!w) return r; const n = 360, tab = []; for (let k = 0; k <= n; k++) { const th = PI * k / n; let a = 0, sw = 0; for (let j = -12; j <= 12; j++) { const k2 = 1 - Math.abs(j) / 13; a += k2 * r.at(clamp(th + w * j / 12, 0, PI)); sw += k2; } tab.push(Math.min(r.qS, a / sw)); }
+    if (!w) return r; const n = 360, tab = []; for (let k = 0; k <= n; k++) { const th = PI * k / n; let a = 0, sw = 0; for (let j = -12; j <= 12; j++) { const k2 = 1 - Math.abs(j) / 13; a += k2 * r.at(clamp(th + w * j / 12, 0, PI)); sw += k2; } tab.push(a / sw); }
+    const c = r.qS - tab[n / 2], hump = th => Math.pow(Math.sin(th), 8);   /* a wide w lowers the top of the shoulder: lift it back in one broad swell */
+    for (let k = 0; k <= n; k++) tab[k] = Math.min(r.qS, tab[k] + c * hump(PI * k / n));
     return { ...r, at: th => { const u = Math.abs(((th + PI) % TAU + TAU) % TAU - PI) / PI * n, k = Math.min(n - 1, Math.floor(u)); return lerp(tab[k], tab[k + 1], u - k); } };
   }
   function softBlock(body, o) {

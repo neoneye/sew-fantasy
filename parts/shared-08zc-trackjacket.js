@@ -33,8 +33,17 @@
     const yB = y.hip - fit.length, hB = 6, yHem = yB + hB - 0.4;
     // the body: close, and drawn in a little at the hem by the rib, over which it blouses
     const b0 = SF.makeShell(body, { ease: fit.ease, loose: 0.5, hangTop: y.armpit, soft: true, full: true }), b1 = SF.makeShell(body, { ease: Math.min(fit.ease, 1.2), loose: 0.3, hangTop: y.waist, soft: true, full: true });
-    const shell = (th, q) => { const P = b0(th, q), d = q - yHem; if (d > 12) return P; const Q = b1(th, q), k = smooth(12, -0.5, d) * 0.7, n = outOf(P), r = 0.45 * Math.sin(PI * clamp(d / 12, 0, 1)); return [lerp(P[0], Q[0], k) + n[0] * r, q, lerp(P[2], Q[2], k) + n[2] * r]; };
-    const B = softBlock(body, { shell, yHem, neck: 1.8, neckB: 0.6, nk: 1.5, lift: 0.4, NR: 160, legs: true, roundNeck: 0.09 }), S = B.shell, qc = B.qc;
+    /* The shell is drawn straight between its sections (every 3.75 degrees round, every half centimetre up), so it turns a little at
+       each; where a seam lies on such a line, as the shoulder seam does on top of the shoulder, each side's cloth took the turn on its own
+       and the glossy tricot showed a ridge down the seam. Round it over: from each corner of the shell to the middle of its neighbours
+       in a smooth curve (a quadratic spline), which keeps the shell where it was to within a few hundredths of a millimetre. */
+    const yLow = y.crotch - body.CAP, qOff = yLow - Math.floor(yLow / 0.5) * 0.5, spl = (f, x, h, x0) => { const n = x0 + Math.round((x - x0) / h) * h, s = (x - n) / h + 0.5, A = f(n - h / 2), V = f(n), C = f(n + h / 2), a = (1 - s) * (1 - s), b = 2 * s * (1 - s), c = s * s; return [a * A[0] + b * V[0] + c * C[0], 0, a * A[2] + b * V[2] + c * C[2]]; };
+    /* the body meets the neck in a sharp corner, at the neck's height, which the neckline crosses at the sides, front and back: there
+       the collar seam and the stand collar took a crease. Round the corner, filling it out, over two centimetres either side. */
+    const dN = 2.2, upQ = (th, q) => { const e = Math.abs(q - y.neck), P = e >= dN ? spl(r => b0(th, r), q, 0.5, qOff) : null; if (e >= 2 * dN) return P; let x = 0, z = 0, sw = 0; for (let j = -6; j <= 6; j++) { const k = 1 - Math.abs(j) / 7, Q = b0(th, q + dN * j / 6); x += k * Q[0]; z += k * Q[2]; sw += k; } if (!P) return [x / sw, q, z / sw]; const w = 1 - smooth(dN, 2 * dN, e); return [lerp(P[0], x / sw, w), q, lerp(P[2], z / sw, w)]; };
+    const neckRound = (th, q) => { const P = spl(t => upQ(t, q), th, TAU / 96, 0); return [P[0], q, P[2]]; };
+    const shell = (th, q) => { const P = neckRound(th, q), d = q - yHem; if (d > 12) return P; const Q = b1(th, q), k = smooth(12, -0.5, d) * 0.7, n = outOf(P), r = 0.45 * Math.sin(PI * clamp(d / 12, 0, 1)); return [lerp(P[0], Q[0], k) + n[0] * r, q, lerp(P[2], Q[2], k) + n[2] * r]; };
+    const B = softBlock(body, { shell, yHem, neck: 1.8, neckB: 0.6, nk: 1.5, lift: 0.4, NR: 160, legs: true, roundNeck: 0.4 }), S = B.shell, qc = B.qc;
     // the cloth's outward normal at a place of the body
     const sn = (th, q) => { const E = S(th, q - 0.4), F = S(th, q + 0.4), G0 = S(th + 0.025, q), G1 = S(th - 0.025, q); return norm(cross(sub(G0, G1), sub(F, E))); };
     const onBody = c => B.push(S(c[0], c[1]));
@@ -74,7 +83,7 @@
       const dark = { B: () => tip, L: armUp(tip[1], qa), T: edgeS, R: rg }, light = { B: edgeS, L: armUp(qa, B.yT), T: neckOut, R: () => Rn };
       const side = (P, segs) => L ? { B: u => P.B(u), T: u => P.T(u), L: v => P.L(v), R: v => P.R(v), segs } : { B: u => m(P.B(1 - u)), T: u => m(P.T(1 - u)), L: v => m(P.R(v)), R: v => m(P.L(v)), segs: Object.fromEntries(Object.entries(segs).map(([k, [e, a, b]]) => [k, e === 'L' ? ['R', a, b] : e === 'R' ? ['L', a, b] : [e, 1 - b, 1 - a]])) };
       part['bk' + s] = { ...B.K, id: 'backR' + s, name: `Raglan part, back ${sn2}`, grain: PI, nu: 22, nv: 60, unrollFrom: 0.02, ...side(dark, { tip: ['B', 0, 1], ['arm' + s]: ['L', 0, 1], stripe: ['T', 0, 1], rag: ['R', 0, 1] }) };
-      part['st' + s] = { ...B.K, id: 'yoke' + s, name: `Shoulder stripe, ${sn2}`, grain: PI, nu: 20, nv: nvS, unrollFrom: 0.02, fab: LIGHT, ...side(light, { stripe: ['B', 0, 1], ['arm' + s]: ['L', 0, vq], ['sh' + s]: ['L', vq, 1], neck: ['T', 0, 1], end: ['R', 0, 1] }) };
+      part['st' + s] = rowOnHeight({ ...B.K, id: 'yoke' + s, name: `Shoulder stripe, ${sn2}`, grain: PI, nu: 20, nv: nvS, unrollFrom: 0.02, fab: LIGHT, ...side(light, { stripe: ['B', 0, 1], ['arm' + s]: ['L', 0, vq], ['sh' + s]: ['L', vq, 1], neck: ['T', 0, 1], end: ['R', 0, 1] }) }, L ? 'L' : 'R', qc);
       part['edge' + s] = t => m(edgeS(t));
       pieces.push(part['fr' + s], part['bk' + s], part['st' + s]); }
 
@@ -84,7 +93,16 @@
     for (const [s, sgn, sn2] of [['L', 1, 'left'], ['R', -1, 'right']]) {
       /* as many columns as the width calls for, one of them on top of the shoulder (angle 0), where the sleeve meets the shoulder seam */
       const colsOf = (a0, a1) => { if (Math.abs(a0 - aB) < 1e-9 && Math.abs(a1 - aF) < 1e-9) return nTop; const n0 = Math.max(8, Math.round(72 * (a1 - a0) / TAU)); if (!(a0 < 0 && a1 > 0)) return n0; let b = n0; for (let n = n0; n <= n0 + 12; n++) { const x = -a0 / (a1 - a0) * n, y0 = -a0 / (a1 - a0) * b; if (Math.abs(x - Math.round(x)) < Math.abs(y0 - Math.round(y0))) b = n; } return b; };
-      const w = B.sleeve(sgn, tC, 0.25, 0.85), C = w.chart, cap = a => w.T(clamp((a + PI) / TAU, 0, 1))[1];
+      const w0 = B.sleeve(sgn, tC, 0.25, 0.85), cap = a => w0.T(clamp((a + PI) / TAU, 0, 1))[1];
+      /* The head of the sleeve leaves the armhole heading down the arm, while the shoulder pieces come over the top of the
+         shoulder heading out: the two met at an angle, and in this shiny cloth the seam stood up as a ridge round the head. Over
+         its first few centimetres the sleeve is bent to leave the seam the way the shoulder comes up to it, so the shoulder
+         rounds over smoothly; it fades out only low under the arm. */
+      const qOf = a => { const back = a < 0; let lo = B.yU, hi = qc; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if ((armA(m, back) > a) !== back) lo = m; else hi = m; } return (lo + hi) / 2; };
+      const LH = 5, rounded = g => { const memo = new Map(); return (a, t) => { const s0 = t - cap(a), wa = smooth(-0.7, 0.25, Math.cos(a)); if (s0 <= 0 || s0 >= LH || wa <= 0) return g(a, t);
+        let k = memo.get(a); if (!k) { const c0 = cap(a), P0 = g(a, c0), P1 = g(a, c0 + 0.3), D = norm(sub(P1, P0)), sc = dist(P1, P0) / 0.3, E = sub(g(a + 0.01, cap(a + 0.01)), g(a - 0.01, cap(a - 0.01))), q = qOf(a), th = q >= qc - 1e-6 ? H : a >= 0 ? H - B.cut.F(q) : H + B.cut.B(q); let T = norm(cross(E, sn(sgn * th, q))); if (dot(T, D) < 0) T = T.map(x => -x); k = sub(T, D).map(x => x * sc * wa); memo.set(a, k); }
+        const P = g(a, t), f = s0 * (1 - s0 / LH) * (1 - s0 / LH); return [P[0] + k[0] * f, P[1] + k[1] * f, P[2] + k[2] * f]; }; };
+      const w = { ...w0, chart: { ...w0.chart, f: rounded(w0.chart.f), f0: rounded(w0.chart.f0) } }, C = w.chart;
       const mk = (id, name, a0, a1, top, bot, segs, more = {}) => { const tt = a => top === null ? cap(a) : top, nv = Math.max(4, Math.round((bot - Math.min(tt(a0), tt(a1), tt((a0 + a1) / 2))) / 0.45));
         return { ...w, id: id + s, name: `${name}, ${sn2}`, liner: undefined, nu: colsOf(a0, a1), nv, B: lin([a0, bot], [a1, bot]), T: top === null ? fnp(a0, a1, cap) : lin([a0, top], [a1, top]), L: lin([a0, bot], [a0, tt(a0)]), R: lin([a1, bot], [a1, tt(a1)]), segs, ...more }; };
       pieces.push(mk('slvTop', 'Sleeve stripe, upper part', aB, aF, null, t1, { cap: ['T', 0, 1], low: ['B', 0, 1], edgeB: ['L', 0, 1], edgeF: ['R', 0, 1] }, { fab: LIGHT, liner: w.liner }),
@@ -111,7 +129,7 @@
     // little lower in front, clear of the chin.
     const thC = neckAngle(B, 0.3), qF = B.ring.at(0) - 0.2 + 0.88 * fit.collar, qB = B.ring.at(PI) - 0.2 + fit.collar, zc = (S(0, B.ring.at(0))[2] + S(PI, B.ring.at(PI))[2]) / 2;
     /* the top: from the front's height to the back's, raised over the shoulders in one smooth swell as far as it takes to stand at least 2 cm */
-    const qT0 = th => lerp(qF, qB, (1 - Math.cos(th)) / 2), swell = th => Math.pow(Math.sin(th), 2), lift = Math.max(0, ...[...Array(97)].map((_, i) => { const th = 0.15 + i / 96 * (PI - 0.3); return (B.ring.at(th) - 0.2 + 2 - qT0(th)) / swell(th); }));
+    const qT0 = th => lerp(qF, qB, (1 - Math.cos(th)) / 2), swell = th => Math.pow(Math.sin(th), 2), lift = Math.max(0, ...[...Array(241)].map((_, i) => { const th = 0.15 + i / 240 * (PI - 0.3); return (S(th, B.ring.at(th) - 0.2)[1] + 2.2 - qT0(th)) / swell(th); }));
     const colF = (th, v) => { const N = S(th, B.ring.at(th) - 0.2), dz = N[2] - zc, R0 = Math.hypot(N[0], dz) || 1, k = (R0 - 0.8 * v + 0.3 * Math.sin(PI * v)) / R0, qT = qT0(th) + lift * swell(th); return [N[0] * k, lerp(N[1], Math.max(qT, N[1] + 2), v), zc + dz * k]; };
     const col = { id: 'collar', name: 'Stand collar', chart: { orient: 1, f: colF }, grain: PI, nu: 96, nv: 10, layer: 0.4, rot: true, trueInset: true, fold: ['t'], B: lin([thC, 0], [TAU - thC, 0]), T: lin([thC, 1], [TAU - thC, 1]), L: lin([thC, 0], [thC, 1]), R: lin([TAU - thC, 0], [TAU - thC, 1]) }; pieces.push(col);
     // the rib at the hem, all round from one side of the zip to the other
