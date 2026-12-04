@@ -167,10 +167,14 @@ function buildPieces() {
         // It reaches a little past the part of the sleeve that is eased across to the armhole (up to 40 % of a jacket's
         // sleeve): with the arm swung and bent, that part can cut inside the arm as far down as the elbow.
         t1 = Math.min(Math.max(0.36 * b.armLen, tW + 4), tEnd - 1.5) /* never past the end of a short sleeve */, liner = new THREE.Group(), off = p.spec.weld.over ? 0.18 /* under a close sleeve, which lies 0.4 cm off the arm */ : 0.33;
+      // Wherever the sleeve covers the arm, all of it is kept inside the sleeve: a sleeve narrowed to fit its armhole can lie
+      // as close as 0.3 cm to the arm, and a liner standing further out came through it in steps of the other cloth's pattern.
+      // At a given height the sleeve covers the angles its head has come down past.
+      const head = Array.from({ length: 33 }, (_, i) => p.spec.T(i / 32)), under = new Map(), inside = t => { if (!under.has(t)) { let m = 1e9; for (const [a, tc] of head) if (t >= tc) m = Math.min(m, SF.vec.dist(p.spec.chart.f(a, t), b.armPoint(sgn, a, t, 0))); under.set(t, m - 0.12); } return under.get(t); };
       // over the shoulder: the skin's own surface there (it swells past the arm's plain radius over the deltoid), a little proud of it
-      if (shoulderSurf[sgn]) liner.add(new THREE.Mesh(gridGeo(28, 22, (u, v) => { const P = shoulderSurf[sgn](sgn > 0 ? TAU * u : -TAU * u, v), c = b.armFrame(sgn, lerp(-3.5, 13, v)).c, d = [P[0] - c[0], P[1] - c[1], P[2] - c[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return [P[0] + d[0] / l * off, P[1] + d[1] / l * off, P[2] + d[2] / l * off]; }, true), mat));
+      if (shoulderSurf[sgn]) liner.add(new THREE.Mesh(gridGeo(28, 22, (u, v) => { const P = shoulderSurf[sgn](sgn > 0 ? TAU * u : -TAU * u, v), t = lerp(-3.5, 13, v), c = b.armFrame(sgn, t).c, d = [P[0] - c[0], P[1] - c[1], P[2] - c[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, k = Math.max(0.08, Math.min(off, inside(t) - l)); return [P[0] + d[0] / l * k, P[1] + d[1] / l * k, P[2] + d[2] / l * k]; }, true), mat));
       // and on down the upper arm
-      if (t1 > 12.5) liner.add(new THREE.Mesh(gridGeo(24, 16, (u, v) => { const t = lerp(12.5, t1, v); return b.armPoint(sgn, (sgn > 0 ? u : 1 - u) * TAU, t, b.armR(Math.min(b.armLen, Math.max(0, t))) + off); }, true), mat));
+      if (t1 > 12.5) liner.add(new THREE.Mesh(gridGeo(24, 16, (u, v) => { const t = lerp(12.5, t1, v), r = b.armR(Math.min(b.armLen, Math.max(0, t))); return b.armPoint(sgn, (sgn > 0 ? u : 1 - u) * TAU, t, Math.max(r + 0.08, Math.min(r + off, inside(t)))); }, true), mat));
       const ball = new THREE.Mesh(new THREE.SphereGeometry((b.armR(0) + 0.2) * (p.spec.weld.ball || 1), 24, 16), mat); ball.position.set(...b.armFrame(sgn, 0).c); liner.add(ball);
       // and the armhole itself is closed with a patch of the same cloth, lying just under the bodice's own surface.
       // Without it the shoulder showed as a sliver between the bodice edge and the sleeve when the arm moved.
