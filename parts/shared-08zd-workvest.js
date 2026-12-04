@@ -66,9 +66,9 @@
     { const SB = sideEdge(hemB(H), armB), sideB = SB.f, [, a1, a2] = SB.at;
       pieces.push({ ...panel, id: 'back', name: 'Back', grain: PI, nu: 80, B: fnp(H, 3 * H, hemB), T: fnp(H, 3 * H, ynB), L: sideB, R: mir(sideB, PI), segs: { sideL: ['L', 0, a1], armL: ['L', a1, a2], shL: ['L', a2, 1], sideR: ['R', 0, a1], armR: ['R', a1, a2], shR: ['R', a2, 1], hem: ['B', 0, 1], neck: ['T', 0, 1] } }); }
 
-    // Patch pockets, low on each front, cut from the same quilted cloth with its rows lined up with the front's. Each is a rectangle
+    // Patch pockets, low on each front (on a short vest the pocket comes down so that it stays at least 12 cm deep under the armhole), cut from the same quilted cloth with its rows lined up with the front's. Each is a rectangle
     // whose upper outer corner is cut away in a slanting curve: that is the mouth, and the hand goes in from the side.
-    const qB = yHem + fit.pocket, ph = clamp(0.36 * (yT - yHem), 16, 25), qT = Math.min(qB + ph, yU - 4), qC = lerp(qT, qB, 0.5);
+    const qB = Math.max(yHem + 1, Math.min(yHem + fit.pocket, yU - 16)), ph = clamp(0.36 * (yT - yHem), 16, 25), qT = Math.min(qB + ph, yU - 4), qC = lerp(qT, qB, 0.5);
     for (const sgn of [1, -1]) {
       const s = sgn > 0 ? 'L' : 'R', xIn = 6, xOut = Math.abs(Xf(sgn * H, qB)) - 2.5, xM = lerp(xIn, xOut, 0.48), at = (x, q) => [arcAngle((th, qq) => sgn * Xf(sgn * th, qq), x, q, 0, PI) * sgn, q];
       // the outer edge: up the side, then the mouth, curving in to the top
