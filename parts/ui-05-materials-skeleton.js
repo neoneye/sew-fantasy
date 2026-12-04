@@ -333,7 +333,7 @@ function buildFigure() {
       // the hand: wrist at the end of the arm, fingers on along it, the palm towards the body and the thumb forward
       { const { kh, put } = handPlace(b, sgn); figure.add(put(smoothHand(yy => { const t = b.armLen + yy * kh, r = b.armR(t) / kh, o = b.armOval(t); return [r * o[0], r * o[1]]; }, b.armCuff / (HAND_CUFF * kh)))); }
     }
-    const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
+    const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.userData.head = true; head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
     const hq = Object.fromEntries(SF.HEAD.map(d => [d.key, (b.M[d.key] ?? d.def) / (d.unit === '%' ? 100 : 1)]));
     const neck = { r: b.neckR * 0.84 * 0.95 / (hr * hq.head), p: [0, -hy / hr, (-0.3 / hq.head - 0.5) / hr], nod: S.headNod }, hm = headMesh(hr, hy, neck, hq); head.add(hm);
     // headwear: a hat is left off under a hood worn up, a face cover is not

@@ -216,6 +216,7 @@ function setStage(s, now, home = false) {   /* home: Home, which shows the Studi
   for (const b of $('steps').children) b.className = !home && +b.dataset.s === s || ((s === 6 || s === 8 || s === 10) && +b.dataset.s === 7) || (s === 5 && +b.dataset.s === 4) ? 'on' : '';   // Sew is a subtab of Finished, Customize of Cloth
   for (const b of [...$('subt').children, ...$('subtC').children]) b.className = +b.dataset.s === s && (s !== 4 || !!b.dataset.cat === !!S.cat) ? 'on' : '';
   pageTitle();
+  $('hint').textContent = s === 2 && !home ? 'Drag an arm, a leg or the head to pose it · drag elsewhere to orbit · scroll to zoom · right-drag to pan · F fullscreen' : 'Drag to orbit · scroll to zoom · right-drag to pan · F fullscreen';
   if (s !== 5 && S.sel) select(null);
   if (s === 5) drawSwatches();   // drawn only while they can be seen
   if (s === 6) { S.playing = !STILL && !Q.has('op'); uiPlay(); }

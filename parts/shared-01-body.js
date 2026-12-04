@@ -436,7 +436,7 @@ const SF = {};
     const posed = makeArms({ ...P0, ...Object.fromEntries(SF.POSE.map(d => [d.key, M[d.key] ?? d.def])), ...Object.fromEntries(SF.POSE_R.filter(d => M[d.key] !== undefined).map(d => [d.key, M[d.key]])) });
     const arms = posed.arms, armPoint = posed.point, armFrame = posed.frame;
     const rest = makeArms(P0);   // patterns are drafted from the resting pose, so a pose never changes a cut piece
-    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, yPiv, yMidThigh: ymid, poseLeg, legSwing: sgn => (sgn < 0 ? stR : stL), hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, rest };
+    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, yPiv, yMidThigh: ymid, poseLeg, legSwing: sgn => (sgn < 0 ? stR : stL), hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
   };
 })();
 // ============================================================ part 2: garment surfaces, pattern pieces, operations

@@ -450,7 +450,7 @@ function syncMachine() {
 function machineOpts() { if (mv) mv.setOptions({ speed: +$('mspeed').value, cutaway: $('cutaway').checked, seeThrough: $('see').checked, below: $('below').checked, teachColours: $('teach').checked }); $('mspeedV').textContent = (+$('mspeed').value).toFixed(1); }
 
 // -------- rebuilds
-let needBody = true, needGarment = true;
+let needBody = true, needGarment = true, garmentMs = 0;   // garmentMs: how long the garment last took to draft
 // Trousers that go into the boots: only how they are worn changes, the flat pieces stay as drafted.
 function tuckIn() {
   if (!bootTuck[1] && !bootTuck[-1]) return;
@@ -484,9 +484,12 @@ function* rebuildSteps() {
   if (needBody) { saveSettings(); body = SF.makeBody(S.mode === 'stand' ? { ...S.M, ...Object.fromEntries(SF.POSE.map(d => [d.key, d.def])), ...Object.fromEntries(SF.POSE_R.map(d => [d.key, undefined])) } : S.M);   // a dress form has no limbs to pose
     needBody = false; needGarment = true; }   // the figure is built after the garment: its boots depend on the trouser legs
   if (fresh && $('legsOut')) $('legsOut').textContent = `Girths now: thigh ${Math.round(body.legGirth(body.yMidThigh))} cm, knee ${Math.round(body.legGirth(body.y.knee))} cm, calf ${Math.round(body.legGirth(body.y.calf))} cm, ankle ${Math.round(body.legGirth(body.y.ankle))} cm.`;
+  // While an arm, a leg or the head is being dragged on the Pose page, a garment that takes long to draft is not drafted
+  // for every step (the drag would move in jerks): the figure alone follows, and the garment is drafted again when it is let go.
+  if (needGarment && grab.on && grab.on.light) { needGarment = false; const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; return; }
   if (needGarment) {
     needGarment = false;
-    garment = SF.buildGarment(S.garment, body, S.fit); marker = SF.makeMarker(garment.pieces); yield 'figure';
+    const t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); garmentMs = performance.now() - t0; marker = SF.makeMarker(garment.pieces); yield 'figure';
     buildFigure();   // after the garment: stand or hanging rail, and how much of a boot shows, depend on it
     tuckIn(); headUp(); yield 'pieces';
     const keep = objs.map(o => [o.p.id, o.f, o.w]), keepT = trimObjs.map(o => [o.t.id, o.f, o.w]);
