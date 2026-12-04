@@ -862,7 +862,7 @@
             const seg = st.e.split('.')[1], inset = (st.in || 0.25) + r * 0.65; uv = p.edgeUV(seg, inset);
             if (st.s) { const a = Math.floor(st.s[0] * (uv.length - 1)), b = Math.ceil(st.s[1] * (uv.length - 1)); uv = uv.slice(a, b + 1); }
           }
-          o.lines.push({ piece: pid, uv, zig: !!st.zig });
+          o.lines.push({ piece: pid, uv, zig: !!st.zig, lift: st.lift });   // lift: how far over the cloth the row is drawn, where the usual 0.12 cm would show past a thin edge seen side on
         }
       }
       for (const t of op.tacks || []) { get(t[0]); o.used.add(t[0]); o.marks.push({ type: 'tack', piece: t[0], u: t[1], v: t[2] }); }

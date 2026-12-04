@@ -25,13 +25,18 @@
     const y = body.y, H = PI / 2, big = Math.max(0, body.M.chest * 0.052 - 4.8), GAP = 8 /* cm between the rows of quilting: three to the cloth's tile */, LINING = '#101116';
     // loose and hanging straight from the chest, but closer at the neck and on the shoulders, where it rests
     const loose = SF.makeShell(body, { ease: fit.ease, loose: 0.7, soft: true, full: true }), close = SF.makeShell(body, { ease: 1.1, loose: 0, soft: true, full: true });
-    // below the front's hem the back's tail is drawn in towards the hips at the sides, so it does not stand out past the front
-    const tailIn = (th, q) => 0.75 * smooth(y.hip - fit.length + 1, y.hip - fit.length - 7, q) * Math.pow(Math.sin(th), 2);
-    // and at the sides it is drawn in towards the body round the bottom of the armhole, so the edge there lies close under the arm
+    // The back hangs straight down over the seat from its widest point, as a padded cloth does, instead of following the body
+    // in under it: below the waist no row of the back lies further in than any above it. Below the front's hem only the back's
+    // tail goes on, and at the sides too it hangs straight down from the hem. The front is not touched.
+    const yHem = y.hip - fit.length, rad = P => Math.hypot(P[0], P[2]);
+    const hang = (th, q) => { const P = loose(th, q), r = rad(P), w = smooth(-0.05, -0.5, Math.cos(th)); let R = q < yHem ? rad(loose(th, yHem)) : 0;
+      if (w > 0 && q < y.waist) { let m = 0; for (let k = 1; k <= 8; k++) m = Math.max(m, rad(loose(th, lerp(q, y.waist, k / 8)))); R = Math.max(R, lerp(r, m, w)); }
+      return r >= R ? P : [P[0] * R / r, q, P[2] * R / r]; };
+    // At the sides it is drawn in towards the body round the bottom of the armhole, so the edge there lies close under the arm
     // instead of standing out from the side as a shelf
     const yU0 = y.armpit - fit.arm - 1.6 * Math.max(0, body.M.chest * 0.052 - 4.8), sideIn = (th, q) => 0.8 * smooth(yU0 - 14, yU0 - 1, q) * Math.pow(Math.sin(th), 4);
-    const shell = (th, q) => { const k = Math.max(smooth(y.armpit - 5, y.neck, q), tailIn(th, q), sideIn(th, q)); return k <= 0 ? loose(th, q) : lerp3(loose(th, q), close(th, q), k); };
-    const yHem = y.hip - fit.length, drop = fit.drop, yU = yU0, yS = y.shoulder + 0.4, yT = y.neck - 0.3, sc = armScoop(0.7, yU, yS);
+    const shell = (th, q) => { const k = Math.max(smooth(y.armpit - 5, y.neck, q), sideIn(th, q)); return k <= 0 ? hang(th, q) : lerp3(hang(th, q), close(th, q), k); };
+    const drop = fit.drop, yU = yU0, yS = y.shoulder + 0.4, yT = y.neck - 0.3, sc = armScoop(0.7, yU, yS);
     const ynF = neckFn(yT, 2.4, 1.6), ynB = neckFn(yT, 1, 2);
     // the back's tail: level across the middle, rounding up at each side to the front's hem at the side seam
     const hemB = th => { const u = Math.abs(th - PI) / H, t = clamp((u - 0.62) / 0.38, 0, 1); return yHem - drop * Math.sqrt(Math.max(0, 1 - t * t)); };
@@ -42,7 +47,7 @@
       for (let i = 0; i <= 16; i++) { const th = lerp(th0 + s * H, th0, i / 16), q = nk(th); P.push([Math.abs(X(th, q)), q]); } return P; };
     const edgeF = outline(Xf, 0, 1, ynF, () => yHem), edgeB = outline(Xb, PI, -1, ynB, hemB);
     // the ridge between two rows of stitching, as high as `rise` in the middle of the channel
-    const rise = 0.42, puffAt = (th, q) => { const back = Math.cos(th) < 0, X = Math.abs((back ? Xb : Xf)(th, q)), f = X / GAP - Math.floor(X / GAP), d = lineDist(back ? edgeB : edgeF, X, q); return rise * Math.pow(Math.sin(PI * f), 0.55) * smooth(0, 2.6, d); };
+    const rise = 0.42, puffAt = (th0, q) => { const back = Math.cos(th0) < 0, th = back ? (th0 < 0 ? th0 + TAU : th0) : (th0 > PI ? th0 - TAU : th0) /* the right binding runs round the back at th < 0 */, X = Math.abs((back ? Xb : Xf)(th, q)), f = X / GAP - Math.floor(X / GAP), d = lineDist(back ? edgeB : edgeF, X, q); return rise * Math.pow(Math.sin(PI * f), 0.55) * smooth(0, 2.6, d); };
     const puffed = (th, q) => { const P = shell(th, q), r = puffAt(th, q); if (r < 1e-3) return P; const e = 0.004, a = sub(shell(th + e, q), shell(th - e, q)), b = sub(shell(th, q + 0.2), shell(th, q - 0.2)), n = norm(cross(a, b)); return [P[0] + n[0] * r, P[1] + n[1] * r, P[2] + n[2] * r]; };
     // flat: the cloth is unrolled from the shell without its ridges (f0 is not used, so the vest still goes round the legs)
     const tc = { f: puffed, flat: shell, orient: 1, yq: true };
@@ -83,7 +88,7 @@
     // cloth. The binding is laid out along the edge by its length as worn, and its width is measured on the cloth as worn too.
     // a strip along the edge f, on the inward side (as bindAlong in the swimsuits), its width taken across the cloth as worn
     const bindWorn = (f0, inward, spec, w) => { const f = evenly(f0), at = s => { const a = f(Math.max(0, s - 0.01)), b = f(Math.min(1, s + 0.01)); return f.across(f(s), [b[0] - a[0], b[1] - a[1]], inward * w); }, left = inward > 0 ? at : f, right = inward > 0 ? f : at;
-      return { chart: tc, grain: f(0.5)[0], nu: 3, nv: 110, layer: 1.1, layerAt: u => 0.3 + 0.7 * (inward > 0 ? u : 1 - u) /* it thins away to the stitching, so it does not stand off the cloth as a ledge */, small: true, full: { seg: 'edge', times: 0.98, w }, B: lin(left(0), right(0)), T: lin(left(1), right(1)), L: left, R: right, segs: { edge: [inward > 0 ? 'R' : 'L', 0, 1], sewn: [inward > 0 ? 'L' : 'R', 0, 1] }, ...spec }; };
+      return { chart: tc, grain: f(0.5)[0], nu: 3, nv: 110, layer: 1.1, layerAt: (u, v) => { const k = smooth(0.02, 0.12, Math.min(v, 1 - v)), s0 = lerp(0.04, 0.3, k), s1 = lerp(0.12, 1, k); return s0 + (s1 - s0) * (inward > 0 ? u : 1 - u); } /* it thins away to the stitching, so it does not stand off the cloth as a ledge; under the arm, where the edge is seen side on from the front and back, all but flush */, small: true, full: { seg: 'edge', times: 0.98, w }, B: lin(left(0), right(0)), T: lin(left(1), right(1)), L: left, R: right, segs: { edge: [inward > 0 ? 'R' : 'L', 0, 1], sewn: [inward > 0 ? 'L' : 'R', 0, 1] }, ...spec }; };
     // One strip round each armhole: up the front, over the shoulder seam and down the back, its two ends meeting at the side seam
     // under the arm. It lies on the cloth's side of the edge, outside the hole.
     const BIND = { cloth: 'satin', print: 'solid' }, binds = [], bindJ = [];
@@ -114,7 +119,7 @@
       { name: 'Hem the pocket mouths', machine: 'lock', seam: 'hem', bring: ['pocketL', 'pocketR'], stitch: LR(s => ({ e: `pocket${s}.mouth`, in: 0.7 })), note: 'The curved mouth of each pocket is turned in over a facing and topstitched, before the pocket is put on.' },
       { name: 'Sew on the patch pockets', machine: 'lock', seam: 'topstitch', lay: true, stitch: ['L', 'R'].flatMap(s => ['inner', 'top', 'bottom', 'outer'].map(sg => ({ e: `pocket${s}.${sg}`, in: 0.25 }))), note: 'Each pocket is laid on the front with its rows of quilting over the front\'s, and stitched down round its straight sides. The mouth is left open on the slant, so the hand goes in from the side.' },
       { name: 'Side seams', machine: 'lock', seam: 'superimposed', joins: [J('frontL.side', 'back.sideL', 0.3), J('frontR.side', 'back.sideR', 0.3)], note: 'From the armhole down to the hem. The back is cut longer than the front, and its tail rounds up at each side to meet the front\'s hem at the seam.' },
-      { name: 'Bind the armholes', machine: 'lock', seam: 'hem', bring: binds, joins: bindJ, stitch: binds.map(b => ({ e: b + '.sewn', s: [0.03, 0.97], in: 0.2 })) /* the row starts and ends under the arm, out of sight */, note: 'A strip of plain navy nylon is folded over the raw edge of each armhole, through all three layers, and stitched down from the outside. The armholes are cut deep, so the vest goes on over a jacket or a thick shirt.' },
+      { name: 'Bind the armholes', machine: 'lock', seam: 'hem', threadWidth: 0.07, bring: binds, joins: bindJ, stitch: binds.map(b => ({ e: b + '.sewn', in: 0.3, lift: 0.012 })) /* the binding's two ends meet under the arm, so its row closes on itself; it is drawn close to the cloth, as there the binding is seen side on from the front */, note: 'A strip of plain navy nylon is folded over the raw edge of each armhole, through all three layers, and stitched down from the outside. The armholes are cut deep, so the vest goes on over a jacket or a thick shirt.' },
       { name: 'Attach the rib collar', machine: 'overlock4', seam: 'superimposed', bring: ['collar'], stitch: [{ e: 'collar.b', in: 0.3 }, { e: 'collar.t', in: 0.3 }], note: 'A band of grey rib knit, folded double and cut a little shorter than the neckline, is stretched on as it is sewn, so it stands up close round the neck.' },
       { name: 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip', 'pull'], joins: [J('frontL.cf', 'frontR.cf')], stitch: [{ e: 'frontL.cf', in: 0.8 }, { e: 'frontR.cf', in: 0.8 }, { e: 'collar.l', in: 0.8 }, { e: 'collar.r', in: 0.8 }], caught: ['collar.l', 'collar.r'], note: 'An open-ended zip with brass teeth, one tape on each front edge from the hem to the top of the collar, sewn with a zipper foot and topstitched. The ends of the collar are caught in with it.' },
       { name: 'Hem', machine: 'lock', seam: 'hem', stitch: ['frontL.hem', 'frontR.hem', 'back.hem'].map(e => ({ e, in: 1 })), note: 'The face is turned in over the wadding and stitched, so the black nylon of the inside shows just above the hem edge. On the back the hem follows the rounded tail.' });

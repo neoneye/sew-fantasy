@@ -261,7 +261,7 @@ function buildStitches() {
     const seg = [], add = (a, b) => seg.push(a[0], a[1], a[2], b[0], b[1], b[2]);
     const lift = (pid, u, v, h = garment.byId[pid].spec.layer < 0 ? -0.1 : 0.12 /* a lining's own rows stay under the cloth over it */) => { const p = garment.byId[pid], P = p.at(u, v), n = p.norAt(u, v); return [P[0] + n[0] * h, P[1] + n[1] * h, P[2] + n[2] * h]; };
     for (const ln of op.lines) {
-      const pts = ln.uv.map(c => lift(ln.piece, c[0], c[1]));
+      const pts = ln.uv.map(c => lift(ln.piece, c[0], c[1], ln.lift));
       // walk the polyline laying stitches of 0.34 cm with a small gap
       const SL = ln.zig ? 0.3 : 0.34, GAP = ln.zig ? 0 : 0.11; let i = 0, t = 0, cur = pts[0], k = 0, side = 1;
       const adv = d => { while (i < pts.length - 1) { const l = V.dist(pts[i], pts[i + 1]); if (t + d <= l) { t += d; return V.lerp3(pts[i], pts[i + 1], t / l); } d -= l - t; i++; t = 0; } return null; };
@@ -286,7 +286,7 @@ function buildStitches() {
         if (m.len) { const a = along(-L + 0.08, 0), b = along(L - 0.08, 0); slits.push(a[0], a[1], a[2], b[0], b[1], b[2]); } }
     }
     const geo = new LineSegmentsGeometry(); geo.setPositions(seg.length ? seg : [0, 0, 0, 0, 0, 0]);
-    const mat = new LineMaterial({ color: op.thread || S.thread, linewidth: 0.17, worldUnits: true }); mat.userData.own = op.thread; lineMats.push(mat);   /* op.thread: a seam sewn in a thread of its own, whatever the garment's */
+    const mat = new LineMaterial({ color: op.thread || S.thread, linewidth: op.threadWidth || 0.17 /* cm; a finer row where a thick one would show past a thin edge seen side on */, worldUnits: true }); mat.userData.own = op.thread; lineMats.push(mat);   /* op.thread: a seam sewn in a thread of its own, whatever the garment's */
     const mesh = new LineSegments2(geo, mat); mesh.frustumCulled = false; cloth.add(mesh);
     if (slits.length) { const sg = new LineSegmentsGeometry(); sg.setPositions(slits); const sm = new LineSegments2(sg, new LineMaterial({ color: '#0d0606', linewidth: 0.2, worldUnits: true })); sm.frustumCulled = false; sm.renderOrder = 1; mesh.add(sm); }
     opLines.push({ mesh, geo, n: seg.length / 6, seg, shown: -1 });
