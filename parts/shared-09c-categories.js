@@ -13,7 +13,7 @@
     ['Shirts', 'chambrayshirt oxfordshirt flannelshirt organzablouse alohashirt stripedshirt satinshirt snapshirt goldleopard patrol'],
     ['Dresses', 'plaidshirtdress cordshirtdress damaskqipao pindress pleatsdress delphosgown crystalgown chiffondress featherdress discdress silkgown velvetdress velvetgown gothdress cabledress lacezip barebackknit floralsundress bluevinyldress dragonqipao goldslip pinkslip glossdress sidedress colourblockmaxi bardotdress tierdress sheerhalter halterdress crossdress plungedress drapehalter keyholemini cutdress skaterred pinkvinyl sequindress chaindress harlequindress knitdress thedress stripedress uniformbelt uniformcoat'],
     ['Skirts', 'taffetaskirt bouclesuit kilt cordskirt pleatedtennisskirt dotskirt leatherskirt pinkskirt silverskirt holoskirt chainskirt tutu'],
-    ['Shorts', 'boxers chinoshorts cuffeddenimshorts denimhearts jerseyhotshorts leopardbikeshorts blueshorts tiedyeshorts silverfoilshorts goldfoilshorts holoshorts leathershorts creamshorts suedeshorts zipshorts knitshorts meshbrief'],
+    ['Shorts', 'boxers chinoshorts cuffeddenimshorts denimhearts jerseyhotshorts leopardbikeshorts blueshorts tiedyeshorts silverfoilshorts goldfoilshorts holoshorts leathershorts creamshorts laceupshorts suedeshorts zipshorts knitshorts meshbrief'],
     ['Trousers', 'camocargo canvasoveralls seersuckersuit tonicsuit hikepants pontepants cordpants quiltpants straightlegjeans cargopants paisleyflares widesweats harempants leatherpants riderpants crocsuit crewgrey patrol convictstripe tickstripesuit costumepants leathercostume'],
     ['Leggings', 'velvetleggings heatherleggings scrunchleggings shinyleggings silverleggings hololeggings meshleggings zebraleggings snakeleggings'],
     ['Tights and stockings', 'lurextights fishnets lacestockings'],
@@ -60,7 +60,7 @@
   // The cloths and prints of every garment that has pieces of more than its own one: a list of cloth/print, as drafted at the usual
   // fit. A test holds it up against the garments themselves.
   const FABRICS = {
-    knitshorts: 'crochet/crochetstripe ribknit/melange', suedeshorts: 'suede/solid satin/solid', meshbrief: 'tricot/solid tulle/solid', fishnets: 'net/fishnet2 net/solid',
+    knitshorts: 'crochet/crochetstripe ribknit/melange', laceupshorts: 'pu/solid satin/solid velvet/solid', suedeshorts: 'suede/solid satin/solid', meshbrief: 'tricot/solid tulle/solid', fishnets: 'net/fishnet2 net/solid',
     lacestockings: 'net/floralnet net/lace', meshleggings: 'tricot/solid tricot/mesh', paisleyflares: 'jersey/boho jersey/solid', satinshirt: 'silksatin/mintfront silksatin/mintback tulle/mintspray silksatin/mintdense',
     lasersuit: 'tricot/lasercut tricot/solid', catswim: 'tricot/yincats tricot/yincats2 tricot/solid', goldsuit: 'satinlycra/solid smoothfoil/solid', tutu: 'jersey/solid tricot/solid softtulle/solid',
     wingcorset: 'rainbowfoil/solid tricot/solid', halterdress: 'linen/solid linen/eyelet', racersuit: 'gloss/solid metallycra/solid tricot/solid', metalsuit: 'pearl/solid gloss/zebragrey foil/solid satinlycra/goldscroll satinlycra/goldscroll2', heartset: 'finerib/solid tricot/edgelace',
