@@ -209,8 +209,317 @@ function slickHair(H, o) {
     core.setAttribute('color', new THREE.BufferAttribute(cc2, 3)); const cm = new THREE.Mesh(core, SLICK_MAT); cm.scale.set(1, 1, 0.5); cm.quaternion.copy(knot.quaternion); cm.position.copy(knot.position); G.add(cm); }
   return { cap: G, locks: new THREE.Mesh(new THREE.BufferGeometry(), hairMat()) };
 }
+// Men's short cuts of the 1960s to the 1980s. Hair a few centimetres long does not hang in locks: it lies on the head as one
+// mass. So it is drawn as the scalp's own surface pushed out by the hair's thickness, which each cut sets point by point
+// (clipped close at the sides and the nape, longer on top, combed over, rounded, standing up flat). Where a cut is longer
+// behind than the head is deep (a mop-top's collar, a mullet's tail), the surface leaves the head where the skull turns in
+// below the crown and hangs, kept off the neck and the shoulders. A shader of its own draws the strands on it, running the
+// way the hair is combed, and ends them unevenly at the edges a strand at a time, so a hairline is soft and long ends ragged.
+let SHORT_MAT = null, SHORT_NOR = null;
+const shortSm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, shortG = (v, c, w) => Math.exp(-Math.pow((v - c) / w, 2));
+// a smooth random value between 0 and 1 at a point, for lumps, spikes, clumps and streaks
+function shortNoise(x, y, z) {
+  const h = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); }, e = t => t * t * (3 - 2 * t);
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = e(x - i), v = e(y - j), w = e(z - k);
+  return lerp(lerp(lerp(h(i, j, k), h(i + 1, j, k), u), lerp(h(i, j + 1, k), h(i + 1, j + 1, k), u), v), lerp(lerp(h(i, j, k + 1), h(i + 1, j, k + 1), u), lerp(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), u), v), w);
+}
+// how far a point is from the nearest of a scatter of points about one apart (for spikes: each a cone round one of them)
+function shortCells(x, y, z) {
+  const h = (i, j, k, m) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + m * 19.3) * 43758.5453; return s - Math.floor(s); };
+  const i0 = Math.floor(x), j0 = Math.floor(y), k0 = Math.floor(z); let d = 9;
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) d = Math.min(d, Math.hypot(i + h(i, j, k, 1) - x, j + h(i, j, k, 2) - y, k + h(i, j, k, 3) - z));
+  return d;
+}
+// The strands are not a picture: the shader makes them from two ways of counting across the hair (two combings, so the
+// hair can change direction, as it does at a parting), with finer strands left out where they would be finer than a pixel.
+// Tight curls and cut ends are made the same way without a direction. Per point it is told how much of the second
+// combing to use, how much curl, how glossy the hair is, and how unevenly the strands end there.
+function shortMat() {
+  if (SHORT_MAT) return SHORT_MAT;
+  const m = SHORT_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0, envMap: skinEnv(), envMapIntensity: 0.45 });
+  m.userData.shared = true; m.customProgramCacheKey = () => 'shortHair';
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFlow;\nattribute vec4 aLook;\nvarying vec4 vFlow;\nvarying vec4 vLook;\nvarying vec3 vObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = aFlow; vLook = aLook; vObj = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vFlow; varying vec4 vLook; varying vec3 vObj;
+float shH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float shN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(shH(i), shH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(shH(i + vec3(0.0, 1.0, 0.0)), shH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+    mix(mix(shH(i + vec3(0.0, 0.0, 1.0)), shH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(shH(i + vec3(0.0, 1.0, 1.0)), shH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+float shLod(float w, float F) { return 1.0 - smoothstep(0.3 / F, 0.7 / F, w); }
+float shStrands(vec2 f) { float w = fwidth(f.x);
+  return 0.5 + 0.6 * (shN(vec3(f.x * 38.0, f.y * 2.5, 0.0)) - 0.5) * shLod(w, 38.0) + 0.5 * (shN(vec3(f.x * 120.0, f.y * 6.0, 7.0)) - 0.5) * shLod(w, 120.0) + 0.4 * (shN(vec3(f.x * 330.0, f.y * 15.0, 13.0)) - 0.5) * shLod(w, 330.0); }
+float shCoils(vec3 p) { float w = length(fwidth(p)), s = 0.5, a = 0.7, F = 34.0;
+  for (int k = 0; k < 3; k++) { s += a * (0.5 - abs(2.0 * shN(p * F + float(k) * 17.0) - 1.0)) * shLod(w, F); F *= 2.6; a *= 0.7; }
+  return s; }
+float shTip(vec2 f) { float w = fwidth(f.x); return 0.5 + 0.7 * (shN(vec3(f.x * 150.0, f.y * 4.0, 5.0)) - 0.5) * shLod(w, 150.0) + 0.5 * (shN(vec3(f.x * 420.0, f.y * 9.0, 11.0)) - 0.5) * shLod(w, 420.0); }
+vec3 shBump(vec3 sp, vec3 sn, vec2 dh, float fd) { vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp)), r1 = cross(sy, sn), r2 = cross(sn, sx); float det = dot(sx, r1) * fd; vec3 gr = sign(det) * (dh.x * r1 + dh.y * r2); return normalize(abs(det) * sn - gr); }
+float shS;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+shS = mix(mix(shStrands(vFlow.xy), shStrands(vFlow.zw + 3.7), vLook.x), shCoils(vObj), vLook.y);
+diffuseColor.rgb *= (0.5 + 0.75 * shS) * (gl_FrontFacing ? 1.0 : 0.6);
+float shT = mix(mix(shTip(vFlow.xy), shTip(vFlow.zw + 3.7), vLook.x), shCoils(vObj * 1.7), vLook.y);
+diffuseColor.a = clamp(diffuseColor.a + (shT - 0.5) * 1.8 * vLook.w, 0.0, 1.0);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(vLook.z * (1.2 - 0.4 * shS), 0.05, 1.0);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = shBump(-vViewPosition, normal, vec2(dFdx(shS), dFdy(shS)) * mix(0.5, 1.1, vLook.y), faceDirection);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= clamp(1.6 - 1.6 * vLook.z, 0.05, 1.0);');   /* matt hair does not mirror the studio */
+  };
+  return SHORT_MAT;
+}
+// Tightly curled hair has no smooth outline: over its surface a few more layers are drawn, each a little further out and
+// with fewer of its tiny tufts left, as the fur cloths are, so its edge against the background is fuzzy.
+let SHORT_FUZZ = null; const SHORT_FZ_N = 7;
+function shortFuzzMat() {
+  if (SHORT_FUZZ) return SHORT_FUZZ;
+  const m = SHORT_FUZZ = new THREE.MeshStandardMaterial({ vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95, metalness: 0 });
+  m.userData.shared = true; m.customProgramCacheKey = () => 'shortFuzz';
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFuzz;\nvarying vec3 vObj;\nvarying float vL;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vL = (float(gl_InstanceID) + 1.0) / ${SHORT_FZ_N}.0; transformed += normalize(normal) * aFuzz * vL; vObj = position;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vObj; varying float vL;
+float shH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float shN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(shH(i), shH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(shH(i + vec3(0.0, 1.0, 0.0)), shH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+    mix(mix(shH(i + vec3(0.0, 0.0, 1.0)), shH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(shH(i + vec3(0.0, 1.0, 1.0)), shH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float fz = 0.65 * shN(vObj * 150.0) + 0.35 * shN(vObj * 55.0 + 3.0);
+if (fz < 0.42 + 0.4 * vL) discard;
+diffuseColor.rgb *= 0.7 + 0.5 * vL;`);
+  };
+  return SHORT_FUZZ;
+}
+// Which way the scalp faces at each point of the head's grid, worked out once for each shape of head.
+function shortNormals() {
+  if (SHORT_NOR && SHORT_NOR.base === HEAD_BASE) return SHORT_NOR.nor;
+  let c = 0; const g = gridGeo(200, 240, () => HEAD_BASE[c++], true), N = Float32Array.from(g.attributes.normal.array); g.dispose();
+  for (const j of [0, 240]) { let x = 0, y = 0, z = 0; for (let i = 0; i < 200; i++) { const k = 3 * (j * 201 + i); x += N[k]; y += N[k + 1]; z += N[k + 2]; } const l = Math.hypot(x, y, z) || 1; for (let i = 0; i <= 200; i++) { const k = 3 * (j * 201 + i); N[k] = x / l; N[k + 1] = y / l; N[k + 2] = z / l; } }   // at the top and the bottom every column has a point of its own: they share one direction
+  const t = 3 * 60 * 201, P = HEAD_BASE[60 * 201]; if (N[t] * P[0] + N[t + 1] * P[1] + N[t + 2] * P[2] < 0) for (let k = 0; k < N.length; k++) N[k] = -N[k];   // outwards
+  SHORT_NOR = { base: HEAD_BASE, nor: N }; return N;
+}
+// how far out from P along N a solid reaches (inside(x, y, z) says whether a point is in it), between t0 and tmax
+function shortExit(P, N, inside, t0, tmax) {
+  const at = t => inside(P[0] + N[0] * t, P[1] + N[1] * t, P[2] + N[2] * t);
+  if (!at(t0)) return t0; let lo = t0, hi = t0 + 0.05; while (hi < tmax && at(hi)) { lo = hi; hi += 0.05; } if (hi >= tmax) return tmax;
+  for (let s = 0; s < 12; s++) { const m = (lo + hi) / 2; if (at(m)) lo = m; else hi = m; } return lo;
+}
+// Hair rising from its hairline: at first as steeply as slope (thickness per distance in from the line), then easing over to
+// its full thickness t, so a short cut starts at its hairline without a step and longer hair rounds over there.
+const shortRise = (t, D, slope) => { if (D <= 0 || t <= 0) return 0; const x = D * slope / t; return x < PI / 2 ? t * Math.sin(x) : t; };
+// how much a point lies at the nape, where clipped cuts are tapered and faded out over a few centimetres
+const shortNape = P => shortSm(0.2, -0.5, P[2]) * shortSm(0.1, -0.3, P[1]);
+// Hair combed back from the forehead runs round an axis from the middle of the hairline in front to the nape behind; it is
+// counted round that axis from straight up, so the count starts over below the face, where there is no hair.
+const shortBackFlow = P => { const l = Math.hypot(P[0], P[1], P[2]) || 1; return [Math.atan2(-P[0], 0.84 * P[1] - 0.543 * P[2]) * 0.8, Math.acos(clamp((0.543 * P[1] + 0.84 * P[2]) / l, -1, 1))]; };
+// The cuts. Each gives its hairline (line: its height across the forehead, how far the temples are cut back, where the
+// sideburns end, the nape, and the gap left round the ear in cm), the thickness of the hair at each point of the scalp
+// T(P, N, D, k, dh) (P the point, N the way it faces, D how far inside the hairline it lies, dh how far above the hem), and
+// how it is combed: flow gives the two ways of counting across the strands and how much of the second to use. A cut that
+// hangs gives its hem, the height its ends reach at each bearing (0 in front, PI behind). All lengths are in the head's own
+// size (its half-height is 1; k.c turns centimetres into that). k: the sliders as shares (lt Length, vt Volume, ct Curl).
+const SHORT_CUTS = {
+  // The early 1960s side parting: the back and sides taken short with clippers and tapered into the neck, the top long enough
+  // to comb over from a clean parting on the left, lifted a little at the front, and dressed so it shines a little.
+  // Length: the length on top. Volume: how full the sides are and how far the front is lifted. Curl: a wave on top.
+  ivy: { line: { front: 0.58, rec: 0.05, sb: -0.04, nape: -0.46, ear: 0.5 }, rough: 0.42, tip: [0.3, 0.6], napeTip: [1.2, 1], part: 0.3,
+    T(P, N, D, k) {
+      const { c, lt, vt, ct } = k, sm = shortSm, g = shortG, dx = P[0] - k.xp;
+      let t = lerp(c(0.3 + 0.4 * vt), c(0.6 + 1.8 * sm(0, 0.55, lt)), sm(0.3, 0.75, P[1] + 0.2 * Math.max(0, P[2])));   // the sides, then the top, which comes a little lower in front
+      t = lerp(t, c(0.12), sm(-0.05, -0.45, P[1]) * sm(0.1, -0.5, P[2]));   // tapered down to the nape
+      const pz = sm(-0.4, -0.1, P[2]) * sm(0.3, 0.45, P[1]);   // the parting runs from the hairline back to the crown
+      if (pz > 0) t *= lerp(1, dx < 0 ? sm(0, c(0.3), -dx) * (1 + 0.3 * g(-dx, c(1.2), c(1))) : 0.3 + 0.7 * sm(0, c(1.5), dx), pz);   // the long side rises steeply from it, the short side lies down from it
+      t += c(0.3 + 1.4 * vt) * g(P[2], 0.62, 0.2) * sm(0.35, 0.6, P[1]) * sm(-c(0.5), c(1.5), -dx) * g(P[0], k.xp - 0.3, 0.4);   // the front, lifted a little
+      t *= 1 + 0.3 * ct * Math.sin(P[2] * 22 + P[0] * 6) * sm(0.4, 0.7, P[1]);   // a wave across the top
+      return shortRise(t, D, lerp(1.1, 0.12, shortNape(P)));   // rising from the hairline: briskly at the front and sides, over a few centimetres at the nape
+    },
+    // on top it is combed across from the parting, round a line from front to back; at the sides and behind, back and down
+    flow(P) { const b = shortBackFlow(P); return [P[2], Math.atan2(-P[0], P[1]) * 0.85, b[0], b[1], 1 - shortSm(0.3, 0.55, P[1]) * shortSm(-0.45, -0.15, P[2])]; } },
+  // The mid-1960s mop-top: one even, rounded length all over, combed down from the crown into a heavy straight fringe to
+  // the eyebrows, over the tops of the ears and down to the collar behind, the ends turned in tidily.
+  // Length: how far down the sides and back it comes. Volume: how full and round it is. Curl: a little unevenness.
+  moptop: { line: { front: 0.6, rec: 0, sb: 0, nape: -0.44, ear: 0.4 }, rough: 0.55, tip: [0.4, 0.5], hemTip: [0.35, 0.5], hang: { k: 0.55, tuck: 6, off: 0.6 },
+    hem(a, k) { const sm = shortSm, lt = k.lt; let h = 0.27 + 0.18 * (1 - sm(0, 0.2, lt)); h = lerp(h, 0.2, sm(0.35, 0.95, a)); h = lerp(h, 0.08 - 0.5 * Math.pow(lt, 1.3), sm(0.95, 1.5, a)); return lerp(h, -0.5 - 1.5 * lt, sm(1.7, 2.95, a)); },   // and slopes down behind the ear to its longest at the back
+    T(P, N, D, k, dh) {
+      const { c, vt, ct } = k, a = Math.atan2(Math.abs(P[0]), P[2]), Tm = c(1.4 + 2.4 * vt);
+      let t = lerp(lerp(c(0.45), Tm, shortSm(0, 0.45, dh)), Tm * lerp(0.75, 1, shortSm(0, 0.3, dh)), shortSm(0.7, 1.3, a));   // the fringe comes in to lie on the forehead; at the sides it stays full to its ends
+      t = Math.max(t, c(2.2) * shortSm(2.4, 1.0, k.earD(P)));   // and clears the ears
+      return t * (1 + 0.15 * ct * (shortNoise(P[0] * 7, P[1] * 7, P[2] * 7) - 0.5)); } },
+  // The 1970s afro: tight curls grown out into a dense, evenly rounded shape well off the head, with a clean rounded edge
+  // where it starts at the hairline. Volume: how far it stands off the head. Length: how far down it comes at the back
+  // and sides. Curl: how lumpy its outline is.
+  afro: { line: { front: 0.57, rec: -0.03, sb: -0.1, nape: -0.44, ear: 0.35 }, rough: 0.92, coil: 1, tip: [0.3, 0.8], center: [0, 0.25, -0.1], clumps: 0.3, fuzz: 0.5,
+    T(P, N, D, k) {
+      // a ball round the head, widest at the temples, coming in below to meet the head about the sideburns and the nape
+      const { c, lt, vt, ct, hq } = k, S = c(2.2 + 7 * vt), cy = 0.25, cz = -0.1, rx = 0.77 * hq.hW + 0.95 * S, ru = 0.79 + S, rl = cy + 0.15 + 0.4 * lt + 0.15 * S, rf = 0.9 * hq.hD + 0.7 * S, rb = 0.92 * hq.hD + 0.9 * S;
+      const t = shortExit(P, N, (x, y, z) => { const zz = z - cz, yy = y - cy, rlz = rl + 0.3 * shortSm(0, 0.7, -zz); return (x / rx) ** 2 + (yy / (yy > 0 ? ru : rlz)) ** 2 + (zz / (zz > 0 ? rf : rb)) ** 2 < 1; }, 0, 1.6) * (1 + (0.06 + 0.08 * ct) * (shortNoise(P[0] * 6 + 3, P[1] * 6, P[2] * 6) - 0.5) * 2);
+      return shortRise(t, D, 1);   // rising from the hairline and rounding over
+    } },
+  // The 1980s flat-top: the sides and back clipped so short the scalp nearly shows, the top standing straight up and cut
+  // level and square at the corners. Length: how high the top stands. Volume: how far out its sides come.
+  flattop: { line: { front: 0.58, rec: 0.07, sb: 0.14, nape: -0.44, ear: 0.6 }, rough: 0.62, tip: [0.25, 0.6], napeTip: [0.8, 1], center: [0, 0.35, -0.05],
+    // Cut as a barber cuts it: the hair left long, then cut level on top, and at the front and sides straight up from the head's
+    // own outline above the temples, squared off at the corners. Behind, it is graduated: short at the nape, longer up to the
+    // crown, where it reaches the level top, so the top's back edge rounds down into the back of the head.
+    pre(k) {
+      const { c, lt, vt } = k, ylo = 0.4, top = 1.04 + c(0.8 + 3.2 * shortSm(0, 0.55, lt)), rc = c(0.8), Ts = c(0.16), e = c(0.6 * vt), NB = 128, NY = 40, y0 = ylo - 0.04, dy = (1.08 - y0) / NY, rh = new Float32Array((NY + 1) * NB);
+      let zf = 0;
+      for (const P of HEAD_BASE) {
+        const jy = Math.round((P[1] - y0) / dy); if (jy >= 0 && jy <= NY && Math.abs(P[1] - y0 - jy * dy) < 0.012) { const b = Math.floor((Math.atan2(P[0], P[2]) + PI) / TAU * NB) % NB, r = Math.hypot(P[0], P[2]), q = jy * NB + b; if (r > rh[q]) rh[q] = r; }
+        if (Math.abs(P[1] - 0.62) < 0.02 && Math.abs(P[0]) < 0.1) zf = Math.max(zf, P[2]);
+      }
+      for (let jy = 0; jy <= NY; jy++) for (let pass = 0; pass < 6; pass++) for (let b = 0; b < NB; b++) { const q = jy * NB + b; if (!rh[q]) rh[q] = Math.max(rh[jy * NB + (b + 1) % NB], rh[jy * NB + (b + NB - 1) % NB]); }
+      const head = (th, y) => { const f = clamp((y - y0) / dy, 0, NY), j0 = Math.min(NY - 1, Math.floor(f)), g = ((th + PI) / TAU * NB - 0.5 + NB) % NB, b0 = Math.floor(g) % NB, b1 = (b0 + 1) % NB, a = g - Math.floor(g), A = lerp(rh[j0 * NB + b0], rh[j0 * NB + b1], a), B = lerp(rh[(j0 + 1) * NB + b0], rh[(j0 + 1) * NB + b1], a); return lerp(A, B, f - j0); };
+      const at = th => head(th, ylo) + Ts, X = (at(PI / 2) + at(-PI / 2)) / 2 + e, Zf = Math.min(at(0), zf + c(0.6)) + 0.3 * e, Zb = at(PI) + 0.4 * e;
+      const r0 = new Float32Array(NB), sq = new Float32Array(NB);
+      for (let b = 0; b < NB; b++) { const th = -PI + TAU * (b + 0.5) / NB, s = Math.abs(Math.sin(th)), co = Math.cos(th); r0[b] = Math.min(at(th), Math.hypot(Math.sin(th) * X, co * (co > 0 ? Zf : Zb))); sq[b] = Math.pow(Math.pow(s / X, 3.4) + Math.pow(Math.abs(co) / (co > 0 ? Zf : Zb), 3.4), -1 / 3.4); }
+      k.box = { top, len: P => { const bw = shortSm(-0.1, 0.5, -P[2] / (Math.hypot(P[0], P[2]) || 1)); return lerp(1.5, Ts + (top - 0.9 + c(0.6)) * shortSm(ylo - 0.2, 0.95, P[1]), bw); }, inside(x, y, z) {
+        if (y < ylo || y > top) return false;
+        const th = Math.atan2(x, z), f = (th + PI) / TAU * NB - 0.5, b0 = (Math.floor(f) + NB) % NB, b1 = (b0 + 1) % NB, a = f - Math.floor(f), w = shortSm(ylo, ylo + 0.45, y);
+        let R = lerp(lerp(r0[b0], r0[b1], a), lerp(sq[b0], sq[b1], a), w);
+        if (y > top - rc) R -= rc - Math.sqrt(Math.max(0, rc * rc - (y - top + rc) ** 2));   // the corners of the top rounded a little
+        return x * x + z * z < R * R; } };
+    },
+    T(P, N, D, k) { return shortRise(Math.max(k.c(0.16), Math.min(k.box.len(P), shortExit(P, N, k.box.inside, 0, 1.4))), D, lerp(1.2, 0.3, shortNape(P))); },
+    coil(Q, t, k) { return Q[1] > k.box.top - k.c(0.3) ? 1 : t < k.c(0.4) ? 0.6 : 0; },   // on the top only the cut ends show; the clipped sides are a stubble
+    tipsW(Q, t, k) { return shortSm(k.box.top - k.c(1.5), k.box.top - k.c(0.2), Q[1]); },
+    flow(P, Q, k, u) { return [u, Q[1], 0, 0, 0]; } },
+  // The 1980s mullet: short and spiky on top, short at the sides with the ears clear, and long behind, down past the collar.
+  // Length: how long it is behind. Volume: how high and spiky the top is. Curl: waves in the long hair behind.
+  mullet: { line: { front: 0.6, rec: 0.08, sb: 0.1, nape: -0.44, ear: 0.5 }, rough: 0.5, tip: [0.25, 0.4], hemTip: [3.5, 1], both: true, hang: { k: 0.3, tuck: 4, off: 0.8, wave: true, from: 1.95 },
+    hem(a, k) { return lerp(k.lineY(a) + 0.06 + 3 * shortSm(1.95, 1.7, a), -1.2 - 1.9 * k.lt, shortSm(1.95, 2.6, a)); },   /* only behind the ears does it reach below the hairline */
+    T(P, N, D, k) {
+      const { c, vt } = k, a = Math.atan2(Math.abs(P[0]), P[2]), bk = shortSm(0, 0.15, k.lineY(a) - this.hem(a, k));   // bk: where the long hair behind starts
+      let t = lerp(c(0.55), c(1.5 + 2.4 * vt), shortSm(0.3, 0.72, P[1]));
+      t = lerp(t, Math.max(t, c(1.4)), bk * shortSm(0.6, 0.3, P[1]));
+      const sp = Math.max(0, 1 - shortCells(P[0] / c(2.6), P[1] / c(2.6), P[2] / c(2.6)) / 0.7);   // spiky on top: the hair gelled into tufts
+      t *= 1 + (0.12 + 0.3 * vt) * shortSm(0.35, 0.75, P[1]) * (sp - 0.3);
+      return lerp(shortRise(t, D, 1.4), t, bk);
+    },
+    flow(P, Q, k, u) { const b = shortBackFlow(P), a = Math.atan2(Math.abs(P[0]), P[2]); return [u, Math.acos(clamp(P[1] / (Math.hypot(P[0], P[1], P[2]) || 1), -1, 1)), b[0], b[1], shortSm(0.45, 0.25, P[1]) * (1 - shortSm(1.9, 2.3, a))]; } },
+  // The 1980s slicked-back cut: all of it combed straight back from the forehead with gel, no parting, the front standing up a
+  // little in a roll, the comb's furrows showing, short at the nape. Length: how long it is on top. Volume: the roll in front.
+  // Curl: how deep the furrows are.
+  slickback: { line: { front: 0.6, rec: 0.12, sb: 0.12, nape: -0.44, ear: 0.5 }, rough: 0.2, tip: [0.3, 0.5], napeTip: [1, 1],
+    T(P, N, D, k) {
+      const { c, lt, vt, ct } = k, sm = shortSm, g = shortG, f = shortBackFlow(P);
+      let t = lerp(c(0.4), c(0.7 + 1.1 * sm(0, 0.6, lt)), sm(0.25, 0.7, P[1]));
+      t += c(0.5 + 1.8 * vt) * g(P[2], 0.5, 0.25) * sm(0.45, 0.7, P[1]) * g(P[0], 0, 0.45);   // the roll in front
+      t = lerp(t, c(0.12), sm(-0.05, -0.45, P[1]) * sm(0.1, -0.5, P[2]));
+      t += c(0.05 + 0.2 * ct) * (0.5 + 0.5 * Math.sin(f[0] * 80 + 3 * shortNoise(f[0] * 6, f[1] * 3, 0.5))) * sm(0.2, 0.6, P[1]);   // the furrows of the comb, not quite even
+      return shortRise(t, D, lerp(lerp(1.6, 0.12, shortNape(P)), 2.2, sm(0.2, 0.5, P[2])));   // in front it rises from the hairline as a roll
+    },
+    flow(P) { const b = shortBackFlow(P); return [b[0], b[1], 0, 0, 0]; } },
+};
+function shortHair(H, o) {
+  const C = SHORT_CUTS[H.cut], sm = shortSm, { hr, hs, hq } = o, base = HEAD_BASE, NU = 200, NV = 240, W = NU + 1, n = base.length, NOR = shortNormals();
+  const c = cm => cm / hr, k = { c, lt: clamp((H.len - 3) / 72, 0, 1), vt: clamp(H.vol / 100, 0, 1), ct: clamp(H.curl / 100, 0, 1), hq, xp: (C.part || 0) * hq.hW };
+  // the ear's root on the head, as headMesh places the ear (its top leans back): 1 on its rim
+  const E = { y: -0.06, z: -0.08 * hq.hD, ry: 0.22 * hq.hEar, rz: 0.125 * hq.hEar }, cs = Math.cos(0.2), sn = Math.sin(0.2);
+  k.earD = P => { const dy = P[1] - E.y, dz = P[2] - E.z; return Math.hypot((dy * cs - dz * sn) / E.ry, (dy * sn + dz * cs) / E.rz, (Math.abs(P[0]) - 0.75 * hq.hW) / 0.3); };
+  // the hairline: straight across the forehead, the temples cut back a little, straight down the front of the sideburn,
+  // round the ear and down to the nape
+  const L = C.line; k.lineY = a => { let y = L.front + L.rec * shortG(a, 0.8, 0.2); y = lerp(y, L.sb, sm(0.95, 1.3, a)); return lerp(y, L.nape, sm(1.75, 2.7, a)); };
+  if (C.pre) C.pre(k);
+  const hang = !!C.hang && !o.hooded;
+  // How far inside the hairline each point of the scalp lies, measured over the scalp. Next to the line it is the height
+  // above it divided by how steeply that height changes there; further off, the shortest way over the grid to those points.
+  const f = new Float32Array(n), D = new Float32Array(n).fill(9);
+  for (let q = 0; q < n; q++) { const P = base[q]; f[q] = Math.min(P[1] - k.lineY(Math.atan2(Math.abs(P[0]), P[2])), (k.earD(P) - 1) * 0.12 - c(L.ear)); }
+  const dist = (a, b) => Math.hypot(base[a][0] - base[b][0], base[a][1] - base[b][1], base[a][2] - base[b][2]), at = (i, j) => j * W + ((i % NU) + NU) % NU;
+  for (let j = 0; j <= NV; j++) for (let i = 0; i < NU; i++) {
+    const q = j * W + i, il = at(i - 1, j), ir = at(i + 1, j), jd = j ? q - W : q, ju = j < NV ? q + W : q;
+    if (Math.sign(f[il]) === Math.sign(f[q]) && Math.sign(f[ir]) === Math.sign(f[q]) && Math.sign(f[jd]) === Math.sign(f[q]) && Math.sign(f[ju]) === Math.sign(f[q])) continue;   // only beside the line
+    const du = dist(il, ir), dv = dist(jd, ju); D[q] = Math.abs(f[q]) / Math.max(0.2, Math.hypot(du > 1e-6 ? (f[ir] - f[il]) / du : 0, dv > 1e-6 ? (f[ju] - f[jd]) / dv : 0));
+  }
+  const EL = new Float32Array(4 * n);   // the lengths of the four edges from each point: right, up-right, up, up-left
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const q = j * W + i; EL[4 * q] = dist(q, at(i + 1, j)); EL[4 * q + 1] = dist(q, at(i + 1, j + 1)); EL[4 * q + 2] = dist(q, q + W); EL[4 * q + 3] = dist(q, at(i - 1, j + 1)); }
+  const relax = (q, r, e) => { if (D[r] + e < D[q]) D[q] = D[r] + e; };
+  for (let pass = 0; pass < 3; pass++) {   // sweeps forwards and back over the grid, each point taking the nearer of its own and its neighbours' distances
+    for (let j = 0; j <= NV; j++) for (let s = 0; s < 2; s++) for (let i = 0; i < NU; i++) { const q = j * W + i;
+      if (s === 0) { relax(q, at(i - 1, j), EL[4 * at(i - 1, j)]); if (j) { relax(q, at(i, j - 1), EL[4 * at(i, j - 1) + 2]); relax(q, at(i - 1, j - 1), EL[4 * at(i - 1, j - 1) + 1]); relax(q, at(i + 1, j - 1), EL[4 * at(i + 1, j - 1) + 3]); } }
+      else { const ii = NU - 1 - i, qq = j * W + ii; relax(qq, at(ii + 1, j), EL[4 * qq]); } }
+    for (let j = NV; j >= 0; j--) for (let s = 0; s < 2; s++) for (let i = 0; i < NU; i++) { const ii = s ? i : NU - 1 - i, q = j * W + ii;
+      if (s === 0) { relax(q, at(ii + 1, j), EL[4 * q]); if (j < NV) { relax(q, at(ii, j + 1), EL[4 * q + 2]); relax(q, at(ii + 1, j + 1), EL[4 * q + 1]); relax(q, at(ii - 1, j + 1), EL[4 * q + 3]); } }
+      else relax(q, at(ii - 1, j), EL[4 * at(ii - 1, j)]); }
+  }
+  for (let j = 0; j <= NV; j++) { D[j * W + NU] = D[j * W]; for (let i = 0; i <= NU; i++) { const q = j * W + i; if (f[q] < 0) D[q] = -D[q]; } }
+  // how thick the hair is: the cut's own, pressed flat under a hat above its band, and only a thin layer under a hood
+  const T = new Float32Array(n), hat = o.hat, Nq = [0, 0, 0], DIR = C.center ? new Float32Array(3 * n) : NOR;
+  for (let q = 0; q < n; q++) {
+    const P = base[q]; if (!hang && D[q] < -0.3) continue;
+    if (C.center) { const o3 = C.center, x = P[0] - o3[0], y = P[1] - o3[1], z = P[2] - o3[2], l = Math.hypot(x, y, z) || 1; Nq[0] = x / l; Nq[1] = y / l; Nq[2] = z / l; DIR[3 * q] = Nq[0]; DIR[3 * q + 1] = Nq[1]; DIR[3 * q + 2] = Nq[2]; }   // thick hair goes straight out from a point inside the head, so it cannot fold over itself where the scalp curves in
+    else { Nq[0] = NOR[3 * q]; Nq[1] = NOR[3 * q + 1]; Nq[2] = NOR[3 * q + 2]; }
+    let t = C.T(P, Nq, D[q], k, hang ? P[1] - C.hem(Math.atan2(Math.abs(P[0]), P[2]), k) : 9); if (!(t >= 0)) t = 0;
+    if (hat) t = Math.min(t, c(0.25) + 1.2 * Math.max(0, hat.band(P[0], P[2]) - 0.02 - P[1]));   // flat under the hat, and below its edge coming out again only gradually, as hair squashed under a hat does
+    if (o.hooded) t = Math.min(t, c(0.18)) * sm(0, c(0.3), D[q]);
+    T[q] = t;
+  }
+  // where the hair lies: off the scalp by its thickness; and for a cut that hangs, from where the head turns in below the
+  // crown, straight down, drawn in a little to the neck, kept off the head, the neck and the shoulders
+  const pos = new Float32Array(3 * n), hd = new Float32Array(n).fill(-1), colA = new Float32Array(W);
+  for (let q = 0; q < n; q++) for (let a = 0; a < 3; a++) pos[3 * q + a] = base[q][a] + DIR[3 * q + a] * T[q];
+  if (hang) {
+    const HG = C.hang, qi = o.quat.clone().invert(), Uv = new THREE.Vector3(0, 1, 0).applyQuaternion(qi), U = [Uv.x, Uv.y, Uv.z], rad = hwRad(), V = new THREE.Vector3();
+    const toFig = X => V.set(X[0] * hr, X[1] * hr + o.hy, X[2] * hr + 0.5).multiplyScalar(hs).applyQuaternion(o.quat).add(o.pos);
+    const toHead = p => { V.copy(p).sub(o.pos).divideScalar(hs).applyQuaternion(qi); return [V.x / hr, (V.y - o.hy) / hr, (V.z - 0.5) / hr]; };
+    const up = X => X[0] * U[0] + X[1] * U[1] + X[2] * U[2], across = (X, h) => [X[0] - U[0] * h, X[1] - U[1] * h, X[2] - U[2] * h];
+    const step = 0.03, tuck = c(HG.tuck), offH = c(0.5), offB = 0.7 + HG.off;
+    for (let i = 0; i <= NU; i++) {
+      let hanging = false, h0 = 0, rho = 0, d = 0, dir = null, prev = null;
+      for (let j = 0; j <= NV; j++) {
+        const q = j * W + i; let X = [pos[3 * q], pos[3 * q + 1], pos[3 * q + 2]];
+        if (!hanging && prev && base[q][1] < 0.3) {
+          const hx = up(X), hp = up(prev), rx = Math.hypot(...across(X, hx)), rp = Math.hypot(...across(prev, hp));
+          if ((hx > hp || rx < rp - HG.k * (hp - hx)) && Math.atan2(Math.abs(prev[0]), prev[2]) > (HG.from || 0)) { hanging = true; h0 = hp; rho = rp; const a = across(prev, hp); dir = a.map(v => v / (rp || 1)); colA[i] = Math.atan2(Math.abs(prev[0]), prev[2]); }
+        }
+        if (hanging) {
+          d += step; rho = Math.max(0, rho - HG.k * (1 - sm(0, tuck, d)) * step); let h = h0 - d;
+          X = [U[0] * h + dir[0] * rho, U[1] * h + dir[1] * rho, U[2] * h + dir[2] * rho];
+          for (let it = 0; it < 2; it++) { const r = Math.hypot(...X), R = rad(Math.atan2(X[0], X[2]), Math.acos(clamp(X[1] / (r || 1), -1, 1))) + offH; if (r < R) { rho = Math.sqrt(Math.max(rho * rho, R * R - h * h)); X = [U[0] * h + dir[0] * rho, U[1] * h + dir[1] * rho, U[2] * h + dir[2] * rho]; } }   // off the head
+          const p = toFig(X); if (p.y < o.yTop) { const rr = Math.hypot(p.x, p.z), R = o.bodyAt(Math.atan2(p.x, p.z), p.y) + offB; if (rr < R) { const s = R / Math.max(rr, 1e-3); p.x *= s; p.z *= s; X = toHead(p); h = up(X); rho = Math.hypot(...across(X, h)); } }   // off the neck, the shoulders and the back
+          if (HG.wave) { const w = c(0.2 + 1.1 * k.ct) * sm(0, c(4), d) * (0.5 + 0.5 * Math.sin(d / c(4.5) * TAU + i * 0.21)) + c(0.7) * sm(0, c(6), d) * shortNoise(i * 0.09, 0.5, 2.5); X = [X[0] + dir[0] * w, X[1] + dir[1] * w, X[2] + dir[2] * w]; }   // waves, and the hair falling apart into clumps
+          hd[q] = d; pos[3 * q] = X[0]; pos[3 * q + 1] = X[1]; pos[3 * q + 2] = X[2];
+        }
+        prev = X;
+      }
+    }
+    // each column hangs on its own: smoothed across, so the hanging hair is one even surface
+    for (let pass = 0; pass < 3; pass++) for (let j = 1; j <= NV; j++) { const row = pos.slice(3 * j * W, 3 * (j + 1) * W); for (let i = 0; i <= NU; i++) { const q = j * W + i, l = i ? i - 1 : NU - 1, r = i < NU ? i + 1 : 1; if (hd[q] < 0 || hd[j * W + l] < 0 || hd[j * W + r] < 0) continue; for (let a = 0; a < 3; a++) pos[3 * q + a] = (row[3 * l + a] + 2 * row[3 * i + a] + row[3 * r + a]) / 4; } }
+  }
+  // colour, combing, and how far each point lies inside the hair's edge: its hairline, or for a cut that hangs, its hem
+  const col = new Float32Array(4 * n), flow = new Float32Array(4 * n), look = new Float32Array(4 * n), inR = new Uint8Array(n), fuzz = C.fuzz && !o.hooded ? new Float32Array(n) : null;
+  const c1 = new THREE.Color(H.c1), c2 = new THREE.Color(H.c2), skinC = new THREE.Color(S.skin.c), tmp = new THREE.Color();
+  for (let i = 0; i <= NU; i++) {
+    let last = null;
+    for (let j = 0; j <= NV; j++) {
+      const q = j * W + i, P = base[q], Q = [pos[3 * q], pos[3 * q + 1], pos[3 * q + 2]], hrow = hd[q] >= 0, a = hrow ? colA[i] : Math.atan2(Math.abs(P[0]), P[2]), t = hrow ? c(1.5) : T[q];
+      let dA = D[q], tw = C.tip; if (hang) { const dh = Q[1] - C.hem(a, k); if (!(C.both && !hrow && D[q] > dh)) { dA = dh; tw = C.hemTip; } }
+      if (tw === C.tip && C.napeTip && !hrow) { const nw = shortNape(P); tw = [lerp(tw[0], C.napeTip[0], nw), lerp(tw[1], C.napeTip[1], nw)]; }   // a clipped nape fades out
+      const w = c(tw[0]); inR[q] = dA > -2 * w ? 1 : 0;
+      let fl; if (!hrow) { const u = i / NU * TAU * 0.8; fl = C.flow ? C.flow(P, Q, k, u) : [u, Math.acos(clamp(P[1] / (Math.hypot(P[0], P[1], P[2]) || 1), -1, 1)), 0, 0, 0]; if (k.ct) fl[0] += 0.02 * k.ct * Math.sin(fl[1] * 40); last = fl; } else fl = [last[0], last[1] + hd[q], last[2], last[3] + hd[q], last[4]];
+      flow[4 * q] = fl[0]; flow[4 * q + 1] = fl[1]; flow[4 * q + 2] = fl[2]; flow[4 * q + 3] = fl[3];
+      look[4 * q] = fl[4]; look[4 * q + 1] = typeof C.coil === 'function' ? C.coil(Q, t, k) : C.coil || 0; look[4 * q + 2] = C.rough; look[4 * q + 3] = tw[1];
+      tmp.copy(H.mix === 'split' && Q[0] > k.xp ? c2 : c1);
+      if (H.mix === 'streaks') tmp.lerp(c2, 0.7 * sm(0.62, 0.8, shortNoise(fl[0] * 26, fl[1] * 0.6, 0.3)));   // fine streaks along the strands
+      if (H.mix === 'tips') tmp.lerp(c2, hrow ? sm(0, c(14), hd[q]) : C.tipsW ? C.tipsW(Q, t, k) : sm(c(0.4), c(3.5), t));   // the ends lighter: the longer the hair, the more
+      tmp.multiplyScalar(0.9 + 0.14 * shortNoise(Q[0] * 6, Q[1] * 6, Q[2] * 6) + (C.clumps || 0) * (shortNoise(Q[0] * 22, Q[1] * 22, Q[2] * 22) - 0.5));   // (curls bunch together into clumps, lighter and darker)
+      if (!hrow) tmp.lerp(skinC, 0.18 * sm(c(0.45), c(0.08), t) * sm(0.6, 0.2, P[2] / (Math.hypot(P[0], P[1], P[2]) || 1)));   // where it is clipped close at the sides and behind, the scalp shows through
+      col[4 * q] = tmp.r; col[4 * q + 1] = tmp.g; col[4 * q + 2] = tmp.b; col[4 * q + 3] = clamp(0.5 + 0.5 * dA / w, -1, 1.5);
+      if (fuzz) fuzz[q] = c(C.fuzz * (0.7 + 0.6 * k.ct)) * sm(c(0.3), c(2), t);
+    }
+  }
+  const idx = []; for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * W + i, b = a + 1, cc = a + W, d = cc + 1; if (inR[a] && inR[b] && inR[cc] && inR[d]) idx.push(a, b, d, a, d, cc); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setAttribute('aFlow', new THREE.BufferAttribute(flow, 4)); g.setAttribute('aLook', new THREE.BufferAttribute(look, 4)); g.setIndex(idx); g.computeVertexNormals();
+  { const Nn = g.attributes.normal; for (let j = 0; j <= NV; j++) { const a = j * W, b = a + NU, x = Nn.getX(a) + Nn.getX(b), y = Nn.getY(a) + Nn.getY(b), z = Nn.getZ(a) + Nn.getZ(b), l = Math.hypot(x, y, z) || 1; Nn.setXYZ(a, x / l, y / l, z / l); Nn.setXYZ(b, x / l, y / l, z / l); } }   // the first and last columns are the same line on the head: one shading there
+  const G = new THREE.Group(); G.scale.setScalar(hr); G.position.set(0, o.hy, 0.5); G.add(new THREE.Mesh(g, shortMat()));
+  if (fuzz) { g.setAttribute('aFuzz', new THREE.BufferAttribute(fuzz, 1)); const fm = new THREE.InstancedMesh(g, shortFuzzMat(), SHORT_FZ_N), I = new THREE.Matrix4(); for (let i = 0; i < SHORT_FZ_N; i++) fm.setMatrixAt(i, I); G.add(fm); }
+  return { cap: G, locks: new THREE.Mesh(new THREE.BufferGeometry(), hairMat()) };
+}
 function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat, hq, bodyAt(th, y), yTop, yLow, hooded, hat }
   if (H.cut === 'slick') return slickHair(H, o);
+  if (SHORT_CUTS[H.cut]) return shortHair(H, o);
   const sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   let sd = 20261128; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const { hr, hy, hs, hq } = o, NU = 200, NV = 240, W = NU + 1, base = HEAD_BASE, curl = H.curl / 100, vol = H.vol / 100;

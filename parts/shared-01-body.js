@@ -103,11 +103,23 @@ const SF = {};
     waves: { name: 'Brown waves', len: 46, curl: 36, vol: 40, c1: '#4b2a17', c2: '#6f4124', mix: 'streaks' },
     slick: { name: 'Blonde slicked-back bun', cut: 'slick', len: 42, curl: 0, vol: 12, c1: '#d0a856', c2: '#f0dc9c', mix: 'streaks' },
     shag80s: { name: 'Feathered 1980s layers', cut: 'shag', len: 28, curl: 34, vol: 70, c1: '#a27c4c', c2: '#cdab72', mix: 'streaks' },
+    // men's short cuts, one from each decade's best-known looks
+    ivy60s: { name: 'Side-parted 1960s', cut: 'ivy', len: 20, curl: 8, vol: 35, c1: '#3b2517', c2: '#5c3b24', mix: 'one' },
+    mop60s: { name: 'Mod 1960s mop-top', cut: 'moptop', len: 30, curl: 10, vol: 45, c1: '#5a3a22', c2: '#7a5434', mix: 'one' },
+    afro70s: { name: 'Rounded 1970s afro', cut: 'afro', len: 20, curl: 70, vol: 55, c1: '#231913', c2: '#3a2a1e', mix: 'one' },
+    flattop80s: { name: 'Flat-top 1980s', cut: 'flattop', len: 22, curl: 0, vol: 40, c1: '#2a1c14', c2: '#4a3424', mix: 'one' },
+    mullet80s: { name: '1980s mullet', cut: 'mullet', len: 34, curl: 30, vol: 50, c1: '#9c7748', c2: '#c9a46c', mix: 'streaks' },
+    slick80s: { name: 'Slicked-back 1980s', cut: 'slickback', len: 24, curl: 15, vol: 40, c1: '#24170f', c2: '#3c2818', mix: 'one' },
   };
   // How the hair is worn. Loose: it hangs from the scalp. Slick: combed flat back from the hairline, with a parting in front, and
   // twisted into a knot low on the back of the head; then Length sets the size of the knot and Volume how far the hair stands off the scalp.
   // Feathered: layered, with the crown standing up, the sides swept back from the face and a short fringe; Length is the length at the back.
-  SF.HAIR_CUTS = { loose: 'Loose', shag: 'Feathered layers', slick: 'Slicked back into a bun' };
+  // The short cuts give the sliders their own meaning. Side parting: Length is the length on top, Volume how full the sides
+  // are and how far the front is lifted. Mop-top: Length is how far down the sides and back it comes, Volume how full it is.
+  // Afro: Volume is how far it stands off the head, Length how far down it comes behind. Flat-top: Length is how high the top
+  // stands, Volume how far out its sides come. Mullet: Length is the long hair behind, Volume the spiky top. Slicked straight
+  // back: Length is the length on top, Volume the roll in front. Curl adds a wave, waves behind, or a lumpier outline.
+  SF.HAIR_CUTS = { loose: 'Loose', shag: 'Feathered layers', slick: 'Slicked back into a bun', ivy: 'Side parting, short back and sides', moptop: 'Mop-top', afro: 'Afro', flattop: 'Flat-top', mullet: 'Mullet', slickback: 'Slicked straight back' };
   SF.HAIR = [
     { key: 'len', label: 'Length', min: 3, max: 75, step: 1, def: 38 },
     { key: 'curl', label: 'Curl', min: 0, max: 100, step: 1, def: 0, unit: '%' },
