@@ -4,9 +4,15 @@
   // What they share: a close bodice with a round neck, the T-shirt's armholes and sleeves, whose front and back can be cut up along any
   // lines. o: ease, yHem, neck and neckB (how deep the neckline is cut), nk (how far it stands off the neck), shell (instead of the
   // plain close one), lift.
+  // The neckline of ringNeck smoothed over w (radians) either side, its corners rounded where it comes up onto the flat top of the
+  // shoulder; the top of the shoulder itself is kept. Without w it is left as it is.
+  function roundNeckRing(r, w) {
+    if (!w) return r; const n = 360, tab = []; for (let k = 0; k <= n; k++) { const th = PI * k / n; let a = 0, sw = 0; for (let j = -12; j <= 12; j++) { const k2 = 1 - Math.abs(j) / 13; a += k2 * r.at(clamp(th + w * j / 12, 0, PI)); sw += k2; } tab.push(Math.min(r.qS, a / sw)); }
+    return { ...r, at: th => { const u = Math.abs(((th + PI) % TAU + TAU) % TAU - PI) / PI * n, k = Math.min(n - 1, Math.floor(u)); return lerp(tab[k], tab[k + 1], u - k); } };
+  }
   function softBlock(body, o) {
     const y = body.y, H = PI / 2, base = o.shell || SF.makeShell(body, { ease: o.ease, loose: 0, soft: true, full: o.yHem < y.hip }), { shell, chart: tc } = liftShoulder(body, { shell: base, chart: torsoChart(base) }, o.lift ?? 0.2);
-    const yHem = o.yHem, ring = ringNeck(body, shell, o.nk, y.neck + 0.2, o.neck, o.neckB ?? 0.8), yT = ring.qS, NR = o.NR || 150, { cut, qc, yU, xs } = o.tank ? (() => { const yU = y.armpit - (o.tank.low ?? 2), cut = cutArm(body, shell, o.tank.share, yU, yHem, yT, NR, 8, true); return { cut, qc: cut.qc, yU, xs: shell(H, cut.qc)[0] }; })() /* o.tank: no sleeves, and a narrower shoulder */ : closeArmhole(body, shell, yHem, yT, NR), push0 = clearBody(body, SF.shoulderField(body), xs, yU), lp = o.legs ? legPush(body) : null, push = lp ? P => lp(push0(P)) : push0;
+    const yHem = o.yHem, ring = roundNeckRing(ringNeck(body, shell, o.nk, y.neck + 0.2, o.neck, o.neckB ?? 0.8), o.roundNeck), yT = ring.qS, NR = o.NR || 150, { cut, qc, yU, xs } = o.tank ? (() => { const yU = y.armpit - (o.tank.low ?? 2), cut = cutArm(body, shell, o.tank.share, yU, yHem, yT, NR, 8, true); return { cut, qc: cut.qc, yU, xs: shell(H, cut.qc)[0] }; })() /* o.tank: no sleeves, and a narrower shoulder */ : closeArmhole(body, shell, yHem, yT, NR), push0 = clearBody(body, SF.shoulderField(body), xs, yU), lp = o.legs ? legPush(body) : null, push = lp ? P => lp(push0(P)) : push0;
     const fF = tankFill(shell, q => H - cut.F(q), ring.at, yHem, yT, yU, false), fB = tankFill(shell, q => H - cut.B(q), ring.at, yHem, yT, yU, true);
     const K = { chart: tc, trueInset: 'square', push }, Vof = q => frac(q, yHem, yT);
     // the share of the height at which the column U of the front (or back) crosses a line, given as its height for each distance from the middle
