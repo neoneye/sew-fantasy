@@ -108,7 +108,7 @@ const SF = {};
     mop60s: { name: 'Mod 1960s mop-top', cut: 'moptop', len: 30, curl: 10, vol: 45, c1: '#5a3a22', c2: '#7a5434', mix: 'one' },
     afro70s: { name: 'Rounded 1970s afro', cut: 'afro', len: 20, curl: 70, vol: 55, c1: '#231913', c2: '#3a2a1e', mix: 'one' },
     flattop80s: { name: 'Flat-top 1980s', cut: 'flattop', len: 22, curl: 0, vol: 40, c1: '#2a1c14', c2: '#4a3424', mix: 'one' },
-    mullet80s: { name: '1980s mullet', cut: 'mullet', len: 34, curl: 30, vol: 50, c1: '#9c7748', c2: '#c9a46c', mix: 'streaks' },
+    mullet80s: { name: 'Mullet 1980s', cut: 'mullet', len: 34, curl: 30, vol: 50, c1: '#9c7748', c2: '#c9a46c', mix: 'streaks' },
     slick80s: { name: 'Slicked-back 1980s', cut: 'slickback', len: 24, curl: 15, vol: 40, c1: '#24170f', c2: '#3c2818', mix: 'one' },
   };
   // How the hair is worn. Loose: it hangs from the scalp. Slick: combed flat back from the hairline, with a parting in front, and
