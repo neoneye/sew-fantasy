@@ -12,8 +12,12 @@
     const band = get('band'), yTop = band.B(0.5)[1] + 0.4, yH = yc - len, cut = side + len, sB = frac(yc, yH, yTop), v0 = frac(yc + 2.6, yH, yTop), vZ = frac(yc + 12, yH, yTop);
     // the back leg's hem: as the front's, and lifted over the cheek, most a little in from the inside leg
     const hemB = p => { const t = clamp((1 - p) / 0.5, 0, 1); return yH + cut * (1 - Math.cos(TAU * p)) / 2 + fit.cheek * Math.pow(Math.sin(PI * Math.pow(t, 0.8)), 1.2); };
-    const VEL = { cloth: 'velvet', print: 'solid', colour: '#0d0d0f' }, CORD = { cloth: 'satin', print: 'solid', colour: '#0a0a0b' }, TAB = { cloth: 'pu', print: 'solid', colour: '#141416' };
-    const xi = 8.6 * K, gapTop = 0.5, pieces = base.pieces.filter(p => !/^back/.test(p.id)), trims = [...base.trims], strips = [], eyes = [], cords = [], tabs = [];
+    const VEL = { cloth: 'velvet', print: 'solid', colour: '#383234' }, CORD = { cloth: 'satin', print: 'solid', colour: '#0a0a0b' }, TAB = { cloth: 'pu', print: 'solid', colour: '#141416' };
+    // The waistband is drawn on the legs' own surface, so its lower edge lies on the shorts as they are worn all the way round,
+    // only a hair proud of them. On the band's own chart it stood a few millimetres out at the sides and the front, a ledge.
+    const chL = get('frontL').chart, chR = get('frontR').chart, onLeg = k => (th, q) => th >= 0 ? chL[k](Math.min(1, th / PI), q) : chR[k](Math.min(1, -th / PI), q);
+    const bandOn = { ...band, chart: { orient: 1, yq: true, f0: onLeg('f0'), f: onLeg('f') }, layerAt: () => 0.3 };
+    const xi = 8.6 * K, gapTop = 0.5, yS = yTop - 0.4, pieces = base.pieces.filter(p => !/^back/.test(p.id)).map(p => p.id === 'band' ? bandOn : p), trims = [...base.trims], strips = [], eyes = [], cords = [], tabs = [];
     for (const sgn of [1, -1]) {
       const s = sgn > 0 ? 'L' : 'R', nm = sgn > 0 ? 'left' : 'right', bk = get('back' + s), ch = bk.chart;
       // the sideways place of the cloth seen from behind, from the back seam (p = 1) out to the side (p = 0.5), at heights a quarter centimetre apart
@@ -38,8 +42,8 @@
       const strip = (id, name, x0, x1) => {   // x0 at the left edge of the piece, x1 at the right; either may move with the height
         const X0 = typeof x0 === 'function' ? x0 : () => x0, X1 = typeof x1 === 'function' ? x1 : () => x1, q0 = hemOn(X0), q1 = hemOn(X1), h0 = X0(q0), h1 = X1(q1), hx = u => lerp(h0, h1, u);
         pieces.push({ id, name, chart: sc, grain: -(X0(yTop) + X1(yTop)) / 2, nu: 4, nv: 44, layer: 1, fab: VEL,
-          B: u => [-hx(u), u <= 0 ? q0 : u >= 1 ? q1 : hemAt(hx(u))], T: lin([-X0(yTop), yTop], [-X1(yTop), yTop]),
-          L: v => { const q = lerp(q0, yTop, v); return [-X0(q), q]; }, R: v => { const q = lerp(q1, yTop, v); return [-X1(q), q]; } });
+          B: u => [-hx(u), u <= 0 ? q0 : u >= 1 ? q1 : hemAt(hx(u))], T: lin([-X0(yS), yS], [-X1(yS), yS]),   /* up to the foot of the waistband, which lies closer than they do */
+          L: v => { const q = lerp(q0, yS, v); return [-X0(q), q]; }, R: v => { const q = lerp(q1, yS, v); return [-X1(q), q]; } });
         strips.push(id); return { mid: q => (X0(q) + X1(q)) / 2, low: Math.max(q0, q1), foot: hemOn(q => (X0(q) + X1(q)) / 2) };
       };
       const SI = strip('stripIn' + s, `Velvet eyelet strip, inner, ${nm}`, xi, xi - 2), SO = strip('stripOut' + s, `Velvet eyelet strip, outer, ${nm}`, q => xo(q) + 2, xo);
