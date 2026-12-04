@@ -7,7 +7,7 @@ function docModel() {
   const fit = (G.fit || []).map(d => { const v = S.fit[d.key] ?? d.def, show = x => d.choices ? d.choices[x] : `${+(+x).toFixed(1)} ${d.unit || 'cm'}`; return { label: d.label, value: show(v), def: show(d.def), range: d.choices ? d.choices.join(' / ') : `${show(d.min)} to ${show(d.max)}`, changed: v !== d.def }; });
   const trimOf = id => garment.trims.find(t => t.id === id);
   const tiedOnly = o => !o.machine && o.seam === 'button' && (o.bring || []).length > 0 && o.bring.every(id => !trimOf(id));   // a step that only makes up and ties tapes or laces: nothing is pressed on
-  const nameOf = id => garment.byId[id] ? garment.byId[id].name : trimOf(id) ? (/buckle/i.test(id) ? 'Buckle' : { sewn: 'Button', dark: 'Button', steel: 'Button', tack: 'Metal button', ring: 'Ring', pull: 'Zip pull', spike: 'Spike', ball: 'Metal ball', wings: 'Badge', heart: 'Rhinestone heart', snap: 'Press stud' }[trimOf(id).style] || 'Trim') : id;
+  const nameOf = id => garment.byId[id] ? garment.byId[id].name : trimOf(id) ? (/buckle/i.test(id) ? 'Buckle' : { sewn: 'Button', dark: 'Button', steel: 'Button', tack: 'Metal button', ring: 'Ring', pull: 'Zip pull', spike: 'Spike', ball: 'Metal ball', wings: 'Badge', heart: 'Rhinestone heart', snap: 'Press stud', toggle: 'Cord stopper', endcap: 'Cord end cap' }[trimOf(id).style] || 'Trim') : id;
   const edgeLen = (p, seg) => { try { return p.edgeLen(seg); } catch (e) { return 0; } };
   // The one validation result. Everything below that speaks of a pass, an ease, a warning or a fault reads it from here.
   const V = SF.audit(garment, clothOf);
@@ -92,7 +92,7 @@ function docModel() {
   // what to buy
   const notions = [...(garment.notions || [])];
   for (const p of garment.pieces) if (p.spec.kind === 'zip') notions.push(`${p.name}: one zip about ${Math.round(Math.max(p.w, p.h))} cm long`);
-  const kinds = { sewn: 'button', dark: 'dark button', steel: 'metal shank button', tack: 'metal button or ornament', ring: 'metal ring', wings: 'metal badge', heart: 'iron-on rhinestone heart', snap: 'press stud', spike: 'screw-on spike' }, count = {};
+  const kinds = { sewn: 'button', dark: 'dark button', steel: 'metal shank button', tack: 'metal button or ornament', ring: 'metal ring', wings: 'metal badge', heart: 'iron-on rhinestone heart', snap: 'press stud', spike: 'screw-on spike', toggle: 'cord stopper', endcap: 'cord end cap' }, count = {};
   for (const t of garment.trims) { if (t.style === 'pull' && garment.pieces.some(p => p.spec.kind === 'zip')) continue;   /* it comes with its zip */ const belt = garment.byId[t.host], k = /buckle/i.test(t.id) ? `belt buckle${belt ? `, to take a belt ${cm(Math.min(belt.w, belt.h))} wide` : ''}` : `${kinds[t.style] || 'trim'}, ${+(2 * t.r).toFixed(1)} cm across`; count[k] = (count[k] || 0) + 1; }
   for (const k in count) notions.push(`${count[k]} × ${k}`);
   const bandOf = t => t.seamId === 'elastic' && t.joins.find(j => j.band && j.kind === 'waist');
