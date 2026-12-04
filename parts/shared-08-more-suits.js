@@ -178,7 +178,7 @@
     for (let i = 0; i <= 14; i++) { const q = lerp(yTop, yW, i / 14), P = shell(0, q); path.push([0, q, P[2] + 0.5]); }
     for (let i = 1; i <= 8; i++) { const q = lerp(yW, yBot, i / 8), P = ls(0, q); path.push([0, q, P[2] + 0.5]); }
     pieces.push({ id: 'zip', name: 'Front zip', kind: 'zip', ribbon: true, width: 2.2, nv: 40, path, out: () => [0, 0, 1] });
-    const row = du => ({ p: 'front', uv: [[0.5 + du, 0.01], [0.5 + du, 0.97]] });
+    const row = off => ({ p: 'front', mid: { off, v: [0.01, 0.97] } });   /* off: cm from the centre line, so the rows run parallel to the zip */
     const ops = [
       { name: 'Shoulder seams', machine: 'safety5', seam: 'superimposed', joins: [J('front.shL', 'back.shL', 0.3), J('front.shR', 'back.shR', 0.3)], bring: ['front', 'back'], note: 'A woven suiting does not stretch, so its seams are sewn on a five-thread safety stitch machine: a chainstitch for strength and an overedge that stops the cut edges fraying, in one pass.' },
       { name: 'Set in the sleeves', machine: 'safety5', seam: 'superimposed', joins: [J('sleeveL.cap', 'front.armL+back.armL', 0.3), J('sleeveR.cap', 'front.armR+back.armR', 0.3)], note: 'The sleeves go in flat while the sides are still open. The sleeve head is a little longer than the armhole and is eased in, which gives the shoulder its shape.' },
@@ -186,7 +186,7 @@
       ...lowOps,
       { name: 'Waist seam', machine: 'safety5', seam: 'superimposed', gather: true, joins: [J('front.waist', 'frontR.waist+frontL.waist', 0.3), J('back.waist', 'backL.top+backR.top', 0.3)], note: 'The bodice and the legs are joined round the waist. The legs are cut a little fuller than the bodice, as on most coveralls; the extra is drawn up in small gathers, most of it across the back. The seam will be hidden under the belt.' },
       { name: 'Attach the collar', machine: 'lock', seam: 'superimposed', stitch: [{ e: 'collar.b', in: 0.3 }, { e: 'collar.t', in: 0.5 }, { e: 'collar.l', in: 0.5 }, { e: 'collar.r', in: 0.5 }], bring: ['collar'], note: 'The collar is made up first (stitched, turned, pressed, topstitched), then sewn round the neckline. Its long points lie open either side of the zip.' },
-      { name: 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [row(-0.03), row(0.03)], note: 'The centre front is open from the neckline to the hip. One zip tape is sewn to each edge with a zipper foot, across the waist seam, and the seam is closed below the zip stop.' },
+      { name: 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [row(-1.35), row(1.35)], note: 'The centre front is open from the neckline to the hip. One zip tape is sewn to each edge with a zipper foot, across the waist seam, and the seam is closed below the zip stop.' },
       { name: 'Hem the sleeves', machine: 'lock', seam: 'hem', stitch: ['sleeveL.wrist', 'sleeveR.wrist'].map(s => ({ e: s, in: 2 })), note: 'The sleeve ends are turned up 2 cm and stitched. A tailor would use a blind-stitch machine here, whose curved needle catches only a thread of the outer cloth so the hem does not show; this line has none, so it is a plain lockstitch.' },
       { name: 'Make and thread the belt', machine: 'lock', seam: 'topstitch', bring: ['belt', 'buckle'], stitch: [{ e: 'belt.t', in: 0.25 }, { e: 'belt.b', in: 0.25 }], note: 'The belt is a strip of the same cloth over a stiff interlining, turned and topstitched along both edges, with a buckle covered to match.' },
     ];

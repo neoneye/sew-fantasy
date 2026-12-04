@@ -819,7 +819,25 @@
         const rows = st.rows || 1;
         for (let r = 0; r < rows; r++) {
           let uv;
-          if (st.uv) { const d = r * 0.035, raw = st.uv.map(c => [Math.max(0, c[0] - d), c[1] + (c[0] < 0.1 ? d : 0)]);
+          // mid: { off, v: [v0, v1] }: a row this many cm to the side of the piece's middle line (u = 0.5), measured across
+          // the cloth as worn, so it keeps the same distance from a zip set down the middle however the piece narrows.
+          // mid: { across: [a, b], v }: a row straight across at v, from a cm to b cm off the middle line (the bar under a zip).
+          if (st.mid) {
+            // From the middle line at v, walk across the worn cloth square to that line (a row of constant v can slant up
+            // steeply, as beside a V neck) until the walk is |off| cm long. Returns [u, v] there, or the piece's edge.
+            const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+            const across = (off, v0) => { const C = p.at(0.5, v0), dv = sub3(p.at(0.5, Math.min(1, v0 + 0.004)), p.at(0.5, Math.max(0, v0 - 0.004))), T = dv.map(x => x / (Math.hypot(...dv) || 1));
+              const ahead = (u, v) => dot3(sub3(p.at(u, v), C), T), D = Math.abs(off), du = Math.sign(off) * 0.002;
+              let u = 0.5, v = v0, P = C, s = 0;
+              for (;;) { const un = clamp(u + du, 0, 1); if (un === u) return [u, v];
+                let vn = v; for (let k = 0; k < 6; k++) { const f = ahead(un, vn); if (Math.abs(f) < 1e-4) break; const a = Math.min(1, vn + 0.002), b = Math.max(0, vn - 0.002), g = (ahead(un, a) - ahead(un, b)) / (a - b); if (!g) break; vn = clamp(vn - f / g, 0, 1); }
+                if (Math.abs(ahead(un, vn)) > 0.02) return [u, v];   // the line square to the middle leaves the piece through its top or bottom: stop at the last point on it
+                const Q = p.at(un, vn), d = Math.hypot(...sub3(Q, P));
+                if (s + d >= D) { const k = (D - s) / (d || 1); return [lerp(u, un, k), lerp(v, vn, k)]; }
+                s += d; u = un; v = vn; P = Q; } };
+            if (st.mid.across) { const a = across(st.mid.across[0], st.mid.v), b = across(st.mid.across[1], st.mid.v); uv = Array.from({ length: 17 }, (_, i) => [lerp(a[0], b[0], i / 16), lerp(a[1], b[1], i / 16)]); }
+            else { const [v0, v1] = st.mid.v; uv = Array.from({ length: 49 }, (_, i) => across(st.mid.off, lerp(v0, v1, i / 48))); } }
+          else if (st.uv) { const d = r * 0.035, raw = st.uv.map(c => [Math.max(0, c[0] - d), c[1] + (c[0] < 0.1 ? d : 0)]);
             // a row given by a few points is subdivided, so it follows the curve of the piece instead of cutting straight
             // between its ends through the air (or through the body)
             uv = [raw[0]]; for (let i = 1; i < raw.length; i++) for (let k = 1, m = st.fine ? 1 : 16; k <= m; k++) uv.push([lerp(raw[i - 1][0], raw[i][0], k / m), lerp(raw[i - 1][1], raw[i][1], k / m)]); }

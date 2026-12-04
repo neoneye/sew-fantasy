@@ -162,10 +162,10 @@
     if (!which) return null;
     const y = body.y, back = which === 2, th = back ? PI : 0, yTop = (back ? ynB(PI) : ynF(0)) - 0.3, yBot = Math.max(yMin, Math.min(yTop - 8, back ? y.hip + 5 : y.waist + 2)), sg = back ? -1 : 1;
     const path = []; for (let i = 0; i <= 12; i++) { const P = shell(th, lerp(yBot, yTop, i / 12)); path.push([0, P[1], P[2] + sg * 0.5]); }
-    const id = back ? 'back' : 'front', v0 = frac(yBot, yK, yTop + 0.3), row = du => ({ p: id, uv: [[0.5 + du, v0], [0.5 + du, 0.985]] });
+    const id = back ? 'back' : 'front', v0 = frac(yBot, yK, yTop + 0.3), row = off => ({ p: id, mid: { off, v: [v0, 0.985] } });   /* off: cm from the centre line, so the rows run parallel to the zip */
     return {
       piece: { id: 'zip', name: back ? 'Back zip' : 'Front zip', kind: 'zip', ribbon: true, width: 2.4, nv: 30, path, out: () => [0, 0, sg] },
-      op: { name: back ? 'Set in the back zip' : 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [row(-0.035), row(0.035), { p: id, uv: [[0.465, v0], [0.535, v0]] }],
+      op: { name: back ? 'Set in the back zip' : 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [row(-1.45), row(1.45), { p: id, mid: { across: [-1.45, 1.45], v: v0 } }],
         note: `The ${id} is slashed down the centre from the neckline and the zip is set into the slash with a zipper foot, then stitched across below its stop. A zip tape does not stretch, so this is the one place on a swimsuit sewn with a plain lockstitch. ${back ? 'A back zip gets a long pull cord so the wearer can reach it.' : 'A front zip gets a small flap of cloth behind it and a garage at the top to keep the slider off the skin.'}` },
     };
   }

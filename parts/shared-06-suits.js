@@ -92,7 +92,7 @@
       for (let i = 0; i <= 12; i++) { const P = shell(back ? PI : 0, lerp(yTop, yW, i / 12)); path.push([0, P[1], P[2] + sg * 0.55]); }
       for (let i = 1; i <= 8; i++) { const q = lerp(yW, yEnd, i / 8); path.push([0, q, body.lower(1, back ? 1 : 0, q)[2] + sg * lerp(0.55, 1.1, i / 8)]); }
       Z = { piece: { id: 'zip', name: back ? 'Back zip' : 'Front zip', kind: 'zip', ribbon: true, width: 2.4, nv: 44, path, out: () => [0, 0, sg] },
-        op: { name: back ? 'Set in the back zip' : 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [-0.035, 0.035].map(du => ({ p: back ? 'back' : 'front', uv: [[0.5 + du, 0.01], [0.5 + du, 0.985]] })), note: `A zip from the collar down the centre ${back ? 'back' : 'front'}, ending ${o.shortZip < 0.05 ? 'at the waist seam' : 'above the crotch'}. It is set in with a zipper foot and a plain lockstitch, because zip tape does not stretch. Below it the centre seam is closed.` } };
+        op: { name: back ? 'Set in the back zip' : 'Set in the front zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [-1.45, 1.45].map(off => ({ p: back ? 'back' : 'front', mid: { off, v: [0.01, 0.985] } })), note: `A zip from the collar down the centre ${back ? 'back' : 'front'}, ending ${o.shortZip < 0.05 ? 'at the waist seam' : 'above the crotch'}. It is set in with a zipper foot and a plain lockstitch, because zip tape does not stretch. Below it the centre seam is closed.` } };
       pieces.push(Z.piece);
     } else if (fit.zip | 0) {
       const back = (fit.zip | 0) === 2, sg = back ? -1 : 1, yc = y.crotch, path = [], add = (P, n, d = 0.55) => path.push([P[0] + n[0] * d, P[1] + n[1] * d, P[2] + n[2] * d]);
@@ -102,10 +102,10 @@
       const a = mid(back, yc + 0.5), c = mid(!back, yc + 0.5), yUnder = yc - 4.2;
       for (let i = 1; i < 8; i++) { const t = i / 8; add([0, lerp(yc + 0.5, yUnder, Math.sin(PI * t)), lerp(a[2], c[2], t)], [0, -Math.sin(PI * t), sg * Math.cos(PI * t)]); }
       for (let i = 0; i <= 14; i++) add(mid(!back, lerp(yc + 0.5, yW - 1, i / 14)), [0, 0, -sg], lerp(1.5, 0.9, i / 14));
-      const out = P => P[1] < yc + 0.2 ? [0, -1, 0] : [0, 0, (P[2] >= (a[2] + c[2]) / 2) === !back ? sg : -sg], id = back ? 'back' : 'front', row = du => ({ p: id, uv: [[0.5 + du, 0.01], [0.5 + du, 0.985]] });
+      const out = P => P[1] < yc + 0.2 ? [0, -1, 0] : [0, 0, (P[2] >= (a[2] + c[2]) / 2) === !back ? sg : -sg], id = back ? 'back' : 'front', row = off => ({ p: id, mid: { off, v: [0.01, 0.985] } });   /* off: cm from the centre line, so the rows run parallel to the zip */
       Z = {
         piece: { id: 'zip', name: 'Through zip', kind: 'zip', ribbon: true, width: 2.4, nv: 90, path, out: P => { const front = P[2] > (a[2] + c[2]) / 2; return P[1] < yc - 1.5 ? [0, -1, 0] : [0, 0, front ? 1 : -1]; } },
-        op: { name: 'Set in the through zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [row(-0.035), row(0.035)],
+        op: { name: 'Set in the through zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [row(-1.45), row(1.45)],
           note: `One long two-way zip runs from the collar down the centre ${back ? 'back' : 'front'}, through the crotch and up the centre ${back ? 'front' : 'back'} to the waist, so the whole suit opens. It is set into the centre seams with a zipper foot and a plain lockstitch, because zip tape does not stretch. The legs are sewn first and the centre seams left open for it.` },
       };
       pieces.push(Z.piece);
