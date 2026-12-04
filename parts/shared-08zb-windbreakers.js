@@ -1,10 +1,14 @@
   // -------- two 1980s nylon jackets with hoods, after the owner's reference photos: a plum windbreaker with a silver chevron
   // yoke and raglan sleeves, and a red pull-on anorak with a striped band round the chest and both sleeves
 
-  // A sleeve of a softBlock that does what the arm does, with soft folds standing off it above the cuff (from about the elbow
-  // down to t1), as a loose nylon or sweatshirt sleeve has.
+  // A sleeve of a softBlock that does what the arm does, standing a little off the forearm, with shallow crinkled folds gathered
+  // above the cuff (mostly in the lowest third, down to t1), as thin nylon taffeta makes them. The folds are unevenly spaced, lean
+  // a little round the arm and come and go round it, so they do not read as the rings of a quilted sleeve; the upper arm is smooth.
   function foldedSleeve(body, w, sgn, t1, k = 1) {
-    const c = w.chart, L0 = body.armLen, wave = (a, t) => { const d = t - 0.42 * L0; if (d <= 0) return 0; const m = smooth(0, 9, d) * smooth(-0.5, 2, t1 - t), p = 0.95 * d + 0.9 * Math.sin(a + 0.4) + 1.2 * Math.sin(0.5 * d); return k * m * (0.35 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(p), 1.6) * (0.7 + 0.3 * Math.cos(a - 2))); };
+    const c = w.chart, L0 = body.armLen, wave = (a, t) => { const d = t - 0.42 * L0; if (d <= 0) return 0; const m = smooth(0, 9, d) * smooth(-0.5, 2, t1 - t), low = smooth(0.55 * t1, 0.8 * t1, t),
+        p = 1.45 * d + 1.0 * Math.sin(0.31 * d + 1) + 0.5 * Math.sin(0.77 * d) + 1.3 * Math.sin(a + 0.4) + 0.4 * Math.sin(2 * a + 0.3 * d),
+        patch = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(1.3 * a + 0.45 * d + 0.8), 2);
+      return k * m * (0.32 + 0.45 * low * patch * Math.pow(0.5 + 0.5 * Math.sin(p), 2.2)); };
     const f = (a, t) => { const P = c.f(a, t), r = wave(a, t); if (r < 1e-3) return P; const n = norm(sub(P, body.armPoint(sgn, a, clamp(t, 0, L0), 0))); return [P[0] + n[0] * r, P[1] + n[1] * r, P[2] + n[2] * r]; };
     return { ...w, chart: { ...c, f, f0: c.f0 || c.f }, nv: 150 };
   }
@@ -56,7 +60,7 @@
     // the zip, from the bottom of the waistband to the neck, closed
     { const path = [], qN = B.ring.at(0) - 0.2; for (let i = 0; i <= 60; i++) { const q = lerp(yB + 0.4, qN, i / 60); if (q < yHem) { const P = rib.bs(0, q); path.push([0, q, P[2] + 0.45]); } else path.push(B.pt(0, q, 0.35)); } pieces.push({ id: 'zip', name: 'Front zip', kind: 'zip', zipStyle: 'plum', ribbon: true, width: 1.1, nv: 90, path, out: () => [0, 0, 1] }); const P = B.pt(0, qN - 1.2, 0.75); trims.push({ ...button('pull', 'yokeFL', P, [0, 0, 1], 0.5, 'pull'), colour: SILVER, dir: [0, -1, 0] }); }
     // the hood and its cord, through two eyelets
-    const x0 = 3.6, qa = B.ring.at(0.5) - 1; pieces.push(...lyingHood(body, B, neckAngle(B, 0.4), fit.hood), ...hoodCords(B, x0, { colour: '#2a1822', print: 'solid' }, { len: 20, spread: 0.9 }));
+    const x0 = 3.6, qa = B.ring.at(0.5) - 1; pieces.push(...lyingHood(body, B, neckAngle(B, 0.4), fit.hood, { flat: 0.6 }), ...hoodCords(B, x0, { colour: '#2a1822', print: 'solid' }, { len: 20, spread: 0.9 }));
     for (const [s, sgn] of [['L', 1], ['R', -1]]) { const P = B.pt(sgn * x0, qa, 0.45); trims.push({ ...button('eyelet' + s, 'yokeF' + s, P, outOf(P), 0.42, 'ring'), colour: SILVER }); }
     // the zipped pockets, slanting, low on the front
     const ptF = { orient: 1, yq: true, f: (x, q) => B.pt(x, q, 0) }, q0 = yHem + 4, q1 = q0 + 14, welts = [], pz = [];
@@ -128,9 +132,14 @@
       for (const [k, qa] of [['Hi', qT - sw], ['Lo', q0 - sw / 2]]) { const tb = memo(at(qa)), tt = memo(at(qa + sw)); pieces.push({ ...strip('stripe' + k + s, `Cream stripe, ${k === 'Hi' ? 'upper' : 'lower'}, ${sn} sleeve`, -PI, PI, 'endA', 'endB', 0, 0, ch), nu: 64, layer: 1.2, B: fnp(-PI, PI, tb), T: fnp(-PI, PI, tt), L: lin([-PI, tb(-PI)], [-PI, tt(-PI)]), R: lin([PI, tb(PI)], [PI, tt(PI)]) }); }
     }
     // the kangaroo pocket, just below the band, with a zip across it under a flap
-    const yp1 = q0 - sw / 2 - 0.6, yp0 = Math.max(yHem + 3.5, yp1 - fit.pocket), wp = q => lerp(12.4, 13.4, frac(q, yp0, yp1)) * kx, yf0 = yp1 - 6, wf = 13.9 * kx, bulge = (x, q) => 0.15 + 0.55 * Math.sin(PI * clamp(0.5 + x / (2 * wf), 0, 1)) * Math.sin(PI * frac(q, yp0, yp1)), pC = { orient: 1, f: (x, q) => B.pt(x, q, bulge(x, q)) }, fC = { orient: 1, f: (x, q) => B.pt(x, q, bulge(x, q) + 0.25 + 1.1 * Math.pow(frac(yp1 + 0.2 - q, 0, yp1 + 0.2 - yf0), 1.5)) };   // the pocket bellies out a little, and the flap's lower edge stands off it
+    const yp1 = q0 - sw / 2 - 0.6, yp0 = Math.max(yHem + 3.5, yp1 - fit.pocket), wp = q => lerp(12.4, 13.4, frac(q, yp0, yp1)) * kx, yf0 = yp1 - 6, wf = 13.9 * kx, bulge = (x, q) => 0.15 + 0.55 * Math.sin(PI * clamp(0.5 + x / (2 * wf), 0, 1)) * Math.sin(PI * frac(q, yp0, yp1)), pC = { orient: 1, f: (x, q) => B.pt(x, q, bulge(x, q)) }, fC = { orient: 1, f: (x, q) => B.pt(x, q, flapOff(x, q)) };   // the pocket bellies out a little, and the flap's lower edge stands off it
+    // the flap is a doubled layer: it stands a little higher off the pocket towards its foot, and its lower edge and sides turn
+    // under, so a strip of cloth facing down and in shades it off from the pocket below. Its lower edge stands about 0.3 cm off
+    // the pocket at the ends and 0.5 cm at the middle.
+    function flapOff(x, q) { const s = frac(yp1 + 0.2 - q, 0, yp1 + 0.2 - yf0), mid = Math.sin(PI * clamp(0.5 + x / (2 * wf), 0, 1)), wq = lerp(wf - 1, wf, frac(q, yf0, yp1 + 0.2)), roll = 0.45 * smooth(0.7, 0, q - yf0) + 0.3 * smooth(0.6, 0, wq - Math.abs(x));
+      return bulge(x, q) + 0.2 + smooth(0, 1, s) * (0.55 + 0.2 * mid - roll); }
     pieces.push({ id: 'pocket', name: 'Kangaroo pocket', chart: pC, grain: 0, nu: 50, nv: 40, layer: 1, B: lin([-wp(yp0), yp0], [wp(yp0), yp0]), T: lin([-wp(yp1), yp1], [wp(yp1), yp1]), L: v => { const q = lerp(yp0, yp1, v); return [-wp(q), q]; }, R: v => { const q = lerp(yp0, yp1, v); return [wp(q), q]; }, segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } });
-    pieces.push({ id: 'flap', name: 'Pocket flap', chart: fC, grain: 0, nu: 50, nv: 12, layer: 2.4, B: lin([-wf + 1, yf0], [wf - 1, yf0]), T: lin([-wf, yp1 + 0.2], [wf, yp1 + 0.2]), L: lin([-wf + 1, yf0], [-wf, yp1 + 0.2]), R: lin([wf - 1, yf0], [wf, yp1 + 0.2]), segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } });
+    pieces.push({ id: 'flap', name: 'Pocket flap', chart: fC, grain: 0, nu: 80, nv: 36, layer: 2.4, B: lin([-wf + 1, yf0], [wf - 1, yf0]), T: lin([-wf, yp1 + 0.2], [wf, yp1 + 0.2]), L: lin([-wf + 1, yf0], [-wf, yp1 + 0.2]), R: lin([wf - 1, yf0], [wf, yp1 + 0.2]), segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } });
     const qz = yp1 - 2.6, zx = 11 * kx, zipRows = [-0.45, 0.45].map(d => ({ p: 'pocket', uv: [0, 0.25, 0.5, 0.75, 1].map(k => { const q = qz + d, w = wp(q); return [0.5 + lerp(-zx, zx, k) / (2 * w), (q - yp0) / (yp1 - yp0)]; }) })); { const path = []; for (let i = 0; i <= 24; i++) { const x = lerp(-zx, zx, i / 24); path.push(B.pt(x, qz, bulge(x, qz) + 0.4)); } pieces.push({ id: 'pocketZip', name: 'Pocket zip', kind: 'zip', zipStyle: 'red', ribbon: true, width: 0.9, nv: 40, small: true, path, out: P => outOf(P) }); }   /* its slider is out of sight under the flap */
     // the neck zip, closed
     for (const sg of [1, -1]) { const path = []; for (let i = 0; i <= 20; i++) { const u = lerp(0.5, sg > 0 ? 1 - uE : uE, i / 20), cc = F.T(u), P = B.shell(cc[0], cc[1]), n = outOf(P); path.push([sg * 0.5, P[1], P[2] + n[2] * 0.3]); } pieces.push({ id: 'zip' + (sg > 0 ? 'L' : 'R'), name: `Front zip, ${sg > 0 ? 'left' : 'right'} half`, kind: 'zip', tapes: 1, zipStyle: 'red', ribbon: true, width: 1, nv: 36, small: true, path, out: () => [0, 0.2, 1] }); }
