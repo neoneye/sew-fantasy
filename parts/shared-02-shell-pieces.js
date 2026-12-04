@@ -293,6 +293,9 @@
     // flat: centre on the bounding box, measure the area
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let k = 0; k < N; k++) { x0 = Math.min(x0, flat[2 * k]); x1 = Math.max(x1, flat[2 * k]); y0 = Math.min(y0, flat[2 * k + 1]); y1 = Math.max(y1, flat[2 * k + 1]); }
+    // texGrain: the cloth's pattern is laid from the grain line (x = 0 there) and the height, not from the middle of the piece, so a
+    // pre-quilted cloth has its rows of stitching in the same places on every piece, and on both sides of the middle
+    const tex = spec.texGrain && !ribbon ? Float32Array.from(flat) : null;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     for (let k = 0; k < N; k++) { flat[2 * k] -= cx; flat[2 * k + 1] -= cy; }
     let area = 0;
@@ -307,7 +310,7 @@
       return o;
     };
     const piece = {
-      spec, id: spec.id, name: spec.name, nu, nv, pos, nor, flat, area, w: x1 - x0, h: y1 - y0,
+      spec, id: spec.id, name: spec.name, nu, nv, pos, nor, flat, tex, area, w: x1 - x0, h: y1 - y0,
       at: (u, v) => bil(pos, 3, u, v), norAt: (u, v) => norm(bil(nor, 3, u, v)), flatAt: (u, v) => bil(flat, 2, u, v),
     };
     const segs = { l: ['L', 0, 1], r: ['R', 0, 1], b: ['B', 0, 1], t: ['T', 0, 1], ...(spec.segs || {}) };
