@@ -570,7 +570,7 @@ function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat
     if (fringe) v.set(side * 0.25 * Math.abs(P[0]) / 0.4 + 0.3 * (r3 - 0.5), -0.5, 0.7);   // forward and down, over the hairline
     else if (wing) v.set(side * 0.75, 0, -0.75);   // back off the face
     else if (shag) v.x += 0.5 * (r3 - 0.5) * crown;   // tousled: no sharp parting
-    v.applyQuaternion(o.quat);   // combed sideways from the parting in front, straight back and down behind the crown v.addScaledVector(n, -v.dot(n)).normalize(); p.addScaledVector(n, 0.15);
+    v.applyQuaternion(o.quat); v.addScaledVector(n, -v.dot(n)).normalize(); p.addScaledVector(n, 0.15);   // combed sideways from the parting in front, straight back and down behind the crown, along the scalp, from a root a little off it
     const cutTo = !shag ? 1 : fringe ? 0.5 : (lerp(wing ? 0.78 : 1, 0.62, crown) * (0.72 + 0.34 * r5) / (0.82 + 0.18 * r5)), browY = 0.24 + 0.14 * r5;   // layered: the shorter the higher it grows; ragged ends
     const L = H.len * cutTo * (0.82 + 0.18 * r5) * shrink, steps = Math.max(2, Math.ceil(L / ds)), path = [p.clone()], free = [flat];
     for (let m = 0; m < steps; m++) {
