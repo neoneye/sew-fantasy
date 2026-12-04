@@ -220,7 +220,8 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
         let yy = t * (sn > 0 ? 0.5 + 0.5 * sn : 0.5 - 0.5 * Math.pow(-sn, 0.35)); yy = 2.2 * k + (yy - 2.2 * k) * g;
         if (shoe.ankle < 0) { const cap = hA + shoe.ankle; if (yy > cap) yy = cap + 0.25 * (1 - Math.exp(-(yy - cap) / 0.8)); }   // a low shoe: its top line lies level below the ankle bone, a little rounded
         /* shoe.line: the top line of a low shoe, as [place along the foot, share of the foot's height there] pairs: a pump dips low over the instep, a mule has no back. The foot shows above it. */
-        if (lineF) { const cap = lineF(clamp(s, 0, 1.2)) * t; if (yy > cap) yy = cap + 0.12 * (1 - Math.exp(-(yy - cap) / 0.5)); }
+        /* behind 0.12 the share is of the heel's full height there: the foot's height falls away round the back of the heel, and the top line followed it down in a notch nearly to the sole */
+        if (lineF) { const cap = lineF(clamp(s, 0, 1.2)) * (s < 0.12 ? top(0.12) + e : t); if (yy > cap) yy = cap + 0.12 * (1 - Math.exp(-(yy - cap) / 0.5)); }
         // shoe.smoothVamp: the top of the boot runs in one smooth curve from the instep to the tip of the toe. On a high heel
         // the foot bends sharply at the ball, and a boot bent with it folds there: what stands behind the ball leans forward
         // over what lies in front, which showed as a deep crease across the toe. So from the instep forward this boot is not
