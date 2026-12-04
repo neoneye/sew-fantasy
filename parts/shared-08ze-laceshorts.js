@@ -9,7 +9,7 @@
   function laceupshorts(body, fit) {
     const y = body.y, yc = y.crotch, K = clamp(body.girth(y.hip) / 100, 0.85, 1.35), side = fit.side, len = 1.5;
     const base = trousers(body, { ...fit, length: len, cut: side + len }, { knit: true, high: true, close: true, smooth: true, bandH: 2.5 }), get = id => base.pieces.find(p => p.id === id);
-    const band = get('band'), yTop = band.B(0.5)[1] + 0.4, yH = yc - len, cut = side + len, sB = frac(yc, yH, yTop);
+    const band = get('band'), yTop = band.B(0.5)[1] + 0.4, yH = yc - len, cut = side + len, sB = frac(yc, yH, yTop), v0 = frac(yc + 2.6, yH, yTop), vZ = frac(yc + 12, yH, yTop);
     // the back leg's hem: as the front's, and lifted over the cheek, most a little in from the inside leg
     const hemB = p => { const t = clamp((1 - p) / 0.5, 0, 1); return yH + cut * (1 - Math.cos(TAU * p)) / 2 + fit.cheek * Math.pow(Math.sin(PI * Math.pow(t, 0.8)), 1.2); };
     const VEL = { cloth: 'velvet', print: 'solid', colour: '#0d0d0f' }, CORD = { cloth: 'satin', print: 'solid', colour: '#0a0a0b' }, TAB = { cloth: 'pu', print: 'solid', colour: '#141416' };
@@ -27,7 +27,7 @@
       const eI = q => pAt(q, xi - 0.1), eO = q => pAt(q, xo(q) + 0.1), qa = hemAt(xi - 0.1), qb = hemOn(q => xo(q) + 0.1), pa = eI(qa), pb = eO(qb);
       const along = (f, q0) => v => { const q = lerp(q0, yTop, v); return [f(q), q]; }, hemLine = (p0, p1, q0, q1) => u => { const p = lerp(p0, p1, u); return [p, hemB(p) + lerp(q0 - hemB(p0), q1 - hemB(p1), u)]; };
       pieces.push({ ...bk, name: `Back, ${nm}`, nu: 30, B: hemLine(pa, 1, qa, yH), T: lin([eI(yTop), yTop], [1, yTop]), L: along(eI, qa), R: lin([1, yH], [1, yTop]),
-        segs: { lace: ['L', 0, 1], inseam: ['R', 0, sB], seat: ['R', sB, 1], hem: ['B', 0, 1], top: ['T', 0, 1] } });
+        segs: { lace: ['L', 0, 1], inseam: ['R', 0, sB], crotch: ['R', sB, v0], zipped: ['R', v0, vZ], seat: ['R', vZ, 1], hem: ['B', 0, 1], top: ['T', 0, 1] } });
       pieces.push({ ...bk, id: 'hip' + s, name: `Back side, ${nm}`, grain: 0.6, nu: 22, B: hemLine(0.5, pb, yH + cut, qb), T: lin([0.5, yTop], [eO(yTop), yTop]), L: lin([0.5, yH + cut], [0.5, yTop]), R: along(eO, qb),
         segs: { side: ['L', 0, 1], lace: ['R', 0, 1], hem: ['B', 0, 1], top: ['T', 0, 1] } });
       // the velvet strips, on a chart of their own: across it, centimetres from the back seam seen from behind (negative, so it runs as the leg's does)
@@ -62,12 +62,12 @@
     { const ch = get('backL').chart, zp = []; let nz = [0, 0, -1]; for (let i = 0; i <= 14; i++) { const q = lerp(yc + 2.6, yc + 12, i / 14), P = ch.f(0.999, q), A = ch.f(0.999, q + 0.3), B2 = ch.f(0.999, q - 0.3), t = norm(sub(A, B2)); let n = norm(cross(t, [1, 0, 0])); if (n[2] > 0) n = n.map(c => -c); if (i === 3) nz = n; zp.push([0, P[1] + n[1] * 0.35, P[2] + n[2] * 0.35]); }
       pieces.push({ id: 'zip', name: 'Back zip', kind: 'zip', black: true, ribbon: true, width: 1.1, nv: 24, path: zp, out: () => nz });
       trims.push({ ...button('pull', 'zip', zp[1], nz, 0.36, 'pull'), colour: '#2a2a2e', dir: norm(sub(zp[4], zp[0])) }); }
-    const LR = f => ['L', 'R'].flatMap(f), hems = LR(s => [`front${s}.hem`, `back${s}.hem`, `hip${s}.hem`]), vZ = frac(yc + 12, yH, yTop), v0 = frac(yc + 2.6, yH, yTop);
+    const LR = f => ['L', 'R'].flatMap(f), hems = LR(s => [`front${s}.hem`, `back${s}.hem`, `hip${s}.hem`]);
     const ops = [
       { name: 'Sew the velvet strips along the openings', machine: 'lock', seam: 'topstitch', lay: true, bring: ['backL', 'backR', 'hipL', 'hipR', ...strips], stitch: strips.flatMap(id => [{ e: id + '.l', in: 0.2, s: [0.03, 0.98] }, { e: id + '.r', in: 0.2, s: [0.03, 0.98] }]), caught: [...LR(s => [`back${s}.lace`, `hip${s}.lace`]), ...strips.flatMap(id => [id + '.t', id + '.b'])], note: 'Each half of the back is cut in two from the waist to the leg, and the cut is not sewn up. A strip of black stretch velvet two centimetres wide is laid along each edge of it, on the outside, and stitched down along both its edges, so that the raw edge of the coated cloth is hidden under it. Coated cloth keeps every needle hole: the strips are held with clips, not pins.' },
       { name: 'Set the eyelets', machine: null, seam: 'button', bring: eyes, note: 'Eleven small silver eyelets are pressed through the middle of each strip and the coated cloth under it, level with those on the other strip.' },
-      { name: 'Centre front and centre back seams', machine: 'overlock4', seam: 'superimposed', bring: ['frontL', 'frontR'], joins: [J('frontL.rise', 'frontR.rise'), J('backL.seat', 'backR.seat')], note: 'Plain seams from the waist to the crotch; there is no fly. The back seam is left open for its last ten centimetres above the crotch, for the zip.' },
-      { name: 'Set the zip into the back seam', machine: 'lock', seam: 'zip', bring: ['zip', 'pull'], stitch: LR(s => ({ p: 'back' + s, uv: [[0.975, v0], [0.975, vZ]] })), note: 'A short black zip goes up the back seam from the crotch. Its tape does not stretch, so this is the one place sewn with a plain lockstitch, with a zipper foot.' },
+      { name: 'Centre front and centre back seams', machine: 'overlock4', seam: 'superimposed', bring: ['frontL', 'frontR'], joins: [J('frontL.rise', 'frontR.rise'), J('backL.seat', 'backR.seat'), J('backL.crotch', 'backR.crotch')], note: 'Plain seams from the waist to the crotch; there is no fly. The back seam is left open from 2.6 cm to 12 cm above the crotch, for the zip.' },
+      { name: 'Set the zip into the back seam', machine: 'lock', seam: 'zip', bring: ['zip', 'pull'], caught: ['backL.zipped', 'backR.zipped'], stitch: LR(s => ({ p: 'back' + s, uv: [[0.975, v0], [0.975, vZ]] })), note: 'A short black zip goes up the back seam from the crotch. Its tape does not stretch, so this is the one place sewn with a plain lockstitch, with a zipper foot.' },
       { name: 'Inside leg seam', machine: 'overlock4', seam: 'superimposed', joins: LR(s => [J(`front${s}.inseam`, `back${s}.inseam`, 0.25)]), note: 'One short run from leg to leg through the crotch.' },
       { name: 'Side seams', machine: 'overlock4', seam: 'superimposed', joins: LR(s => [J(`front${s}.side`, `hip${s}.side`)]), note: 'From the waist to the leg.' },
       { name: 'Attach the waistband', machine: 'overlock4', seam: 'elastic', bring: ['band'], stitch: [{ e: 'band.b', in: 0.35 }], note: 'A narrow doubled band of the same cloth with a thin elastic inside, cut a little shorter than the waist. It runs on over the tops of the openings and closes them.' },
