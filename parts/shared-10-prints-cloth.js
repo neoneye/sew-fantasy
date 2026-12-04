@@ -558,6 +558,7 @@
       case 'crinkle': return 0.97 + 0.07 * Math.sin(TAU * 32 * i / S) * Math.sin(TAU * 32 * j / S);
       case 'chain': { const fx = Math.abs((i * 48 / S) % 1 - 0.5) * 2, fy = Math.abs((j * 48 / S) % 1 - 0.5) * 2; return 1.12 - 0.5 * smooth(0.6, 1, Math.max(fx, fy)); }
       case 'rings': { const [d, n] = ringAt(i / S, j / S); return 0.62 + 0.5 * (1 - d) + 0.12 * n; }
+      case 'channelquilt': { const u = i / S * 3, d = Math.abs(u - Math.floor(u) - 0.5) * 2; return 1.05 - 0.34 * smooth(0.9, 1, d) - 0.05 * d; }   /* upright channels, three to the tile: the stitch lines run down the cloth */
       case 'quilt': { const v = j / S * 5, d = Math.abs(v - Math.floor(v) - 0.5) * 2; return 1.06 - 0.3 * smooth(0.88, 1, d) - 0.06 * d; }
       case 'leather': return 0.93 + 0.14 * h(i >> 1, j >> 1, 7) * h(i >> 3, j >> 2, 8);
       /* nappa: almost even, with only a faint cloudiness where the dye took differently */

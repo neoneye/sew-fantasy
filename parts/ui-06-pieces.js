@@ -11,10 +11,11 @@ function photoCloth(mat, cl) {
   mat.userData.uLus = { value: cl.lustre ? 1 : 0 };   // lustre: what the cloth throws back has its own colour, never white, and turned away it goes darker and deeper, as dyed bright filament does
   mat.userData.uPile = { value: cl.pile || 0 };   // pile: how much the cloth is like velvet, dark face on and bright along its edges
   mat.userData.uSlant = { value: cl.slant || 0 };   // slant: a fine net or chiffon hides more where it is seen at a slant, so that its folds show
+  mat.userData.uIn = { value: new THREE.Color('#000') }; mat.userData.uInK = { value: 0 };   // a piece's inside of another colour (a quilted cloth's lining): 1 when its back faces are the inside, -1 when its front faces are
   mat.onBeforeCompile = sh => {
     sh.uniforms.uSlant = mat.userData.uSlant; sh.uniforms.uPile = mat.userData.uPile; sh.uniforms.uLus = mat.userData.uLus; sh.uniforms.uDuo = mat.userData.uDuo; sh.uniforms.uDuoK = mat.userData.uDuoK;
-    sh.uniforms.uPhoto = mat.userData.uPhoto; sh.uniforms.uSun = { value: SUN_DIR };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPhoto;\nuniform vec3 uSun;\nuniform vec3 uDuo;\nuniform float uDuoK;\nuniform float uLus;\nuniform float uPile;\nuniform float uSlant;')
+    sh.uniforms.uPhoto = mat.userData.uPhoto; sh.uniforms.uSun = { value: SUN_DIR }; sh.uniforms.uIn = mat.userData.uIn; sh.uniforms.uInK = mat.userData.uInK;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPhoto;\nuniform vec3 uIn;\nuniform float uInK;\nuniform vec3 uSun;\nuniform vec3 uDuo;\nuniform float uDuoK;\nuniform float uLus;\nuniform float uPile;\nuniform float uSlant;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 if (uPile > 0.0) { float pf = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); vec3 pc = mix(diffuseColor.rgb * 1.5, vec3(dot(diffuseColor.rgb, vec3(0.33)) + 0.05), 0.4); reflectedLight.directDiffuse *= mix(1.0, 0.5 + 0.7 * pf, uPile); reflectedLight.indirectDiffuse *= mix(1.0, 0.6 + 0.5 * pf, uPile); reflectedLight.indirectDiffuse += uPile * pc * pow(pf, 1.5) * 1.25; }`)
       
@@ -23,6 +24,7 @@ if (uDuoK > 0.5) { float dk = abs(dot(normal, normalize(vViewPosition))); diffus
 if (uLus > 0.5) { float lk = smoothstep(0.15, 0.95, abs(dot(normal, normalize(vViewPosition)))); diffuseColor.rgb = mix(pow(diffuseColor.rgb, vec3(1.5)) * 0.8, diffuseColor.rgb, lk); }
 #include <lights_physical_fragment>
 if (uLus > 0.5) { float lm = 1.0 - smoothstep(0.015, 0.1, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))); material.specularColor = mix(diffuseColor.rgb, vec3(0.07), 0.05 + 0.75 * lm); material.specularF90 = 0.06 + 0.2 * lm; }   /* black has no colour to give it, and shines grey */`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (uInK != 0.0 && gl_FrontFacing == (uInK < 0.0)) diffuseColor.rgb = uIn;')
       .replace('#include <map_fragment>', `#include <map_fragment>
       if (uPhoto > 0.5) {
         vec3 pn = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
@@ -107,7 +109,9 @@ const fabOf = id => S.over[id] || (garment && garment.byId[id] && garment.byId[i
 function clothMat(f, p) {
   const cl = SF.CLOTHS[f.cloth];
   const mat = new THREE.MeshPhysicalMaterial({ iridescence: cl.irid || 0, iridescenceIOR: cl.metal ? 1.6 : 2.3, iridescenceThicknessRange: cl.metal ? [240, 520] : [250, 620], iridescenceThicknessMap: cl.irid && (!cl.metal || cl.flat) ? iridMap() : null, map: fabTex(f), roughness: cl.rough, metalness: cl.metal || 0, envMap: clothEnv(cl), envMapIntensity: 1.3, normalMap: clothRelief(cl, p), normalScale: FOIL_N, side: THREE.DoubleSide });
-  photoCloth(mat, cl); clothGlow(mat, cl); return mat;
+  photoCloth(mat, cl); clothGlow(mat, cl);
+  if (p && p.spec.inside) { const ch = p.spec.chart || {}; mat.userData.uIn.value.set(p.spec.inside); mat.userData.uInK.value = (ch.face ?? ch.orient ?? 1) < 0 ? -1 : 1; }   // spec.inside: the colour of its inside face
+  return mat;
 }
 // -------- pieces as meshes with three placements: table, floating, worn
 function tableXZ(p, i) {
@@ -141,7 +145,7 @@ function buildPieces() {
     const D = 30 + 9 * Math.max(0, p.spec.layer || 0) + (p.spec.ribbon ? 8 : 0), half = Math.max(Math.abs(ax[1]) * p.w, Math.abs(ay[1]) * p.h) / 2;
     const c = [fr.c[0] + nh[0] * D, Math.max(fr.c[1], half + 4), fr.c[2] + nh[2] * D];
     for (let k = 0; k < N; k++) {
-      const X = p.flat[2 * k], Y = p.flat[2 * k + 1], uX = p.worn ? p.worn.flat[2 * k] : X, uY = p.worn ? p.worn.flat[2 * k + 1] : Y;   /* a piece cut wider than it is worn keeps the scale of its cloth on the figure */
+      const X = p.flat[2 * k], Y = p.flat[2 * k + 1], uX = p.tex ? p.tex[2 * k] : p.worn ? p.worn.flat[2 * k] : X, uY = p.tex ? p.tex[2 * k + 1] : p.worn ? p.worn.flat[2 * k + 1] : Y;   /* a piece cut wider than it is worn keeps the scale of its cloth on the figure */
       T[3 * k] = tx + Y; T[3 * k + 1] = TY + 0.5 + 0.01 * n - turnG.position.y; T[3 * k + 2] = tz + X;   // the figure's group moves up and down with heels and stance; the table does not
       for (let a = 0; a < 3; a++) F[3 * k + a] = c[a] + ax[a] * X + ay[a] * Y;
       uv[2 * k] = zip || p.spec.place ? (X / p.w + 0.5) : uX / SF.TILE_CM + du; uv[2 * k + 1] = zip ? Y / 1.6 : p.spec.place ? Y / p.h + 0.5 : uY / SF.TILE_CM + dv;   /* place: a placement print, one picture across the whole piece */
