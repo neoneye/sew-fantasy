@@ -54,7 +54,7 @@
     TEX('Flowers and fruit', '', 'floral embroidery mintfront mintback mintdense mintspray floralnet rosenet finelace whitework guipure cherries darkcherries lasercut hibiscus'),
     TEX('Stripes and checks', '', 'stripes goldbraid bandstripe tickstripe pastel gingham greycheck windowplaid plaid70 crochetstripe hourglass slantbands yokeblock tartan seerstripe hivistape houndstooth buffalo breton argyle'),
     TEX('Dots and diamonds', '', 'dots harlequin holodots flockdots'),
-    TEX('Tie-dye, paisley and heather', '', 'rainbow tiedye boho melange heather oilbloom camo'),
+    TEX('Tie-dye, paisley and heather', '', 'rainbow tiedye mottle boho melange heather oilbloom camo'),
     TEX('Pictures', '', 'vestsuit yincats yincats2 dragon'),
   ];
   // The cloths and prints of every garment that has pieces of more than its own one: a list of cloth/print, as drafted at the usual
@@ -74,7 +74,7 @@
     crewgrey: 'chino/solid jersey/solid', uniformbelt: 'chino/solid pu/solid', crocsuit: 'nappa/solid croc/solid', meshlace: 'satin/guipure satin/solid tulle/solid vinyl/solid', costumejacket: 'nappa/solid satin/solid', leathercostume: 'nappa/solid satin/solid', goldlame: 'lame/solid rhinestone/solid', redmonokini: 'foil/solid chainmail/solid',
     bardotdress: 'crepe/darkcherries chiffon/darkcherries net/floralnet', tierdress: 'poplin/greycheck poplin/ladderlace', cardigan: 'finerib/solid ribknit/solid',
     zipjacket: 'nappa/solid ringmesh/solid',
-    oringcutoutdress: 'jersey/solid jersey/tiedye',
+    oringcutoutdress: 'jersey/mottle jersey/solid',
     cordjumpsuit: 'corduroy/solid flannel/plaid70', navyworkvest: 'channelquilt/solid ribknit/solid satin/solid', discosuit: 'sequin/solid rhinestone/solid', plaidshirtdress: 'flannel/plaid70 corduroy/solid', cordshirtdress: 'corduroy/solid flannel/plaid70',
     thedress: 'thedress/tiers thedress/lace',
     spikecorset: 'mattcoat/solid satin/solid',

@@ -118,6 +118,7 @@
     pinkleopard: { name: 'Leopard, pink', ground: '#ff86b4' },
     rainbow: { name: 'Rainbow tie-dye', ground: '#ff7fb6' },
     tiedye: { name: 'Crumpled tie-dye', ground: '#eda39b', span: 3, soft: true },
+    mottle: { name: 'Mottled dye', ground: '#2d57b6', span: 2, soft: true },
     zebragrey: { name: 'Zebra, grey', ground: '#b4b7be' },
     boho: { name: 'Paisley stripes' },
     dragon: { name: 'Red dragon brocade' },

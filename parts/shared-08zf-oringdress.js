@@ -1,4 +1,4 @@
-  // -------- a cut-out mini dress in stretch jersey after the owner's reference photos: a white crop tank and a blue tie-dye bodycon skirt,
+  // -------- a cut-out mini dress in stretch jersey after the owner's reference photos: a white crop tank and a mottled royal-blue bodycon skirt,
   // held together only by two metal O-rings, one at the centre front and one at the centre back, so that both sides of the waist are bare
 
   // The top and the skirt are cut from one close shell, the tank's block running on down to the hem; the two big rounded openings at the

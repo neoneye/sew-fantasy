@@ -111,6 +111,15 @@
     const pale = smooth(0.49, 0.83, t), deep = smooth(0.45, 0.12, t) * 0.7, haze = 0.18 * smooth(0.2, 0.9, 0.5 + 0.5 * n[1]);   // broad bleached patches with soft edges, a faint haze between them
     return mix(mix(g, [g[0] * 0.9, g[1] * 0.78, g[2] * 0.8], 0.4 * deep), [251, 243, 241], clamp(0.92 * pale + haze * (1 - pale), 0, 1));
   }
+  // Mottled dye: a deep ground dyed unevenly, as on a stretch jersey that was dipped or space-dyed, so it is broken up into soft patches a
+  // few centimetres across, some lighter and some darker than the ground, and a finer grain of the same over them. The lighter patches are
+  // a paler shade of the ground, never white. Its tile is two cloth tiles (48 cm) on a side.
+  const mdA = waves(211, 3, 8, 12), mdB = waves(223, 8, 18, 14), mdC = waves(229, 22, 44, 16);
+  function mottleAt(x, y, g) {
+    const a = mdA(x, y), b = mdB(x, y), c = mdC(x, y), t = 0.7 * a[0] + 0.3 * b[0] + 0.05 * c[0];
+    const light = mix(g, [255, 255, 255], 0.24), dark = [g[0] * 0.74, g[1] * 0.76, g[2] * 0.82];
+    return mix(mix(g, dark, 0.8 * smooth(-0.1, -1.2, t)), light, 0.75 * smooth(0.1, 1.25, t) + 0.06 * smooth(0, 1.2, c[1]));
+  }
   // Paisley stripes: lengthwise bands in turn teal (the ground colour), terracotta and charcoal, each carrying a
   // column of teardrop motifs, with dotted borders between the bands.
   const BOHO = [null, [214, 122, 72], [52, 56, 66], null, [52, 56, 66], [214, 122, 72]];
@@ -195,6 +204,7 @@
       case 'zebragrey': return mix(g, [26, 26, 30], zebraAt(x, y));
       case 'rainbow': return rainbowAt(x, y, g);
       case 'tiedye': return tiedyeAt(x, y, g);
+      case 'mottle': return mottleAt(x, y, g);
       // heather yarn: fibres of two shades spun together, which shows as short flecks along the courses
       case 'crochetstripe': { const [k, d, t, u] = SF.shellAt(x, y), C = [[92, 28, 50], [212, 150, 48], g, [160, 137, 124]][k % 4], i = Math.floor(x * 512), j = Math.floor(y * 512), n = hash2(i >> 1, j >> 1, 5), yarn = 0.5 + 0.5 * Math.cos(TAU * (3 * u + (u % 1 < 0.5 ? 1 : -1) * t * 1.2)); return mix(mix(C, [20, 10, 8], 0.34 * (1 - smooth(0, 0.26, d)) + 0.08 * yarn), [245, 235, 220], 0.16 * n * n); }
       case 'greycheck': { const yarn = t => { const s0 = t * 17 + 0.85, u = s0 - Math.floor(s0); return u < 0.22 ? [58, 54, 62] : u > 0.34 && u < 0.4 ? [66, 62, 70] : u > 0.52 && u < 0.68 ? [232, 230, 228] : g; }, A = yarn(x), B = yarn(y), w = ((Math.floor(x * 512) + Math.floor(y * 512)) & 1) ? 0.56 : 0.44; return mix(A, B, w); }   // a small plaid: dark, pale and middle yarns both ways
