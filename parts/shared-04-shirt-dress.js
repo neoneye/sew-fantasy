@@ -97,7 +97,7 @@
     };
     // Worn, the fall lies on the garment, not in it. Where it meets the surface of the body pieces it goes on along that surface, down the
     // chest, the shoulder or the back, for as much of its width as is left. Its cut is unchanged.
-    { const free = collar.f, gap = 0.75, runs = new Map(), rad = P => Math.hypot(P[0], P[2]); collar.f0 = free;
+    { const free = collar.f, gap = 1 /* clear of a yoke laid over the left front, which stands off to lap over the right */, runs = new Map(), rad = P => Math.hypot(P[0], P[2]); collar.f0 = free;
       const run = th => { if (runs.has(th)) return runs.get(th); const N = 48, pts = [], cum = [0]; for (let n = 0; n <= N; n++) { pts.push(free(th, 0.4 + 0.6 * n / N)); if (n) cum.push(cum[n - 1] + dist(pts[n - 1], pts[n])); }
         // the surface on this side of the neck, as a line from above the neckline down, standing off by the gap
         const line = []; for (let q = yT + 1; q > yT - 14; q -= 0.25) line.push(shell(th, q)); const off = line.map((P, n) => { const A = line[Math.max(0, n - 1)], B = line[Math.min(line.length - 1, n + 1)], dr = rad(B) - rad(A), dy = B[1] - A[1], l = Math.hypot(dr, dy) || 1, r = rad(P) || 1, nr = -dy / l * gap, ny = dr / l * gap; return [P[0] + P[0] / r * nr, P[1] + ny, P[2] + P[2] / r * nr]; });
