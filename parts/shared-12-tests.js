@@ -31,17 +31,29 @@
     assertNear(p[0], q[0], 1e-9); assertNear(p[2], q[2], 1e-9); assert(b.bump(2 * Math.PI - b.bustTh, b.y.bust) > 3, 'right breast at 2π − θ');
   });
   SewTests.add('pose: moving the arms and feet never changes a cut piece', () => {
-    const F = SF.FORMS.w, a = SF.makeBody(F), b = SF.makeBody({ ...F, armOut: 86, armFwd: 40, elbow: 90, stance: 100, armTwist: 40, forearmTurn: 60, wrist: 30, fingers: 70 });
+    const F = SF.FORMS.w, a = SF.makeBody(F), b = SF.makeBody({ ...F, armOut: 86, armFwd: 40, elbow: 90, stance: 100, armTwist: 40, forearmTurn: 60, wrist: 30, fingers: 70, thighFwd: 20, kneeBend: 50, ankleBend: 15 });
     for (const [i, id] of SewTests.garments().entries()) {
       if (!SewTests.mine(i)) continue;
       const ga = SF.buildGarment(id, a, {}), gb = SF.buildGarment(id, b, {});
       for (const p of ga.pieces) { const q = gb.byId[p.id]; assertNear(q.w, p.w, 0.05, `${id} ${p.id} width`); assertNear(q.h, p.h, 0.05, `${id} ${p.id} height`); assertNear(q.area, p.area, 0.5 + p.area * 0.002, `${id} ${p.id} area`); }
     }
     const h0 = a.armPoint(1, 0, a.armLen), h1 = b.armPoint(1, 0, b.armLen);
-    assert(h1[1] > h0[1] + 20 && h1[2] > h0[2] + 10, 'the hand goes up and forwards'); const S0 = a.legSect(a.y.ankle), k0 = [S0.cx, a.y.ankle, S0.cz], k1 = b.poseLeg(1, k0), piv = [a.pivX, a.y.crotch + 8];
+    assert(h1[1] > h0[1] + 20 && h1[2] > h0[2] + 10, 'the hand goes up and forwards'); const sb = SF.makeBody({ ...F, stance: 100 }), S0 = a.legSect(a.y.ankle), k0 = [S0.cx, a.y.ankle, S0.cz], k1 = sb.poseLeg(1, k0), piv = [a.pivX, a.y.crotch + 8];
     assertNear(2 * (k1[0] - k0[0]), F.inseam, 0.5, 'feet one inside-leg length further apart at 100 %');
     assertNear(Math.hypot(k1[0] - piv[0], k1[1] - piv[1]), Math.hypot(k0[0] - piv[0], k0[1] - piv[1]), 1e-6, 'the leg keeps its length');
-    assert(b.hipDrop > 5 && a.hipDrop === 0, 'the hips come down');
+    assert(sb.hipDrop > 5 && a.hipDrop === 0, 'the hips come down');
+  }, true);
+  SewTests.add('pose: the thigh swings the knee forwards, the knee takes the shin back, the ankle points the toes', () => {
+    const F = SF.FORMS.w, a = SF.makeBody(F), y = a.y, c = yy => { const S = a.legSect(yy); return [S.cx, yy, S.cz]; };
+    const t = SF.makeBody({ ...F, thighFwd: 90 }), k = SF.makeBody({ ...F, kneeBend: 90 }), n = SF.makeBody({ ...F, ankleBend: 40 });
+    const K1 = t.poseLeg(1, c(y.knee)); assert(K1[2] > c(y.knee)[2] + 0.8 * (a.yPiv - y.knee) && K1[1] > a.yPiv - 8, 'thigh 90: the knee comes forwards to hip height');
+    const A1 = k.poseLeg(1, c(y.ankle)); assert(A1[2] < c(y.ankle)[2] - 0.8 * (y.knee - y.ankle) && Math.abs(A1[1] - y.knee) < 6, 'knee 90: the shin points backwards');
+    const toe = [c(y.ankle)[0], 1, c(y.ankle)[2] + 15], T1 = n.poseLeg(1, toe); assert(T1[1] < toe[1] - 4 || T1[2] < toe[2] - 2, 'ankle 40: the toes go down');
+    for (const b of [t, k, n]) for (const yy of [y.crotch + a.CAPH + 1, y.waist, y.bust]) { const P = [3, yy, 5]; assertNear(b.poseLeg(1, P)[1], yy, 1e-9, 'nothing above the hip moves'); }
+    const M = SF.makeBody({ ...F, thighFwd: 30, kneeBend: 60, ankleBend: 20 }); for (const yy of [y.knee - 10, y.knee, y.ankle - 2]) { const S = a.legSect(yy), L = M.poseLeg(1, [S.cx + 1, yy, S.cz]), R = M.poseLeg(-1, [-S.cx - 1, yy, S.cz]); assertNear(L[0], -R[0], 1e-9, 'mirrored x'); assertNear(L[1], R[1], 1e-9, 'mirrored y'); assertNear(L[2], R[2], 1e-9, 'mirrored z'); }
+    const B = SF.makeBody({ ...F, kneeBend: 140 }), back = yy => { const S = a.legSect(yy); return B.poseLeg(1, [S.cx, yy, S.cz - S.rz]); };
+    const gap = Math.hypot(...back(y.knee + 8).map((v, i) => v - back(y.knee - 8)[i])); assert(gap > 2, `knee 140: the back of the knee keeps a gap (${gap.toFixed(1)} cm)`);
+    assert(SF.makeBody({ ...F, stance: 40 }).footFrame(1) === null && k.footFrame(1).R.length === 9, 'a foot frame only for the new joints');
   }, true);
   SewTests.add('pose: the arm twists and the forearm turns, alike on both sides, and nothing moves at the shoulder', () => {
     const F = SF.FORMS.w, mk = o => SF.makeBody({ ...F, armOut: 10, armFwd: 0, elbow: 90, ...o });
@@ -184,7 +196,7 @@
     }
   }, true);
   SewTests.add('pose: a garment on a posed figure, cut from the pieces kept at rest, is worn just as one drafted afresh', () => {
-    const F = SF.FORMS.w, a = SF.makeBody(F), b = SF.makeBody({ ...F, armOut: 60, armFwd: 25, elbow: 50, stance: 60, armOutR: 30, elbowR: 90, armTwist: 40, forearmTurn: 60, wrist: 30, fingers: 70, armTwistR: -20 });
+    const F = SF.FORMS.w, a = SF.makeBody(F), b = SF.makeBody({ ...F, armOut: 60, armFwd: 25, elbow: 50, stance: 60, armOutR: 30, elbowR: 90, armTwist: 40, forearmTurn: 60, wrist: 30, fingers: 70, armTwistR: -20, thighFwd: 20, kneeBend: 50, ankleBend: 15, kneeBendR: 20 });
     for (const [i, id] of SewTests.garments().entries()) {
       if (!SewTests.mine(i)) continue;
       SF.restKept = false; const fresh = SF.buildGarment(id, b, {}); SF.restKept = true;

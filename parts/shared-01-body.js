@@ -138,10 +138,13 @@ const SF = {};
     { key: 'fingers', label: 'Fingers curled', min: 0, max: 100, step: 10, def: 20, unit: '%' },
     { key: 'fingerRing', label: 'Thumb and finger together', min: 0, max: 100, step: 10, def: 0, unit: '%' },
     { key: 'stance', label: 'Feet apart, as a share of the inside leg', min: 0, max: 120, step: 1, def: 0, unit: '%' },
+    { key: 'thighFwd', label: 'Thigh forwards', min: -30, max: 90, step: 1, def: 0, unit: '°' },
+    { key: 'kneeBend', label: 'Knee bend', min: 0, max: 140, step: 1, def: 0, unit: '°' },
+    { key: 'ankleBend', label: 'Ankle, toes pointed', min: -30, max: 50, step: 1, def: 0, unit: '°' },
   ];
   // The right side can be posed on its own: the same settings with an R on the key. A right-side value that is
   // not set follows the left one, which is how a symmetric pose is stored.
-  SF.POSE_SIDE = { armOut: ['Left arm out from the body', 'Right arm out from the body'], armFwd: ['Left arm forwards', 'Right arm forwards'], elbow: ['Left elbow bend', 'Right elbow bend'], armTwist: ['Left arm twist, forearm in', 'Right arm twist, forearm in'], forearmTurn: ['Left forearm turn, palm up', 'Right forearm turn, palm up'], wrist: ['Left wrist bend, towards the palm', 'Right wrist bend, towards the palm'], wristSide: ['Left wrist bend, towards the thumb', 'Right wrist bend, towards the thumb'], fingers: ['Left fingers curled', 'Right fingers curled'], fingerRing: ['Left thumb and finger together', 'Right thumb and finger together'], stance: ['Left foot out, as a share of the inside leg', 'Right foot out, as a share of the inside leg'] };
+  SF.POSE_SIDE = { thighFwd: ['Left thigh forwards', 'Right thigh forwards'], kneeBend: ['Left knee bend', 'Right knee bend'], ankleBend: ['Left ankle, toes pointed', 'Right ankle, toes pointed'], armOut: ['Left arm out from the body', 'Right arm out from the body'], armFwd: ['Left arm forwards', 'Right arm forwards'], elbow: ['Left elbow bend', 'Right elbow bend'], armTwist: ['Left arm twist, forearm in', 'Right arm twist, forearm in'], forearmTurn: ['Left forearm turn, palm up', 'Right forearm turn, palm up'], wrist: ['Left wrist bend, towards the palm', 'Right wrist bend, towards the palm'], wristSide: ['Left wrist bend, towards the thumb', 'Right wrist bend, towards the thumb'], fingers: ['Left fingers curled', 'Right fingers curled'], fingerRing: ['Left thumb and finger together', 'Right thumb and finger together'], stance: ['Left foot out, as a share of the inside leg', 'Right foot out, as a share of the inside leg'] };
   SF.POSE_R = SF.POSE.map(d => ({ ...d, key: d.key + 'R', label: SF.POSE_SIDE[d.key][1] }));
   SF.POSES = { Relaxed: { armOut: 17, armFwd: 3, elbow: 0, stance: 0 }, 'Arms down': { armOut: 5, armFwd: 3, elbow: 0, stance: 0 }, 'T-pose': { armOut: 86, armFwd: 0, elbow: 0, stance: 25 }, 'Arms forward': { armOut: 12, armFwd: 55, elbow: 25, stance: 12 }, 'Elbows bent': { armOut: 22, armFwd: 0, elbow: 85, stance: 20 },
     // the forearms across the chest, the left one a little higher and further out in front, so they pass each other, and
@@ -308,21 +311,64 @@ const SF = {};
     };
     // Stance: each leg swings out from the hip as a rigid limb, so it keeps its length and the hips come down.
     // `stance` is the extra distance between the feet as a share of the inside-leg length.
+    // Before the stance, each leg can bend: the thigh forwards at the hip, the knee and the ankle. Each is a turn about the
+    // x axis through that joint on the resting leg, spread over a few centimetres round it by the point's resting height
+    // (as the elbow is), taken from the foot upwards, so the pivots stay where they are at rest.
     const yPiv = y.crotch + 8, legLen = yPiv - y.ankle;
-    const stOf = v => Math.asin(clamp((v ?? 0) / 100 * M.inseam / 2 / legLen, 0, 0.8)), stL = stOf(M.stance), stR = stOf(M.stanceR ?? M.stance);   // each leg has its own swing
-    const poseLeg = (sgn, P) => {
-      const stA = sgn < 0 ? stR : stL; if (!stA) return P;
-      // Near the crotch point the swing fades out, so the two legs stay joined there and the inner thigh (and the
-      // cloth over it) spans from the crotch out to the leg, instead of the legs tearing apart at the top.
-      // The fade is short and starts steeply: a long, gentle one left the inner thighs hanging as a pouch between the legs.
-      const nd = clamp((Math.hypot(P[0], Math.min(0, P[1] - y.crotch)) - gapH * 0.6) / 9, 0, 1), near = 1 - (1 - nd) * (1 - nd);   // distance from the centre line above the crotch, and from the crotch bridge below it
-      const a = stA * (1 - smooth(y.crotch, y.crotch + CAPH, P[1])) * near, c = Math.cos(a), sn = sgn * Math.sin(a), dx = P[0] - sgn * pivX, dy = P[1] - yPiv;
-      // Outside the hip joint a rigid turn would lift the top of the thigh into the hip and pile it up there as a
-      // ledge. The lift fades in down the thigh instead, so the fold is spread over the upper thigh.
-      const lift = sgn * dx > 0 ? smooth(y.crotch - 14, y.crotch + 2, P[1]) : 0;
-      return [sgn * pivX + dx * c - dy * sn, yPiv + dy * c + dx * sn * (1 - lift), P[2]];
+    const stOf = v => Math.asin(clamp((v ?? 0) / 100 * M.inseam / 2 / legLen, 0, 0.8));
+    const SK = legSect(y.knee), SA = legSect(y.ankle), hipZ = legSect(y.crotch).cz, footL = M.footLen || 0.152 * M.height;
+    const turnX = (P, py, pz, a) => { if (!a) return P; const dy = P[1] - py, dz = P[2] - pz, c = Math.cos(a), sn = Math.sin(a); return [P[0], py + dy * c - dz * sn, pz + dy * sn + dz * c]; };
+    // Near the crotch point the swing fades out, so the two legs stay joined there and the inner thigh (and the
+    // cloth over it) spans from the crotch out to the leg, instead of the legs tearing apart at the top.
+    // The fade is short and starts steeply: a long, gentle one left the inner thighs hanging as a pouch between the legs.
+    const hipNear = P => { const nd = clamp((Math.hypot(P[0], Math.min(0, P[1] - y.crotch)) - gapH * 0.6) / 9, 0, 1); return 1 - (1 - nd) * (1 - nd); };   // distance from the centre line above the crotch, and from the crotch bridge below it
+    const makeLegs = Q => {
+      const pv = (k, sgn) => (sgn < 0 && Q[k + 'R'] !== undefined ? Q[k + 'R'] : Q[k]) ?? 0, R = PI / 180;
+      const stL = stOf(Q.stance), stR = stOf(Q.stanceR ?? Q.stance);   // each leg has its own swing
+      // the bend of one leg: thigh, knee and ankle as turns (positive: the thigh forwards, the shin back, the toes down)
+      const bendOf = sgn => { const th = -pv('thighFwd', sgn) * R, kn = pv('kneeBend', sgn) * R, an = pv('ankleBend', sgn) * R; return th || kn || an ? { th, kn, an } : null; };
+      const bends = { 1: bendOf(1), '-1': bendOf(-1) };
+      const chain = (sgn, P, B) => {
+        const h = P[1];
+        let Q2 = turnX(P, y.ankle, SA.cz, B.an * (1 - smooth(y.ankle - 1.5, y.ankle + 1.5, h)));
+        Q2 = turnX(Q2, y.knee, SK.cz, B.kn * (1 - smooth(y.knee - 4, y.knee + 4, h)));
+        return turnX(Q2, yPiv, hipZ, B.th * (1 - smooth(y.crotch, y.crotch + CAPH, h)) * hipNear(P));
+      };
+      const poseLeg = (sgn, P) => {
+        const stA = sgn < 0 ? stR : stL, B = bends[sgn]; if (!stA && !B) return P;
+        const C = B ? chain(sgn, P, B) : P; if (!stA) return C;
+        // the swing is weighed by where the point is on the resting leg, and turns it where the bend has put it
+        const a = stA * (1 - smooth(y.crotch, y.crotch + CAPH, P[1])) * hipNear(P), c = Math.cos(a), sn = sgn * Math.sin(a), dx = C[0] - sgn * pivX, dy = C[1] - yPiv;
+        // Outside the hip joint a rigid turn would lift the top of the thigh into the hip and pile it up there as a
+        // ledge. The lift fades in down the thigh instead, so the fold is spread over the upper thigh.
+        const lift = sgn * (P[0] - sgn * pivX) > 0 ? smooth(y.crotch - 14, y.crotch + 2, P[1]) : 0;
+        return [sgn * pivX + dx * c - dy * sn, yPiv + dy * c + dx * sn * (1 - lift), C[2]];
+      };
+      const A0 = sgn => [sgn * SA.cx, y.ankle, SA.cz];
+      // For shoes and feet: below the ankle the stance moves the foot along with the ankle but does not tilt it, so the
+      // foot stays flat on the floor under a swung-out leg (as it always has); the bend turns it.
+      const poseLow = (sgn, P) => {
+        if (P[1] >= y.ankle) return poseLeg(sgn, P);
+        const B = bends[sgn], full = poseLeg(sgn, P), a0 = A0(sgn), ta = poseLeg(sgn, a0), ca = B ? chain(sgn, a0, B) : a0, cp = B ? chain(sgn, P, B) : P;
+        const flat = [cp[0] + ta[0] - ca[0], cp[1] + ta[1] - ca[1], cp[2] + ta[2] - ca[2]], w = smooth(y.ankle - 3, y.ankle, P[1]);
+        return [lerp(flat[0], full[0], w), lerp(flat[1], full[1], w), lerp(flat[2], full[2], w)];
+      };
+      const rotX = a => { const c = Math.cos(a), sn = Math.sin(a); return [1, 0, 0, 0, c, -sn, 0, sn, c]; };
+      // the turn poseLeg gives the leg at a resting height (the fade at the crotch left out), for turning normals
+      const legRot = (sgn, h) => {
+        const B = bends[sgn], stA = (sgn < 0 ? stR : stL) * (1 - smooth(y.crotch, y.crotch + CAPH, h));
+        const ax = B ? B.an * (1 - smooth(y.ankle - 1.5, y.ankle + 1.5, h)) + B.kn * (1 - smooth(y.knee - 4, y.knee + 4, h)) + B.th * (1 - smooth(y.crotch, y.crotch + CAPH, h)) : 0;
+        const X = rotX(ax), c = Math.cos(stA), sn = sgn * Math.sin(stA), Z = [c, -sn, 0, sn, c, 0, 0, 0, 1];
+        return [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => { const r = Math.floor(k / 3), q = k % 3; return Z[r * 3] * X[q] + Z[r * 3 + 1] * X[3 + q] + Z[r * 3 + 2] * X[6 + q]; });
+      };
+      // the foot's own frame: where the ankle is taken, and the turn of the bend (not of the stance); null without a bend
+      const footFrame = sgn => { const B = bends[sgn]; if (!B) return null; const a0 = A0(sgn); return { A0: a0, A: poseLow(sgn, a0), R: rotX(B.th + B.kn + B.an) }; };
+      // How far the whole figure comes down: it stands on the lowest point of the soles (heel and toe of a bare foot),
+      // so with the feet apart it stands on the leg swung out least; a foot pointed below the floor raises it.
+      const soleLow = sgn => { const a0 = A0(sgn); return Math.min(poseLow(sgn, [a0[0], 0, a0[2] - 0.25 * footL])[1], poseLow(sgn, [a0[0], 0, a0[2] + 0.72 * footL])[1]); };
+      return { poseLeg, poseLow, legRot, footFrame, legSwing: sgn => (sgn < 0 ? stR : stL), legPosed: sgn => !!(sgn < 0 ? stR : stL) || !!bends[sgn], hipDrop: Math.min(soleLow(1), soleLow(-1)) };
     };
-    const hipDrop = legLen * (1 - Math.cos(Math.min(stL, stR)));   // how far the whole figure comes down: it stands on the leg that is swung out least
+    const legs = makeLegs(M), { poseLeg, poseLow, legRot, footFrame, hipDrop } = legs;
     // psi: 0 = inside of the leg, 0.25 = front, 0.5 = outside, 0.75 = back
     // At the back, towards the crotch line, the thigh fills out to the hip's own outline (with its cheeks), so
     // buttock and thigh are one surface instead of the torso ending in a ledge above the legs. Back only: the
@@ -468,7 +514,7 @@ const SF = {};
     const arms = posed.arms, armPoint = posed.point, armFrame = posed.frame, handFrame = posed.hand;
     const pose = (k, sgn) => (sgn < 0 && M[k + 'R'] !== undefined ? M[k + 'R'] : M[k]) ?? P0[k];   // a pose setting for one side, in its own unit
     const rest = makeArms(P0);   // patterns are drafted from the resting pose, so a pose never changes a cut piece
-    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, yPiv, yMidThigh: ymid, poseLeg, legSwing: sgn => (sgn < 0 ? stR : stL), hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
+    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
   };
 })();
 // ============================================================ part 2: garment surfaces, pattern pieces, operations
