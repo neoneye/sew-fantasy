@@ -143,7 +143,11 @@ const SF = {};
   // not set follows the left one, which is how a symmetric pose is stored.
   SF.POSE_SIDE = { armOut: ['Left arm out from the body', 'Right arm out from the body'], armFwd: ['Left arm forwards', 'Right arm forwards'], elbow: ['Left elbow bend', 'Right elbow bend'], armTwist: ['Left arm twist, forearm in', 'Right arm twist, forearm in'], forearmTurn: ['Left forearm turn, palm up', 'Right forearm turn, palm up'], wrist: ['Left wrist bend, towards the palm', 'Right wrist bend, towards the palm'], wristSide: ['Left wrist bend, towards the thumb', 'Right wrist bend, towards the thumb'], fingers: ['Left fingers curled', 'Right fingers curled'], fingerRing: ['Left thumb and finger together', 'Right thumb and finger together'], stance: ['Left foot out, as a share of the inside leg', 'Right foot out, as a share of the inside leg'] };
   SF.POSE_R = SF.POSE.map(d => ({ ...d, key: d.key + 'R', label: SF.POSE_SIDE[d.key][1] }));
-  SF.POSES = { Relaxed: { armOut: 17, armFwd: 3, elbow: 0, stance: 0 }, 'Arms down': { armOut: 5, armFwd: 3, elbow: 0, stance: 0 }, 'T-pose': { armOut: 86, armFwd: 0, elbow: 0, stance: 25 }, 'Arms forward': { armOut: 12, armFwd: 55, elbow: 25, stance: 12 }, 'Elbows bent': { armOut: 22, armFwd: 0, elbow: 85, stance: 20 } };
+  SF.POSES = { Relaxed: { armOut: 17, armFwd: 3, elbow: 0, stance: 0 }, 'Arms down': { armOut: 5, armFwd: 3, elbow: 0, stance: 0 }, 'T-pose': { armOut: 86, armFwd: 0, elbow: 0, stance: 25 }, 'Arms forward': { armOut: 12, armFwd: 55, elbow: 25, stance: 12 }, 'Elbows bent': { armOut: 22, armFwd: 0, elbow: 85, stance: 20 },
+    // the forearms across the chest, the left one a little higher and further out in front, so they pass each other
+    'Arms folded': { armOut: 3, armFwd: 50, armTwist: 90, elbow: 91, armOutR: 3, armFwdR: 30, armTwistR: 84, elbowR: 85, stance: 8, stanceR: 8 },
+    // standing, the hands rest on the front of the thighs, palms on them
+    'Hands on knees': { armOut: 3, armFwd: 4, elbow: 10, forearmTurn: -90, wrist: -1, fingers: 30, stance: 10 } };
   // Presets. Bust/chest, waist and hip girths of the four figures are rows of the EN 13402-3
   // body-dimension tables (women: drop −16 cm; men: drop −12 cm, which has no hip column, so the men's hip is ours),
   // heights are EN 13402 design heights, and arm lengths are straight, shoulder point to wrist (the standard's, for men 65 and 67, are taped over a bent elbow). Shoulder width, inside

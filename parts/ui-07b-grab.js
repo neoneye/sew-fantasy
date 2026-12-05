@@ -1,8 +1,9 @@
 // -------- taking hold of the figure on the Pose page
 // An arm, a leg or the head can be taken hold of with the pointer and moved. Nothing new is posed by it: the drag only
-// sets the pose sliders (arm out, arm forwards, elbow, foot out, head turn and nod), to the values that bring the point
+// sets the pose sliders (arm out, arm forwards, arm twist, elbow, foot out, head turn and nod), to the values that bring the point
 // taken hold of nearest to the pointer, so every pose made by hand can also be made, saved and shared with the sliders.
-// An arm taken by the upper arm swings from the shoulder; taken by the forearm or the hand, it bends at the elbow too.
+// An arm taken by the upper arm swings from the shoulder; taken by the forearm or the hand, it bends at the elbow and
+// twists too, so the forearm can come in across the body or go out to the side.
 // With "Left and right separately" off, the other side follows, as it does with the sliders. Anywhere else (the torso,
 // the floor) a drag turns the view as before.
 const grab = { on: null, hoverAt: 0 };
@@ -53,16 +54,18 @@ const grabKey = (k, sgn) => sgn < 0 && poseAsym() ? k + 'R' : k;   // with the s
 // the arm settings that bring the point taken hold of nearest to X, starting from the pose as it is and changing it as
 // little as will do: a few rounds of nudging one setting at a time, in smaller and smaller steps
 function grabArm(g, X) {
-  const pose = poseNow(), lim = Object.fromEntries(SF.POSE.map(d => [d.key, d])), keys = ['armOut', 'armFwd', ...(g.t > body.armLen / 2 + 2 ? ['elbow'] : [])].map(k => [k, grabKey(k, g.sgn)]);
-  const err = p => { const c = body.poseArms(p).frame(g.sgn, g.t).c; let e = grabSeen([0, 1, 2].map(i => c[i] + g.off[i] - X[i]), g.n); for (const [, K] of keys) e += 0.02 * (p[K] - pose[K]) ** 2;   /* changing as little as will do: with the arm out sideways, arms forwards hardly moves the hand and would drift */ return e; };
+  const pose = poseNow(), lim = Object.fromEntries(SF.POSE.map(d => [d.key, d])), keys = (g.keys || ['armOut', 'armFwd', ...(g.t > body.armLen / 2 + 2 ? ['armTwist', 'elbow'] : [])]).map(k => [k, grabKey(k, g.sgn)]), wt = { armTwist: 0.05 };
+  const err = p => { const c = body.poseArms(p).frame(g.sgn, g.t).c; let e = grabSeen([0, 1, 2].map(i => c[i] + g.off[i] - X[i]), g.n); for (const [k, K] of keys) e += (wt[k] || 0.02) * (p[K] - pose[K]) ** 2;   /* changing as little as will do: with the arm out sideways, arms forwards hardly moves the hand and would drift */ return e; };
   const descend = start => { let cur = start, e0 = err(cur);
     for (let step = 8; step >= 0.25; step /= 2) for (let it = 0; it < 10; it++) { let moved = false;
       for (const [k, K] of keys) for (const s of [1, -1]) { const q = { ...cur }; q[K] = clamp(cur[K] + s * step, lim[k].min, lim[k].max); if (q[K] === cur[K]) continue; const e = err(q); if (e < e0) { cur = q; e0 = e; moved = true; } }
       if (!moved) break; }
     return [cur, e0]; };
-  // from the pose as it is, and with the forearm taken hold of also from a few elbow bends: from a straight arm, a hand
-  // drawn in to the chest was got nearest by lowering the arm, never by bending the elbow
-  const E = keys[2] && keys[2][1], starts = [{ ...pose }, ...(E ? [40, 80, 110].map(v => ({ ...pose, [E]: v })) : [])];
+  // from the pose as it is, and with the forearm taken hold of also from a few elbow bends and twists: from a straight
+  // arm, a hand drawn in to the chest was got nearest by lowering the arm, never by bending the elbow, and an untwisted
+  // arm bends its forearm only forwards, never in across the body
+  const K = Object.fromEntries(keys), E = K.elbow, T = K.armTwist, starts = [{ ...pose }];
+  if (E) for (const v of [40, 80, 110]) for (const t of T ? [pose[T], -30, 60] : [null]) starts.push({ ...pose, [E]: v, ...(T ? { [T]: t } : {}) });
   let best = null; for (const st of starts) { const r = descend(st); if (!best || r[1] < best[1]) best = r; }
   return Object.fromEntries(keys.map(([, K]) => [K, Math.round(best[0][K] * 2) / 2]));
 }

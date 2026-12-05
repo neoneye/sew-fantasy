@@ -57,6 +57,15 @@
     const w = SF.makeBody({ ...F, wrist: 60 }), h0 = r.handFrame(1), h1 = w.handFrame(1), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
     assertNear(Math.acos(dot(h0.y, h1.y)), Math.PI / 3, 1e-6, 'the wrist bends by its angle'); assert(dot(h1.y, h0.x) > 0.8, 'towards the palm');
   });
+  SewTests.add('pose: arms folded keeps the forearms apart, hands on knees rests the hands on the thighs', () => {
+    const F = SF.FORMS.w, seg = (b, s) => [b.armFrame(s, b.armLen / 2 + 4).c, b.armFrame(s, b.armLen).c];
+    const f = SF.makeBody({ ...F, ...SF.POSES['Arms folded'] }), A = seg(f, 1), B = seg(f, -1);
+    let near = Infinity; for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) { const p = A[0].map((v, k) => v + (A[1][k] - v) * i / 20), q = B[0].map((v, k) => v + (B[1][k] - v) * j / 20); near = Math.min(near, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); }
+    assert(near > f.armR(f.armLen * 0.7) * 2, 'the forearms do not pass through each other');
+    for (const s of [1, -1]) assert(s * seg(f, s)[1][0] < 0, 'each hand reaches across the middle, to the other arm');
+    const h = SF.makeBody({ ...F, ...SF.POSES['Hands on knees'] });
+    for (const s of [1, -1]) { const H = h.handFrame(s), c = H.c.map((v, i) => v + H.y[i] * h.handLen * 0.45), L = h.legSect(c[1]); assert(c[1] > h.y.knee && c[1] < h.y.crotch, 'the middle of the hand is on the thigh'); assert(c[2] > L.cz + L.rz * 0.8, 'on its front'); assert(H.x[2] < -0.8, 'the palm towards it'); }
+  });
   SewTests.add('body: the arm tapes at its measurement from the shoulder point, and the arm span is about the height', () => {
     for (const [id, F] of Object.entries(SF.FORMS)) {
       const b = SF.makeBody({ ...F, armOut: 0, armFwd: 0, elbow: 0 }), w = b.armFrame(1, b.armLen).c, s = [F.shoulder / 2, b.y.shoulder];

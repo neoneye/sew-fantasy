@@ -44,9 +44,15 @@ function uiMeasures() {
       needBody = true; saveSettings(); uiMeasures();
     }); sp.className = asym ? 'on' : '';
     pp.appendChild(r);
-    for (const [name, P] of Object.entries(SF.POSES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => poseTo({ ...P, ...(asym ? Object.fromEntries(Object.entries(P).map(([k, v]) => [k + 'R', v])) : {}), headTurn: S.headTurn, headNod: S.headNod }); pz.appendChild(b); }
+    // A preset sets every pose setting: what it leaves out goes back to rest (Relaxed undoes a twist or a curl). One that
+    // gives the right side its own values (Arms folded) poses the sides separately; one that does not, with the sides
+    // separate, gives both sides its values.
+    for (const [name, P0] of Object.entries(SF.POSES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { const P = { ...Object.fromEntries(SF.POSE.map(d => [d.key, d.def])), ...P0 }, own = SF.POSE_R.some(d => d.key in P0);
+      poseTo({ ...P, ...(asym || own ? Object.fromEntries(SF.POSE.map(d => [d.key + 'R', P0[d.key + 'R'] ?? P[d.key]])) : {}), headTurn: S.headTurn, headNod: S.headNod }); }; pz.appendChild(b); }
     // touching a slider stops a transition in progress
+    const heads = { armOut: 'Arms', wrist: 'Hands', stance: 'Legs' };   // the sliders in groups
     for (const d of SF.POSE) {
+      if (heads[d.key]) { const h = document.createElement('div'); h.className = 'bdHead'; h.textContent = heads[d.key]; pp.appendChild(h); }
       if (!asym) { slider(pp, d, () => S.M[d.key] ?? d.def, v => { poseAnim = null; S.M[d.key] = v; needBody = true; }); continue; }
       slider(pp, { ...d, label: SF.POSE_SIDE[d.key][0] }, () => S.M[d.key] ?? d.def, v => { poseAnim = null; S.M[d.key] = v; needBody = true; });
       slider(pp, { ...d, label: SF.POSE_SIDE[d.key][1] }, () => S.M[d.key + 'R'] ?? S.M[d.key] ?? d.def, v => { poseAnim = null; S.M[d.key + 'R'] = v; needBody = true; });
