@@ -103,6 +103,9 @@ function uiMeasures() {
   rr(hp, () => { for (const d of SF.HEAD) S.M[d.key] = rnd(d, F0[d.key] ?? d.def, 0.22); }, () => { for (const d of SF.HEAD) S.M[d.key] = F0[d.key] ?? d.def; });
   for (const d of SF.HEAD) slider(hp, d, () => S.M[d.key] ?? d.def, v => { S.M[d.key] = v; needBody = true; });
 }
+// A garment picked from a list: drafted at once, in steps, with the progress box if it takes long (see busy, rebuildAsync).
+const PICK_STEPS = { garment: [10, 'Drafting the garment'], tiles: [60, 'Weaving the fabrics'], figure: [70, 'Building the figure'], pieces: [80, 'Cutting the pieces'] };
+const pickGarment = id => busy(async step => { setGarment(id); await rebuildAsync(step, PICK_STEPS); await step(92, 'Drawing'); wake(); tick(0); render(); }, true);
 function setGarment(id) {
   S.garment = id; const G = SF.GARMENTS[id]; S.fit = SF.defaultFit(id); S.over = {}; S.sel = null; S.op = 0; S.opT = 0; S.playing = false;
   S.fabric = { cloth: G.cloth, print: G.print, colour: G.colour }; S.thread = G.thread; needGarment = true; needBody = true;   // the figure too: some garments come with something worn on the head
@@ -131,7 +134,7 @@ function paintLab(L) {
 function uiCats() {
   for (const sec of SF.categories()) { const h = document.createElement('h2'); h.textContent = sec.name; $('cats').appendChild(h);
     for (const g of sec.groups) { const d = document.createElement('details'), s = document.createElement('summary'), a = document.createElement('span'), n = document.createElement('span'); a.textContent = g.name; n.textContent = g.ids.length; s.append(a, n); d.append(s); d._ids = g.ids;
-      d.ontoggle = () => { if (!d.open || d.children.length > 1) return; const box = document.createElement('div'); box.className = 'seg'; for (const id of g.ids) { const b = document.createElement('button'); b.textContent = SF.GARMENTS[id].name; b.dataset.g = id; b.onclick = () => { catIds = g.ids; setGarment(id); }; box.appendChild(b); } d.append(box); paintCats(); };
+      d.ontoggle = () => { if (!d.open || d.children.length > 1) return; const box = document.createElement('div'); box.className = 'seg'; for (const id of g.ids) { const b = document.createElement('button'); b.textContent = SF.GARMENTS[id].name; b.dataset.g = id; b.onclick = () => { catIds = g.ids; pickGarment(id); }; box.appendChild(b); } d.append(box); paintCats(); };
       $('cats').appendChild(d); } }
   paintCats();
 }
@@ -278,7 +281,7 @@ function initUI() {
   window.addEventListener('keydown', e => {
     if (S.stage !== 4 || !S.cat || !catIds || !catIds.includes(S.garment) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;
     const i = catIds.indexOf(S.garment), id = catIds[(i + (e.key === 'ArrowRight' ? 1 : -1) + catIds.length) % catIds.length];
-    e.preventDefault(); setGarment(id);
+    e.preventDefault(); pickGarment(id);
     const b = $('cats').querySelector(`details[open] [data-g="${id}"]`); if (b) b.scrollIntoView({ block: 'nearest' });
   });
   // On Cloth → Lab the space bar is Randomize, whatever has the focus (a slider just moved, or the tab just clicked, which it would
@@ -324,13 +327,12 @@ function initUI() {
     const inp = l.querySelector('input'), val = l.querySelector('.val'); inp.value = S.lab[d.key]; val.textContent = d.fmt(S.lab[d.key]); inp.oninput = () => { S.lab[d.key] = +inp.value; val.textContent = d.fmt(S.lab[d.key]); saveSettings(); }; $('labP').append(l); }
   // Some garments take seconds to draft, and a look of several new fabrics needs a texture for each, so it is done in steps with
   // the progress box if it takes long (see busy).
-  const RND_STEPS = { figure: [50, 'Building the figure'], pieces: [60, 'Cutting the pieces'] };
+  const RND_STEPS = { garment: [10, 'Drafting the garment'], tiles: [40, 'Weaving the fabrics'], figure: [50, 'Building the figure'], pieces: [60, 'Cutting the pieces'] };
   $('rndType').onclick = () => busy(async step => {
     await step(2, 'Picking a garment');
-    const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes') }, Math.random, decks.garment ||= []); if (!L) return;
+    const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes'), plan: true }, Math.random, decks.garment ||= []); if (!L) return;
     setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; paintLab(L);
-    await step(30, 'Drafting the garment');
-    for (const next of rebuildSteps()) { if (next === 'figure') { await step(40, 'Weaving the fabrics'); await makeTiles(fabricsOf(garment)); } await step(...RND_STEPS[next]); }   // the garment is drafted: its fabrics are drawn before its pieces are built
+    await rebuildAsync(step, RND_STEPS, L.plan);
     await step(92, 'Drawing'); wake(); tick(0); render();
   }, $('rndType'));
   // one fabric for the whole garment

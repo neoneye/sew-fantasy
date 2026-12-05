@@ -10,15 +10,17 @@ const loaded = (pct, text) => { $('loadingPct').textContent = pct + '%'; $('load
 const breathe = () => STILL || document.hidden ? null : new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 250); });   // after the next paint; the timer is for a page hidden meanwhile
 // run(step) does the work, calling `await step(pct, text)` between its parts. With a button (the one pressed): it says it is
 // working, and the pointer is the busy one, drawn before the work starts, so a press is answered at once; the box is shown only
-// at the first step after a quarter of a second, so quick work does not flash it over the figure.
+// at the first step after a quarter of a second, so quick work does not flash it over the figure. button true: the same for a
+// press whose button keeps its text (a garment in a list, or an arrow key).
 async function busy(run, button = null) {
-  holding = true; const t0 = performance.now(), box = $('loading'), was = button && button.textContent; let first = true;
-  box.hidden = !!button; document.body.classList.add('busy'); if (button) { button.textContent = 'Working\u2026'; button.classList.add('working'); }
+  const el = button instanceof Element ? button : null;
+  holding = true; const t0 = performance.now(), box = $('loading'), was = el && el.textContent; let first = true;
+  box.hidden = !!button; document.body.classList.add('busy'); if (el) { el.textContent = 'Working\u2026'; el.classList.add('working'); }
   const step = async (pct, text) => { loaded(pct, text); if (button && !first) { if (performance.now() - t0 < 250) return; box.hidden = false; } first = false; const p = breathe(); if (p) await p; };
-  try { await run(step); } finally { holding = false; box.hidden = true; document.body.classList.remove('busy'); if (button) { button.textContent = was; button.classList.remove('working'); } }   // at once: it stands where the figure is
+  try { await run(step); } finally { holding = false; box.hidden = true; document.body.classList.remove('busy'); if (el) { el.textContent = was; el.classList.remove('working'); } }   // at once: it stands where the figure is
 }
 // How far it has got after each step, from what the steps took on average (they differ from garment to garment)
-const LOAD_STEPS = { figure: [38, 'Building the figure'], pieces: [66, 'Cutting the pieces'] };
+const LOAD_STEPS = { garment: [6, 'Drafting the garment'], tiles: [30, 'Weaving the fabrics'], figure: [38, 'Building the figure'], pieces: [66, 'Cutting the pieces'] };
 busy(async step => { try {
   await step(2, 'Drafting the garment');
   initUI(); initPicture();
@@ -33,7 +35,7 @@ busy(async step => { try {
   if (STILL) $('mview').dataset.preserve = '1';
   try { mv = createMachineView($('mview')); } catch (e) { showErr(e); }
   resize(); await step(4, 'Drafting the garment');
-  for (const next of rebuildSteps()) await step(...LOAD_STEPS[next]);
+  await rebuildAsync(step, LOAD_STEPS);
   await step(92, 'Drawing');
   setStage(S.stage, true, S.home); machineOpts();
   if (Q.has('sel')) select(Q.get('sel'));

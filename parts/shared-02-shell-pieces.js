@@ -214,8 +214,14 @@
   // done: this very piece as already drafted at rest (piece.drafted of another build of it; see SF.buildGarment): where on
   // the body each point of its grid lies (par) and its flat pattern. Only the worn shape is worked out then, from the same
   // grid: finding the grid and laying the piece flat are nearly all the work.
-  SF.buildPiece = function (spec, stretch = [1, 1], done = null) {
+  // made: the piece as already drafted elsewhere (SF.draftPiece, in a background worker of the page): only finished here.
+  SF.buildPiece = function (spec, stretch = [1, 1], done = null, made = null) {
     if (spec.ribbon) return buildRibbon(spec);
+    const d = made || SF.draftPiece(spec, stretch, done), ch = spec.chart;
+    return Object.assign(finishPiece(spec, spec.nu || 14, spec.nv || 22, d.pos, d.flat, ch.face ?? ch.orient), { drafted: d.drafted });   // face: which way the outside is, where that is not the way the pattern is laid
+  };
+  // The heavy part of building a piece: its worn positions (pos), flat pattern (flat), and what is kept of it for a pose (drafted).
+  SF.draftPiece = function (spec, stretch = [1, 1], done = null) {
     const nu = spec.nu || 14, nv = spec.nv || 22, W = nu + 1, N = W * (nv + 1), ch = spec.chart, given = !!done && done.par.length === N * 2 && done.flat.length === N * 2;
     const P00 = spec.B(0), P10 = spec.B(1), P01 = spec.T(0), P11 = spec.T(1);
     // spec.rise: the piece climbs from a level bottom edge (a crotch strip) between side edges that flare out sharply into the leg
@@ -307,7 +313,7 @@
     }
     if (spec.push) { const before = spec.push.span ? pos.slice() : null; for (let k = 0; k < pos.length; k += 3) { const Q = spec.push([pos[k], pos[k + 1], pos[k + 2]]); pos[k] = Q[0]; pos[k + 1] = Q[1]; pos[k + 2] = Q[2]; } if (before) spec.push.span(pos, before, W); }   // worn shape only: the flat pattern is already drawn
     if (spec.floor != null) for (let k = 1; k < pos.length; k += 3) if (pos[k] < spec.floor) pos[k] = spec.floor;   // cloth brought down with the figure (a crouch) lies on the floor
-    return Object.assign(finishPiece(spec, nu, nv, pos, flat, ch.face ?? ch.orient), { drafted });   // face: which way the outside is, where that is not the way the pattern is laid
+    return { pos, flat, drafted };
   };
 
   function buildRibbon(spec) {

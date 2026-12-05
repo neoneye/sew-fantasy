@@ -823,14 +823,10 @@
     for (const d of SF.POSE) { if ((M[d.key] ?? d.def) !== d.def) posed = true; R[d.key] = d.def; }
     for (const d of SF.POSE_R) { if (M[d.key] !== undefined && M[d.key] !== d.def) posed = true; delete R[d.key]; }
     return { M: R, posed }; };
-  let flatsKept = null;   // { key, flats: piece id → its grid and flat pattern as drafted }, from the last build at rest
-  SF.restKept = true;   // false: draft every piece afresh whatever the pose (a test compares the two)
-  SF.buildGarment = function (id, body, fit, hold = false) {
-    const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(body.M), was = kept; kept = null;
-    if (was && was.key === key) return was.g;
-    const rest = poseRest(body.M), restKey = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(rest.M);
-    let flats = null; if (rest.posed && SF.restKept) { if (!flatsKept || flatsKept.key !== restKey) SF.buildGarment(id, SF.makeBody(rest.M), fit); if (flatsKept && flatsKept.key === restKey) flats = flatsKept.flats; }
-    const G = SF.GARMENTS[id], raw = G.build(body, all);
+  // The pieces of a garment as given for this figure, ready to draft: as the garment builds them, and then kept outside the
+  // posed legs, on the floor, and on the join of arm and torso where there is no sleeve.
+  const specsOf = (id, body, all) => {
+    const raw = SF.GARMENTS[id].build(body, all);
     // Every piece that does not follow the legs by itself (skirts, dress and coat bodies, their zips and straps) is kept
     // outside the posed legs. A gusset, which lies under the crotch between them, is not: pushed out, it stood out over a thigh. Trouser legs and swimwear follow the stance in their own charts; sleeves are on the arms.
     // A piece with a push of its own (a jacket block keeps its cloth off the shoulders) is pushed by that first, then out of
@@ -842,7 +838,41 @@
       if (floor > 0.5) for (const sp of raw.pieces) sp.floor = floor + 0.3; }
     // On a side without a sleeve the cloth lies on the rounded join of arm and torso.
     { const has = s => raw.pieces.some(p => p.id === 'sleeve' + s), L = has('L'), R = has('R'); if (!L || !R) { const lift = SF.shoulderPush(body, sgn => sgn > 0 ? L : R); for (const sp of raw.pieces) if (!sp.weld && !(sp.chart && sp.chart.flipY)) { const own = sp.push; sp.push = own ? Object.assign(P => lift(own(P)), own.span ? { span: own.span } : {}) : lift; }   /* span: see legPush */ } }
-    const pieces = raw.pieces.map(sp => SF.buildPiece(sp, sp.ribbon ? [1, 1] : G.stretch, flats && flats.get(sp.id))), byId = Object.fromEntries(pieces.map(p => [p.id, p]));
+    return raw;
+  };
+  // A slow garment can be drafted by several workers at the same time (the page's background workers): SF.draftPlan gives the
+  // pieces to draft, with how many points each has, and keeps the specs; each worker drafts some of them (SF.draftPieces, from
+  // the same garment, fit and measurements); SF.premade hands what they drafted to the next SF.buildGarment of that very garment,
+  // which then only finishes the pieces. They are drafted from the same numbers in the same way, so the garment is the same.
+  let premade = null;
+  SF.draftPlan = function (id, body, fit) {
+    const all = { ...SF.defaultFit(id), ...fit }, raw = specsOf(id, body, all);
+    return { key: id + '|' + JSON.stringify(all) + '|' + JSON.stringify(body.M), raw, posed: poseRest(body.M).posed && SF.restKept, pieces: raw.pieces.filter(sp => !sp.ribbon).map(sp => [sp.id, ((sp.nu || 14) + 1) * ((sp.nv || 22) + 1)]) };
+  };
+  // A worker keeps the specs of the garment it drafts pieces of (drafting): they are made once for all the pieces it is given,
+  // and tables they fill as they go are filled once, as when the garment is drafted in one go.
+  let drafting = null;
+  SF.draftPieces = function (id, M, fit, ids) {
+    const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(M), G = SF.GARMENTS[id], drafts = [], atRest = [];
+    if (!drafting || drafting.key !== key) { const rest = poseRest(M); drafting = { key, raw: specsOf(id, SF.makeBody(M), all), restRaw: rest.posed && SF.restKept ? specsOf(id, SF.makeBody(rest.M), all) : null }; }
+    const spec = (raw, pid) => raw.pieces.find(sp => sp.id === pid && !sp.ribbon);
+    for (const pid of ids) { const sp = spec(drafting.raw, pid); if (!sp) continue;
+      const r = drafting.restRaw && spec(drafting.restRaw, pid), d0 = r ? SF.draftPiece(r, G.stretch).drafted : null; if (d0) atRest.push([pid, d0]);
+      drafts.push([pid, SF.draftPiece(sp, G.stretch, d0)]); }
+    return { drafts, rest: atRest };
+  };
+  SF.premade = (plan, parts) => { premade = { key: plan.key, raw: plan.raw, drafts: new Map(parts.flatMap(p => p.drafts)), rest: plan.posed ? new Map(parts.flatMap(p => p.rest)) : null }; };
+  let flatsKept = null;   // { key, flats: piece id → its grid and flat pattern as drafted }, from the last build at rest
+  SF.restKept = true;   // false: draft every piece afresh whatever the pose (a test compares the two)
+  SF.buildGarment = function (id, body, fit, hold = false) {
+    const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(body.M), was = kept; kept = null;
+    if (was && was.key === key) return was.g;
+    const rest = poseRest(body.M), restKey = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(rest.M);
+    const pre = premade && premade.key === key ? premade : null; premade = null;
+    if (pre && pre.rest) flatsKept = { key: restKey, flats: pre.rest };
+    let flats = null; if (!pre && rest.posed && SF.restKept) { if (!flatsKept || flatsKept.key !== restKey) SF.buildGarment(id, SF.makeBody(rest.M), fit); if (flatsKept && flatsKept.key === restKey) flats = flatsKept.flats; }
+    const G = SF.GARMENTS[id], raw = pre ? pre.raw : specsOf(id, body, all);
+    const pieces = raw.pieces.map(sp => SF.buildPiece(sp, sp.ribbon ? [1, 1] : G.stretch, flats && flats.get(sp.id), pre && pre.drafts.get(sp.id))), byId = Object.fromEntries(pieces.map(p => [p.id, p]));
     if (!rest.posed) flatsKept = { key: restKey, flats: new Map(pieces.filter(p => p.drafted).map(p => [p.id, p.drafted])) };
     const trimIds = new Set(raw.trims.map(t => t.id));
     const get = pid => { const p = byId[pid]; if (!p) throw new Error(`${id}: unknown piece "${pid}"`); return p; };

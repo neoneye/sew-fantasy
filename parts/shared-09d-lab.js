@@ -20,8 +20,9 @@
   const mixHex = (a, b, t) => { const A = SF.hexRgb(a), B = SF.hexRgb(b); return hex(A.map((v, i) => srgb1(SF.lerp(lin1(v / 255), lin1(B[i] / 255), t)))); }, hsl = (h, s, l) => hex([0, 8, 4].map(n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }));
 
   // o: temp (0…1: how far each change goes and how likely it is), misfit (0…1: how unsuitable a cloth may be), fabrics and changes
-  // (at most so many; Infinity: no limit). Returns { id, fit, fabric, thread, over, changes }, where changes names every difference
-  // from the garment as designed, or null if the garment has more fabrics than that by design.
+  // (at most so many; Infinity: no limit); plan: the look is not drafted, only its pieces are made ready to draft (SF.draftPlan),
+  // and that plan is given back, for the page's workers to draft. Returns { id, fit, fabric, thread, over, changes, plan }, where
+  // changes names every difference from the garment as designed, or null if the garment has more fabrics than that by design.
   SF.labLook = function (id, body, o, rnd = Math.random) {
     const G = SF.GARMENTS[id], T = o.temp, hit = () => rnd() < T, any = a => a[Math.floor(rnd() * a.length)], fabric0 = { cloth: G.cloth, print: G.print, colour: G.colour }, fit0 = SF.defaultFit(id);
     const anyCloth = own => any(Object.keys(SF.CLOTHS).filter(c => SF.misfit(c, G, own) <= o.misfit)), anyPrint = () => rnd() < 0.45 ? 'solid' : any(Object.keys(SF.PRINTS).filter(p => p !== 'solid' && !SF.PRINTS[p].place)), anyColour = () => hsl(rnd(), 0.35 + 0.5 * rnd(), 0.3 + 0.4 * rnd());
@@ -35,7 +36,7 @@
     }
     // The garment as designed is only looked at for its pieces and their fabrics, so it is not drafted: the pieces as given are
     // enough. The look is drafted once, and held for the page, which builds it next (see buildGarment).
-    const apart = rnd() < T * T, alike = rnd() < 0.5; let g = null; const draft = fit => SF.buildGarment(id, body, fit, true);
+    const apart = rnd() < T * T, alike = rnd() < 0.5; let g = null; const draft = fit => { if (!o.plan) return SF.buildGarment(id, body, fit, true); const plan = SF.draftPlan(id, body, fit), pieces = plan.raw.pieces.map(sp => ({ id: sp.id, spec: sp })); return { pieces, byId: Object.fromEntries(pieces.map(p => [p.id, p])), plan }; };
     const plan = (apart || o.fabrics < Infinity) && { pieces: G.build(body, fit0).pieces.map(sp => ({ spec: sp, id: sp.id, name: sp.name })) };
     if (o.fabrics < Infinity && SF.fabricsUsed(plan, fabric0, {}).size > o.fabrics) return null;
     if (apart) { const by = new Map(); for (const p of plan.pieces) if (p.spec.kind !== 'zip') { const k = alike ? p.id.replace(/[LR](?=\d*$)/, '') : p.id; if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
@@ -59,7 +60,7 @@
     while (SF.fabricsUsed(g, m.fabric, m.over).size > o.fabrics) { const i = kept.map(c => c.kind === 'piece' || c.kind === 'fabric').lastIndexOf(true); if (i < 0) break; kept.splice(i, 1); m = make(); }
     kept = kept.filter(c => !m.done.has(c));
     const th = kept.find(c => c.kind === 'thread'), order = { fit: 0, fabric: 1, thread: 2, piece: 3 };
-    return { id, fit: fitOf(kept), fabric: m.fabric, over: m.over, thread: th ? th.v : G.thread, fabrics: SF.fabricsUsed(g, m.fabric, m.over).size,
+    return { id, fit: fitOf(kept), fabric: m.fabric, over: m.over, thread: th ? th.v : G.thread, fabrics: SF.fabricsUsed(g, m.fabric, m.over).size, plan: g.plan || null,
       changes: kept.slice().sort((a, b) => order[a.kind] - order[b.kind]).map(c => ({ kind: c.kind, name: c.name, to: c.kind === 'fabric' && c.key === 'cloth' ? SF.CLOTHS[c.v].name : c.kind === 'fabric' && c.key === 'print' ? SF.PRINTS[c.v].name : '' })) };
   };
 

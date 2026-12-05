@@ -295,6 +295,29 @@
         if (r.drafted) for (let k = 0; k < q.flat.length; k++) assert(q.flat[k] === r.flat[k], `${id} ${p.id}: not cut as at rest`); }
     }
   }, true);
+  // The page has a slow garment's pieces drafted by background workers, a few pieces each, and only finishes them itself.
+  SewTests.add('workers: a garment drafted piece by piece elsewhere is the very garment drafted in one go', () => {
+    const F = SF.FORMS.w;
+    for (const [id, M] of [['plumwindbreaker', F], ['trenchcoat', { ...F, armOut: 40, elbow: 30, stance: 20, kneeBend: 30, thighFwd: 10 }]]) {
+      const b = SF.makeBody(M), whole = SF.buildGarment(id, b, {});
+      SF.buildGarment('straightlegjeans', SF.makeBody(SF.FORMS.m), {});   // nothing of that build is kept for the next
+      const plan = SF.draftPlan(id, b, {}), ids = plan.pieces.map(p => p[0]), parts = [0, 1, 2].map(k => SF.draftPieces(id, b.M, {}, ids.filter((_, i) => i % 3 === k)));
+      SF.premade(plan, parts); const d0 = SF.draftPiece; let drafted = 0; SF.draftPiece = (...a) => { drafted++; return d0(...a); };
+      let g; try { g = SF.buildGarment(id, b, {}); } finally { SF.draftPiece = d0; }
+      assert(drafted === 0, `${id}: ${drafted} pieces drafted again instead of taken as drafted`);
+      assert(g.pieces.length === whole.pieces.length && g.ops.length === whole.ops.length, `${id}: not the same pieces and steps`);
+      for (const [i, p] of whole.pieces.entries()) for (const k of ['pos', 'flat', 'nor']) { const a = p[k], c = g.pieces[i][k]; assert(a.length === c.length && a.every((v, j) => v === c[j]), `${id} ${p.id}: ${k} not the same`); }
+    }
+  });
+  SewTests.add('lab: a look only made ready to draft (as the page asks for it) is the look drafted', () => {
+    const b = SF.makeBody(SF.FORMS.w);
+    for (const id of ['trenchcoat', 'velvetgown', 'tutu', 'redtankswimsuit', 'straightlegjeans', 'lacebralette']) for (const o of [{ temp: 1, misfit: 1, fabrics: Infinity, changes: Infinity }, { temp: 0.6, misfit: 0.3, fabrics: 3, changes: 6 }]) {
+      const rnd = () => { let n = id.length * 31 + 7; return () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648; }, a = SF.labLook(id, b, o, rnd()), c = SF.labLook(id, b, { ...o, plan: true }, rnd());
+      if (a) { assert(c && c.plan && c.plan.raw, `${id}: no plan given back`); delete a.plan; delete c.plan; }
+      assert(JSON.stringify(a) === JSON.stringify(c), `${id} ${JSON.stringify(o)}: another look`);
+    }
+    SF.buildGarment('straightlegjeans', b, {});   // the drafted look was held for the next ask: not for another test's
+  });
   SewTests.add('legs: a garment with trouser legs below the knee tells the boots about them', () => {
     const b = SF.makeBody({ ...SF.FORMS.w });
     for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;

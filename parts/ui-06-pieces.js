@@ -90,35 +90,52 @@ function fabTex(f) {
   texCache.set(k, t); if (texCache.size > 40) { const first = texCache.keys().next().value; texCache.get(first).dispose(); texCache.delete(first); }
   return t;
 }
-// Drawing a fabric's tile takes from 10 ms to over a second (a large flowered print), so a garment with a different fabric on
-// every piece took seconds when they were drawn one after another. Before such a garment is built (Randomize), makeTiles has its
-// new tiles drawn by background workers, each running the shared code, in bands of 128 rows so that the bands of one slow tile are
-// drawn at the same time too; fabTex then takes them from tilesReady. They are the same tiles to the pixel. Where workers cannot
-// be had, or one fails, fabTex draws the tile itself as before.
-const tilesReady = new Map(), tileQueue = [], BAND = 128; let tilePool;
-function tileWorkers() {
-  if (tilePool !== undefined) return tilePool;
-  tilePool = null;
+// Background workers, each running the shared code, for the slow work done before a garment is shown: drafting its pieces
+// (draftAhead) and drawing its fabrics (makeTiles). Jobs wait in workQueue, and each worker takes the next as it is done.
+// What they make is the same to the bit as what the page would make itself, and where workers cannot be had, or one fails,
+// the page does the work itself as before.
+const workQueue = []; let workPool;
+function workers() {
+  if (workPool !== undefined) return workPool;
+  workPool = null;
   try {
-    const src = $('shared-code').textContent + '\nonmessage = e => { const { f, span, j0, j1 } = e.data, d = SF.fabricTile(f.cloth, f.print, f.colour, 512, span, j0, j1); postMessage(d, [d.buffer]); };';
+    const src = $('shared-code').textContent + `
+onmessage = e => { const m = e.data;
+  if (m.draft) { let r = null; try { r = SF.draftPieces(m.draft.id, m.draft.M, m.draft.fit, m.draft.ids); } catch (err) { r = null; } postMessage(r); return; }
+  const d = SF.fabricTile(m.f.cloth, m.f.print, m.f.colour, 512, m.span, m.j0, m.j1); postMessage(d, [d.buffer]); };`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), n = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
-    const next = w => { w.job = tileQueue.shift() || null; if (w.job) w.postMessage({ f: w.job.f, span: w.job.span, j0: w.job.j0, j1: w.job.j1 }); };
-    const fail = e => { if (e && e.preventDefault) e.preventDefault(); const pool = tilePool || []; tilePool = null; for (const w of pool) { w.terminate(); if (w.job) w.job.done(null); } for (const j of tileQueue.splice(0)) j.done(null); };
-    tilePool = [...Array(n)].map(() => { const w = new Worker(url); w.job = null; w.next = () => next(w);
+    const next = w => { w.job = workQueue.shift() || null; if (w.job) w.postMessage(w.job.msg); };
+    const fail = e => { if (e && e.preventDefault) e.preventDefault(); const pool = workPool || []; workPool = null; for (const w of pool) { w.terminate(); if (w.job) w.job.done(null); } for (const j of workQueue.splice(0)) j.done(null); };
+    workPool = [...Array(n)].map(() => { const w = new Worker(url); w.job = null; w.next = () => next(w);
       w.onmessage = e => { const j = w.job; next(w); j.done(e.data); }; w.onerror = fail; w.onmessageerror = fail; return w; });
-  } catch (e) { tilePool = null; }
-  return tilePool;
+  } catch (e) { workPool = null; }
+  return workPool;
 }
+const work = jobs => { const pool = workers(); if (!pool) { for (const j of jobs) j.done(null); return; } workQueue.push(...jobs); for (const w of pool) if (!w.job) w.next(); };
+// Drawing a fabric's tile takes from 10 ms to over a second (a large flowered print), so a garment with a different fabric on
+// every piece took seconds when they were drawn one after another. makeTiles has a garment's new tiles drawn by the workers,
+// in bands of 128 rows, so that the bands of one slow tile are drawn at the same time too; fabTex then takes them from tilesReady.
+const tilesReady = new Map(), BAND = 128;
 function makeTiles(fabs) {
   tilesReady.clear();   // left over from the last time: not needed after all
   const want = new Map(); for (const f of fabs) { const k = fabKey(f); if (!texCache.has(k)) want.set(k, f); }
-  const pool = want.size && tileWorkers(); if (!pool) return Promise.resolve();
+  if (!want.size || !workers()) return Promise.resolve();
   const tiles = [...want].map(([k, f]) => { const span = (SF.PRINTS[f.print] || {}).span || 1, N = 512 * span; return { k, f, span, N, d: new Uint8ClampedArray(N * N * 4), left: N / BAND, ok: true }; });
   const all = [], jobs = [];
-  for (const t of tiles) all.push(new Promise(fin => { for (let j0 = 0; j0 < t.N; j0 += BAND) jobs.push({ f: t.f, span: t.span, j0, j1: j0 + BAND,
+  for (const t of tiles) all.push(new Promise(fin => { for (let j0 = 0; j0 < t.N; j0 += BAND) jobs.push({ span: t.span, msg: { f: t.f, span: t.span, j0, j1: j0 + BAND },
     done: d => { if (d) t.d.set(d, j0 * t.N * 4); else t.ok = false; if (--t.left === 0) { if (t.ok) tilesReady.set(t.k, t.d); fin(); } } }); }));
-  tileQueue.push(...jobs.sort((a, b) => b.span - a.span)); for (const w of pool) if (!w.job) w.next();   // the big tiles first
+  work(jobs.sort((a, b) => b.span - a.span));   // the big tiles first
   return Promise.all(all);
+}
+// A coat or jacket takes one to two seconds to draft, nearly all of it in a few large pieces. draftAhead has the workers draft
+// its pieces, the largest first, and hands them to the page's next build of that garment (SF.premade), which only finishes them:
+// three times as quick with six workers. A garment of few points is quicker drafted here. plan: one already made (the Lab's).
+async function draftAhead(id, b, fit, plan = null) {
+  if (!workers()) return;
+  try { if (!plan) plan = SF.draftPlan(id, b, fit); } catch (e) { return; }   // the page's own build says what is wrong
+  if (plan.pieces.reduce((a, p) => a + p[1], 0) < 10000) return;
+  const parts = await Promise.all(plan.pieces.slice().sort((a, c) => c[1] - a[1]).map(([pid]) => new Promise(done => work([{ msg: { draft: { id, M: b.M, fit, ids: [pid] } }, done }]))));
+  if (parts.every(Boolean)) SF.premade(plan, parts);
 }
 // The fabrics of the garment as it is to be made up, for makeTiles
 const fabricsOf = g => [...SF.fabricsUsed(g, S.fabric, S.over).values()];
@@ -512,6 +529,15 @@ function headUp() {
 // rebuild does its work in steps, so that the start (ui-10-start.js) can show how far it has got between them; every other
 // caller runs them all at once. Each step yields the share of the work done once it is finished.
 function rebuild() { for (const _ of rebuildSteps()); }
+// rebuild for long work done in steps (see busy): the workers draft the garment's pieces and then draw its fabrics, while the
+// progress box says so. steps: what to say after each step (rebuildSteps' names), and the share of the work done.
+async function rebuildAsync(step, steps, plan = null) {
+  for (const next of rebuildSteps()) {
+    if (next === 'garment') { await step(...steps.garment); await draftAhead(S.garment, body, S.fit, plan); continue; }
+    if (next === 'figure') { await step(...steps.tiles); await makeTiles(fabricsOf(garment)); }
+    await step(...steps[next]);
+  }
+}
 function* rebuildSteps() {
   const fresh = needBody;
   if (needBody) { saveSettings(); body = SF.makeBody(S.mode === 'stand' ? { ...S.M, ...Object.fromEntries(SF.POSE.map(d => [d.key, d.def])), ...Object.fromEntries(SF.POSE_R.map(d => [d.key, undefined])) } : S.M);   // a dress form has no limbs to pose
@@ -521,6 +547,7 @@ function* rebuildSteps() {
   // for every step (the drag would move in jerks): the figure alone follows, and the garment is drafted again when it is let go.
   if (needGarment && grab.on && grab.on.light) { needGarment = false; const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; return; }
   if (needGarment) {
+    yield 'garment';   // before the garment is drafted: a caller that can wait has its pieces drafted by the workers (rebuildAsync)
     needGarment = false;
     const t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); garmentMs = performance.now() - t0; if (grab.on && garmentMs > 150) grab.on.light = true;   /* too slow to follow a drag: left off until the figure is let go */ marker = SF.makeMarker(garment.pieces); yield 'figure';
     buildFigure();   // after the garment: stand or hanging rail, and how much of a boot shows, depend on it
