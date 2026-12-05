@@ -135,8 +135,8 @@ const SF = {};
     { key: 'forearmTurn', label: 'Forearm turn, palm up', min: -90, max: 90, step: 1, def: 0, unit: '°' },
     { key: 'wrist', label: 'Wrist bend, towards the palm', min: -60, max: 70, step: 1, def: 0, unit: '°' },
     { key: 'wristSide', label: 'Wrist bend, towards the thumb', min: -25, max: 30, step: 1, def: 0, unit: '°' },
-    { key: 'fingers', label: 'Fingers curled', min: 0, max: 100, step: 1, def: 20, unit: '%' },
-    { key: 'fingerRing', label: 'Thumb and finger together', min: 0, max: 100, step: 1, def: 0, unit: '%' },
+    { key: 'fingers', label: 'Fingers curled', min: 0, max: 100, step: 10, def: 20, unit: '%' },
+    { key: 'fingerRing', label: 'Thumb and finger together', min: 0, max: 100, step: 10, def: 0, unit: '%' },
     { key: 'stance', label: 'Feet apart, as a share of the inside leg', min: 0, max: 120, step: 1, def: 0, unit: '%' },
   ];
   // The right side can be posed on its own: the same settings with an R on the key. A right-side value that is
@@ -144,8 +144,9 @@ const SF = {};
   SF.POSE_SIDE = { armOut: ['Left arm out from the body', 'Right arm out from the body'], armFwd: ['Left arm forwards', 'Right arm forwards'], elbow: ['Left elbow bend', 'Right elbow bend'], armTwist: ['Left arm twist, forearm in', 'Right arm twist, forearm in'], forearmTurn: ['Left forearm turn, palm up', 'Right forearm turn, palm up'], wrist: ['Left wrist bend, towards the palm', 'Right wrist bend, towards the palm'], wristSide: ['Left wrist bend, towards the thumb', 'Right wrist bend, towards the thumb'], fingers: ['Left fingers curled', 'Right fingers curled'], fingerRing: ['Left thumb and finger together', 'Right thumb and finger together'], stance: ['Left foot out, as a share of the inside leg', 'Right foot out, as a share of the inside leg'] };
   SF.POSE_R = SF.POSE.map(d => ({ ...d, key: d.key + 'R', label: SF.POSE_SIDE[d.key][1] }));
   SF.POSES = { Relaxed: { armOut: 17, armFwd: 3, elbow: 0, stance: 0 }, 'Arms down': { armOut: 5, armFwd: 3, elbow: 0, stance: 0 }, 'T-pose': { armOut: 86, armFwd: 0, elbow: 0, stance: 25 }, 'Arms forward': { armOut: 12, armFwd: 55, elbow: 25, stance: 12 }, 'Elbows bent': { armOut: 22, armFwd: 0, elbow: 85, stance: 20 },
-    // the forearms across the chest, the left one a little higher and further out in front, so they pass each other
-    'Arms folded': { armOut: 3, armFwd: 50, armTwist: 90, elbow: 91, armOutR: 3, armFwdR: 30, armTwistR: 84, elbowR: 85, stance: 8, stanceR: 8 },
+    // the forearms across the chest, the left one a little higher and further out in front, so they pass each other, and
+    // each hand bent round the other arm
+    'Arms folded': { armOut: 3, armFwd: 50, armTwist: 90, elbow: 91, wrist: 45, fingers: 50, armOutR: 3, armFwdR: 30, armTwistR: 84, elbowR: 85, stance: 8, stanceR: 8 },
     // standing, the hands rest on the front of the thighs, palms on them
     'Hands on knees': { armOut: 3, armFwd: 4, elbow: 10, forearmTurn: -90, wrist: -1, fingers: 30, stance: 10 } };
   // Presets. Bust/chest, waist and hip girths of the four figures are rows of the EN 13402-3

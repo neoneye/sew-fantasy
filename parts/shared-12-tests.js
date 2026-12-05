@@ -66,6 +66,13 @@
     const h = SF.makeBody({ ...F, ...SF.POSES['Hands on knees'] });
     for (const s of [1, -1]) { const H = h.handFrame(s), c = H.c.map((v, i) => v + H.y[i] * h.handLen * 0.45), L = h.legSect(c[1]); assert(c[1] > h.y.knee && c[1] < h.y.crotch, 'the middle of the hand is on the thigh'); assert(c[2] > L.cz + L.rz * 0.8, 'on its front'); assert(H.x[2] < -0.8, 'the palm towards it'); }
   });
+  SewTests.add('hand: fingers curl from flat to a fist, and the ring brings thumb and index together', () => {
+    const tip = (specs, n) => { const J = SF.fingerJoints(specs[n]); return J[J.length - 1]; }, d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    assert(SF.handFingers(20, 0) === SF.HAND_FINGERS, 'the resting hand is the table itself');
+    const flat = SF.handFingers(0, 0), fist = SF.handFingers(100, 0);
+    for (let n = 0; n < 4; n++) { const sp = flat[n], L = sp[3].reduce((a, b) => a + b, 0); assert(tip(flat, n)[1] > sp[0][1] + 0.95 * L, 'a flat finger reaches straight out'); assert(tip(fist, n)[1] < sp[0][1], 'a curled one comes back past its knuckle'); }
+    const ring = SF.handFingers(20, 100); assert(d(tip(ring, 0), tip(ring, 4)) < 1, 'thumb tip on index tip');
+  });
   SewTests.add('body: the arm tapes at its measurement from the shoulder point, and the arm span is about the height', () => {
     for (const [id, F] of Object.entries(SF.FORMS)) {
       const b = SF.makeBody({ ...F, armOut: 0, armFwd: 0, elbow: 0 }), w = b.armFrame(1, b.armLen).c, s = [F.shoulder / 2, b.y.shoulder];
