@@ -37,6 +37,7 @@ function uiMeasures() {
     const asym = poseAsym(), both = f => ({ ...Object.fromEntries(SF.POSE.map(d => [d.key, f(d)])), ...(asym ? Object.fromEntries(SF.POSE.map(d => [d.key + 'R', f(d)])) : {}) });
     btn('Randomize', asym ? 'A random pose, each side on its own' : 'A random pose', () => poseTo({ ...both(d => rnd(d)), headTurn: rnd({ min: -70, max: 70, step: 1 }), headNod: rnd({ min: -25, max: 25, step: 1 }) }));
     btn('Reset', 'Back to the relaxed pose', () => poseTo({ ...both(d => d.def), headTurn: 0, headNod: 0 }));
+    const hb = btn('Handles', 'Show the joints as handles to drag', () => { S.handles = S.handles === false; hb.className = S.handles !== false ? 'on' : ''; saveSettings(); wake(300); }); hb.className = S.handles !== false ? 'on' : '';
     const an = btn('Animated', 'Move to a new pose gradually instead of jumping to it', () => { S.animPose = !S.animPose; an.className = S.animPose ? 'on' : ''; saveSettings(); }); an.className = S.animPose ? 'on' : '';
     const sp = btn('Left and right separately', 'Pose each arm and each leg on its own. Off: the right side mirrors the left.', () => {
       poseAnim = null;
@@ -222,7 +223,7 @@ function setStage(s, now, home = false) {   /* home: Home, which shows the Studi
   for (const b of $('steps').children) b.className = !home && +b.dataset.s === s || ((s === 6 || s === 8 || s === 10) && +b.dataset.s === 7) || (s === 5 && +b.dataset.s === 4) ? 'on' : '';   // Sew is a subtab of Finished, Customize of Cloth
   for (const b of [...$('subt').children, ...$('subtC').children]) b.className = +b.dataset.s === s && (s !== 4 || !!b.dataset.cat === !!S.cat) ? 'on' : '';
   pageTitle();
-  $('hint').textContent = s === 2 && !home ? 'Drag an arm, a leg or the head to pose it · drag elsewhere to orbit · scroll to zoom · right-drag to pan · F fullscreen' : 'Drag to orbit · scroll to zoom · right-drag to pan · F fullscreen';
+  $('hint').textContent = s === 2 && !home ? 'Drag a handle, an arm, a leg or the head to pose it · drag elsewhere to orbit · scroll to zoom · right-drag to pan · F fullscreen' : 'Drag to orbit · scroll to zoom · right-drag to pan · F fullscreen';
   if (s !== 5 && S.sel) select(null);
   if (s === 5) drawSwatches();   // drawn only while they can be seen
   if (s === 6) { S.playing = !STILL && !Q.has('op'); uiPlay(); }

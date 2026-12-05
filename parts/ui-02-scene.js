@@ -4,7 +4,7 @@ const SERVER = !!document.querySelector('meta[name="sew-server"]');   // served 
 const S = {
   stage: (p => p === 'finished' ? (Q.get('tab') === 'sew' ? 6 : Q.get('tab') === 'export' ? 8 : Q.get('tab') === 'picture' && SERVER ? 10 : 7) : p === 'cloth' ? (Q.get('tab') === 'customize' ? 5 : 4) : ({ model: 1, pose: 2, accessories: 3 })[p] || 9)(Q.get('stage')), /* The link's &stage= names the page: studio, model, pose, accessories, cloth or finished; without one, or with any other, the page opens on Home. Inside, the stages keep their own numbers: Studio 9, Model 1, Pose 2, Accessories 3; Cloth has Type (4) and Customize (5); Finished has the finished view (7), Sew (6) and Export (8). Home is the Studio's scene with its own panel (S.home). */
   home: !['studio', 'model', 'pose', 'accessories', 'cloth', 'finished'].includes(Q.get('stage')), form: ({ w3: 'wl', m3: 'ml', ag: 'w', ab: 'm' })[Q.get('form')] || (SF.FORMS[Q.get('form')] ? Q.get('form') : 'w'), mode: Q.get('mode') === 'stand' ? 'stand' : 'figure', xray: Q.has('xray'), xrayKind: Q.get('xray') === 'robot' ? 'robot' : 'bones', shoe: Q.get('shoe') || 'none', hat: Q.get('hat') || 'none', glasses: Q.get('glasses') || 'none', headTurn: +(Q.get('headTurn') || 0), headNod: +(Q.get('headNod') || 0), M: null, garment: SF.GARMENTS[MERGED[Q.get('g')] || Q.get('g')] ? MERGED[Q.get('g')] || Q.get('g') : 'straightlegjeans', fit: {}, fabric: null, over: {}, thread: '#c98a2b',
-  dress: Q.get('dress') !== '0', animPose: false, lab: { temp: 0.5, changes: 20, fabrics: 9, misfit: 1 }, sel: null, op: +(Q.get('op') || 0), opT: +(Q.get('t') || 0), playing: false, lineSpeed: 1, turn: false, wait: 0,
+  dress: Q.get('dress') !== '0', animPose: false, handles: true, lab: { temp: 0.5, changes: 20, fabrics: 9, misfit: 1 }, sel: null, op: +(Q.get('op') || 0), opT: +(Q.get('t') || 0), playing: false, lineSpeed: 1, turn: false, wait: 0,
 };
 S.M = { ...SF.FORMS[S.form] };
 const hairOf = id => ({ style: id, cut: 'loose', len: 38, curl: 0, vol: 30, c1: '#4b2a17', c2: '#ead6a8', mix: 'one', ...SF.HAIR_STYLES[id] });
@@ -20,7 +20,7 @@ const LS_KEY = 'sew-fantasy:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.B
 if (!STILL) try { const old = localStorage.getItem('sewing-factory:measure:v1'); if (old !== null && localStorage.getItem(LS_KEY) === null) localStorage.setItem(LS_KEY, old); } catch (e) { /* storage blocked */ }
 function saveSettings() {
   if (STILL) return;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, garment: S.garment, animPose: S.animPose, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, garment: S.garment, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
 }
 if (!STILL) try {
   const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'), ok = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
@@ -29,6 +29,7 @@ if (!STILL) try {
   if (o && !Q.has('hat') && typeof o.hat === 'string') S.hat = o.hat;
   if (o && !Q.has('glasses') && typeof o.glasses === 'string') S.glasses = o.glasses;
   if (o && o.animPose === true) S.animPose = true;
+  if (o && o.handles === false) S.handles = false;
   if (o && !Q.has('hair') && o.hair && SF.HAIR_STYLES[o.hair.style]) {
     const h = hairOf(o.hair.style), hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
     for (const d of SF.HAIR) if (ok(o.hair[d.key], d.min, d.max)) h[d.key] = o.hair[d.key];

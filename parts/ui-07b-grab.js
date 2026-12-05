@@ -18,6 +18,7 @@ const grabLocal = v => turnG.worldToLocal(v.clone()).toArray();
 // what is under the pointer: an arm (which side, how far down it), a leg, the head, or nothing to take hold of
 function grabWhat(e) {
   if (S.stage !== 2 || S.home || S.mode === 'stand' || !body || !body.poseArms || poseAnim) return null;
+  { const h = handleAt(e); if (h) return h; }   // a handle first: it is drawn on top of everything
   const ray = grabRay(e), hit = ray.intersectObject(turnG, true).find(h => h.object.isMesh && grabShown(h.object));
   const A = body.poseArms(poseNow()), reach = body.armLen + 0.8 * body.handLen, L = body.armLen;
   // the arm's middle line, on past the wrist along the hand as it is bent
@@ -119,17 +120,18 @@ $('vpane').addEventListener('pointerdown', e => {
   const g = grabWhat(e); if (!g) return;
   e.stopPropagation(); e.preventDefault(); canvas.setPointerCapture(e.pointerId);
   const c0 = grabLocal(camera.position), c1 = grabLocal(camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3())));   // the line of sight, in the figure's frame
-  grab.on = { ...g, light: false, id: e.pointerId, turn0: S.headTurn || 0, nod0: S.headNod || 0, n: [0, 1, 2].map(i => c1[i] - c0[i]) }; canvas.style.cursor = 'grabbing';
+  grab.on = { ...g, light: false, id: e.pointerId, turn0: S.headTurn || 0, nod0: S.headNod || 0, n: [0, 1, 2].map(i => c1[i] - c0[i]) }; canvas.style.cursor = 'grabbing'; handles.hot = g.hid || null; wake(300);
 }, true);
 canvas.addEventListener('pointermove', e => {
   const g = grab.on;
   if (!g) {   // over something that can be taken hold of: say so with the cursor (looked up now and then, not on every move)
     if (e.buttons || performance.now() - grab.hoverAt < 70) return; grab.hoverAt = performance.now();
-    canvas.style.cursor = S.stage === 2 && grabWhat(e) ? 'grab' : ''; return;
+    const on = S.stage === 2 ? grabWhat(e) : null, hot = on && on.hid || null; canvas.style.cursor = on ? 'grab' : '';
+    if (hot !== handles.hot) { handles.hot = hot; wake(300); } return;
   }
   if (e.pointerId !== g.id) return;
   const X = grabTarget(e, g.P); if (!X) return;
   setPose(g.kind === 'arm' ? grabArm(g, X) : g.kind === 'hand' ? grabHand(g, X) : g.kind === 'leg' ? grabLeg(g, X) : grabHead(g, X));
 });
-const grabEnd = e => { const g = grab.on; if (!g || e.pointerId !== g.id) return; grab.on = null; canvas.style.cursor = 'grab'; if (g.light) { cloth.visible = S.stage > 1 || S.dress; needBody = true; }   /* the garment, left out while dragging, drafted for the new pose */ saveSettings(); uiMeasures(); };
+const grabEnd = e => { const g = grab.on; if (!g || e.pointerId !== g.id) return; grab.on = null; canvas.style.cursor = 'grab'; handles.hot = null; wake(300); if (g.light) { cloth.visible = S.stage > 1 || S.dress; needBody = true; }   /* the garment, left out while dragging, drafted for the new pose */ saveSettings(); uiMeasures(); };
 canvas.addEventListener('pointerup', grabEnd); canvas.addEventListener('pointercancel', grabEnd);

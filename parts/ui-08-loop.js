@@ -51,10 +51,11 @@ function setGround(cam, studio) {
 }
 function render() {
   applyXray();
+  handlesG.visible = handlesShown(); if (handlesG.visible) updateHandles();   // on screen only: shown by render() alone, so no exported picture has them
   turnG.updateMatrixWorld();
   const table = S.stage === 5, H = canvas.clientHeight, part = el => { const w = el.offsetWidth, h = el.offsetHeight, x = el.offsetLeft, y = H - el.offsetTop - h; renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); };
   if (table) { renderer.setScissorTest(true); part(labels); }
-  setGround(camera, S.stage === 9 || S.stage === 7 || S.stage < 5); renderer.render(scene, camera);
+  setGround(camera, S.stage === 9 || S.stage === 7 || S.stage < 5); renderer.render(scene, camera); handlesG.visible = false;
   if (table) {
     setGround(pcam, true); part($('preview')); asWorn(() => renderer.render(scene, pcam)); setGround(camera, false);
     renderer.setScissorTest(false); renderer.setViewport(0, 0, canvas.clientWidth, H);
