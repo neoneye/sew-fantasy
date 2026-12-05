@@ -35,7 +35,9 @@ function uiMeasures() {
     // With "Left and right separately" on, the right side has its own four settings (the keys with an R); off, they
     // are cleared and the right side follows the left.
     const asym = poseAsym(), both = f => ({ ...Object.fromEntries(SF.POSE.map(d => [d.key, f(d)])), ...(asym ? Object.fromEntries(SF.POSE.map(d => [d.key + 'R', f(d)])) : {}) });
-    btn('Randomize', asym ? 'A random pose, each side on its own' : 'A random pose', () => poseTo({ ...both(d => rnd(d)), headTurn: rnd({ min: -70, max: 70, step: 1 }), headNod: rnd({ min: -25, max: 25, step: 1 }) }));
+    // a random pose stands: the thigh, knee and ankle only within what a standing figure does
+    const STAND = { thighFwd: [-10, 40], kneeBend: [0, 50], ankleBend: [-15, 30] }, rndP = d => STAND[d.key] ? rnd({ ...d, min: STAND[d.key][0], max: STAND[d.key][1] }) : rnd(d);
+    btn('Randomize', asym ? 'A random pose, each side on its own' : 'A random pose', () => poseTo({ ...both(rndP), headTurn: rnd({ min: -70, max: 70, step: 1 }), headNod: rnd({ min: -25, max: 25, step: 1 }) }));
     btn('Reset', 'Back to the relaxed pose', () => poseTo({ ...both(d => d.def), headTurn: 0, headNod: 0 }));
     const hb = btn('Handles', 'Show the joints as handles to drag', () => { S.handles = S.handles === false; hb.className = S.handles !== false ? 'on' : ''; saveSettings(); wake(300); }); hb.className = S.handles !== false ? 'on' : '';
     const an = btn('Animated', 'Move to a new pose gradually instead of jumping to it', () => { S.animPose = !S.animPose; an.className = S.animPose ? 'on' : ''; saveSettings(); }); an.className = S.animPose ? 'on' : '';
