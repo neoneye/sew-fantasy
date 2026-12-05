@@ -55,6 +55,27 @@
     const gap = Math.hypot(...back(y.knee + 8).map((v, i) => v - back(y.knee - 8)[i])); assert(gap > 2, `knee 140: the back of the knee keeps a gap (${gap.toFixed(1)} cm)`);
     assert(SF.makeBody({ ...F, stance: 40 }).footFrame(1) === null && k.footFrame(1).R.length === 9, 'a foot frame only for the new joints');
   }, true);
+  // the heel and the toe of a bare foot, as the body stands on them (its hipDrop is the lowest of these)
+  const soles = (b, sgn) => { const S = b.legSect(b.y.ankle), L = b.M.footLen || 0.152 * b.M.height, at = dz => b.poseLow(sgn, [sgn * S.cx, 0, S.cz + dz]); return { heel: at(-0.25 * L), toe: at(0.72 * L) }; };
+  SewTests.add('pose: knee bent rests that foot on its toes in front, and the figure stands on the other', () => {
+    const b = SF.makeBody({ ...SF.FORMS.w, ...SF.POSES['Knee bent'] }), L = soles(b, 1), R = soles(b, -1), d = b.hipDrop;
+    assert(Math.abs(L.toe[1] - d) < 1.5, `the left toes are on the floor (${(L.toe[1] - d).toFixed(1)} cm above it)`);
+    assert(L.heel[1] - d >= 3, `the left heel is up (${(L.heel[1] - d).toFixed(1)} cm)`);
+    assert(L.toe[2] > R.toe[2], 'the left foot is in front of the right one');
+    assertNear(d, Math.min(R.heel[1], R.toe[1]), 1e-9, 'the figure stands on its right foot');
+    assert(Math.abs(d) < 0.5, `the straight right leg keeps the figure at its height (${d.toFixed(2)} cm)`);
+  });
+  SewTests.add('pose: a crouch comes down onto its feet', () => {
+    const P = { thighFwd: 60, kneeBend: 90, ankleBend: -30 }, b = SF.makeBody({ ...SF.FORMS.w, ...P });
+    assert(b.hipDrop > 15, `a crouch comes down (${b.hipDrop.toFixed(1)} cm)`);
+    for (const sgn of [1, -1]) { const S = soles(b, sgn); assert(Math.abs(S.heel[1] - b.hipDrop) < 1 && Math.abs(S.toe[1] - b.hipDrop) < 1, 'the feet are flat on the floor'); }
+  });
+  SewTests.add('pose: a pose without the new keys is the same as one with them at rest', () => {
+    const F = SF.FORMS.w, a = SF.makeBody(F), b = SF.makeBody({ ...F, thighFwd: 0, kneeBend: 0, ankleBend: 0, thighFwdR: undefined }), y = a.y;
+    for (let i = 0; i < 50; i++) { const sgn = i % 2 ? 1 : -1, P = [sgn * (4 + i % 7), y.ankle + i * (y.crotch + 6 - y.ankle) / 49, -6 + i % 11]; const A = a.poseLeg(sgn, P), B = b.poseLeg(sgn, P); for (let k = 0; k < 3; k++) assert(A[k] === B[k], 'the same leg with the new keys at rest'); }
+    assert(a.hipDrop === b.hipDrop, 'the same height');
+    const c = SF.makeBody({ ...F, kneeBendR: 40 }); for (const sgn of [1, -1]) for (const yy of [y.knee, y.ankle]) assert(c.poseLeg(sgn, [sgn * 8, yy, 0]).every(Number.isFinite), 'no NaN with only a right key'); assert(Number.isFinite(c.hipDrop), 'a finite drop');
+  });
   SewTests.add('pose: the arm twists and the forearm turns, alike on both sides, and nothing moves at the shoulder', () => {
     const F = SF.FORMS.w, mk = o => SF.makeBody({ ...F, armOut: 10, armFwd: 0, elbow: 90, ...o });
     const a = mk({}), b = mk({ armTwist: 60 }), c = mk({ armTwist: -45 });

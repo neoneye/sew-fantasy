@@ -151,7 +151,9 @@ const SF = {};
     // each hand bent round the other arm
     'Arms folded': { armOut: 3, armFwd: 50, armTwist: 90, elbow: 91, wrist: 45, fingers: 50, armOutR: 3, armFwdR: 30, armTwistR: 84, elbowR: 85, stance: 8, stanceR: 8 },
     // standing, the hands rest on the front of the thighs, palms on them
-    'Hands on knees': { armOut: 3, armFwd: 4, elbow: 10, forearmTurn: -90, wrist: -1, fingers: 30, stance: 10 } };
+    'Hands on knees': { armOut: 3, armFwd: 4, elbow: 10, forearmTurn: -90, wrist: -1, fingers: 30, stance: 10 },
+    // standing on the right leg, the left knee bent forwards and its foot resting on the toes a little in front, heel up
+    'Knee bent': { armOut: 17, armFwd: 3, elbow: 0, stance: 4, thighFwd: 28, kneeBend: 33, ankleBend: 10, thighFwdR: 0, kneeBendR: 0, ankleBendR: 0 } };
   // Presets. Bust/chest, waist and hip girths of the four figures are rows of the EN 13402-3
   // body-dimension tables (women: drop −16 cm; men: drop −12 cm, which has no hip column, so the men's hip is ours),
   // heights are EN 13402 design heights, and arm lengths are straight, shoulder point to wrist (the standard's, for men 65 and 67, are taped over a bent elbow). Shoulder width, inside
