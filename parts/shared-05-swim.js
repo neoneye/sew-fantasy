@@ -133,7 +133,10 @@
     // His thighs part only a little way either side of the middle under the fullness, so the front's strip narrows that
     // much more, but only over the last few centimetres down to there: above, it keeps its width over the fullness, and the
     // leg openings come in under it.
-    const D0 = 3.6, D = clamp(body.frontMeet + 0.9, D0, 0.85 * SWIM_U), more = 0.48 * smooth(D0, D0 + 2, D);
+    // While the fullness is coming in, his thighs swell in towards the middle well below where they still meet there (they
+    // reach about 1.4 times as far down as the swelling's own drop, 7 cm at the most): it turns under below that, or it ran
+    // through them.
+    const D0 = 3.6, D = clamp(Math.max(body.frontMeet, Math.min(1.4 * (body.frontDrop || 0), 7)) + 0.9, D0, 0.85 * SWIM_U), more = 0.48 * smooth(D0, D0 + 2, D);
     // Turned under and rising to the middle, it is behind his fullness, where his thighs part as anyone's do: over its last
     // stretch there it widens again, to end as wide as the back's end it is sewn to, column by column. (Narrowed on to the
     // seam, every man's crotch seam was a third of anyone's; widened sooner, while still low, it ran into his thighs.)

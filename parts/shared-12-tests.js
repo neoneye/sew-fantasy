@@ -187,7 +187,8 @@
     // from half a centimetre off the middle (closer, the two sides overlap there and are not told apart); each meets the
     // pieces' surfaces, and the frontmost meeting counts. How deep a point lies is read off the ring of one side at its
     // height (the centre plane is no edge: the body goes on into the other side there).
-    const b = SF.makeBody({ ...SF.FORMS.m, pouch: 3 }), b0 = SF.makeBody({ ...SF.FORMS.m, pouch: 0 }), c = b.y.crotch, yTop = c + b.CAPH;
+    // At a little fullness, as the men have and at the most the slider gives: each drafts the cloth a little differently.
+    const b0 = SF.makeBody({ ...SF.FORMS.m, pouch: 0 }), c = b0.y.crotch, yTop = c + b0.CAPH;
     const depthIn = B => { const rings = new Map(); return (x, z, yy) => {
       const key = Math.round(yy * 20); if (!rings.has(key)) { const R = []; for (let i = 0; i < 720; i++) { const Q = B.lower(1, i / 720, key / 20); R.push([Q[0], Q[2]]); } rings.set(key, R); }
       const R = rings.get(key); let inside = false, d = Infinity;
@@ -196,9 +197,10 @@
         if (Math.abs(xi) < 1e-6 && Math.abs(xj) < 1e-6) continue;
         const ex = xj - xi, ez = zj - zi, t = Math.max(0, Math.min(1, ((x - xi) * ex + (z - zi) * ez) / (ex * ex + ez * ez || 1))); d = Math.min(d, Math.hypot(x - xi - t * ex, z - zi - t * ez)); }
       return inside ? d : 0; }; };
-    const inMan = depthIn(b), inPlain = depthIn(b0), xs = [], ys = [];
+    const inPlain = depthIn(b0), men = [0.3, 1, 3].map(pouch => { const b = SF.makeBody({ ...SF.FORMS.m, pouch }); return [b, depthIn(b), pouch]; }), xs = [], ys = [];
     for (let x = 0.5; x <= 4; x += 0.25) xs.push(x); for (let yy = c - 10; yy <= yTop; yy += 0.3) ys.push(yy);
     for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
+      for (const [b, inMan, pouch] of men) {
       const g = SF.buildGarment(id, b, {}), top = new Map();
       for (const p of g.pieces) { if (p.spec.ribbon || p.spec.weld) continue;
         const W = p.nu + 1, H = p.nv + 1, A = p.pos, V = k => [Math.abs(A[3 * k]), A[3 * k + 1], A[3 * k + 2]];
@@ -212,12 +214,12 @@
                 const l0 = ((P1[1] - P2[1]) * (x - P2[0]) + (P2[0] - P1[0]) * (yy - P2[1])) / den, l1 = ((P2[1] - P0[1]) * (x - P2[0]) + (P0[0] - P2[0]) * (yy - P2[1])) / den, l2 = 1 - l0 - l1;
                 if (l0 < -1e-6 || l1 < -1e-6 || l2 < -1e-6) continue;
                 const z = l0 * P0[2] + l1 * P1[2] + l2 * P2[2], k = xi * 1000 + yi; if (z >= 0 && !(top.get(k)?.z > z)) top.set(k, { z, x, yy, piece: p.id }); } } } } }
-      for (const o of top.values()) { const d = inMan(o.x, o.z, o.yy); if (d > 0.3 && inPlain(o.x, o.z, o.yy) === 0) assert(false, `${id} ${o.piece}: ${d.toFixed(1)} cm inside him at ${(o.yy - c).toFixed(1)} cm from the crotch, ${o.x.toFixed(1)} from the centre`); }
+      for (const o of top.values()) { const d = inMan(o.x, o.z, o.yy); if (d > 0.3 && inPlain(o.x, o.z, o.yy) === 0) assert(false, `${id} ${o.piece}, fullness ${pouch}: ${d.toFixed(1)} cm inside him at ${(o.yy - c).toFixed(1)} cm from the crotch, ${o.x.toFixed(1)} from the centre`); }
       // a through-zip and a crotch gusset run under him, where no ray from the front sees them: every point of them, then
       for (const p of g.pieces) { if (p.spec.kind !== 'zip' && p.id !== 'gusset') continue;
         for (let k = 0; k < p.pos.length; k += 3) { const x = Math.abs(p.pos[k]), yy = p.pos[k + 1], z = p.pos[k + 2]; if (x > 4 || yy < c - 10 || yy > yTop) continue;
-          const d = inMan(x, z, yy); if (d > 0.3 && inPlain(x, z, yy) === 0) assert(false, `${id} ${p.id}: ${d.toFixed(1)} cm inside him at ${(yy - c).toFixed(1)} cm from the crotch, ${x.toFixed(1)} from the centre`); } } }
-  });
+          const d = inMan(x, z, yy); if (d > 0.3 && inPlain(x, z, yy) === 0) assert(false, `${id} ${p.id}, fullness ${pouch}: ${d.toFixed(1)} cm inside him at ${(yy - c).toFixed(1)} cm from the crotch, ${x.toFixed(1)} from the centre`); } } } }
+  }, true);
   SewTests.add('body: a man posed keeps his front joined, and his fullness whole', () => {
     // His two sides meet in front well under the crotch line. Posed, the legs swing and bend, but not there: the join
     // stays shut and the fullness goes nowhere, as it does not on a real man spreading his legs.
@@ -234,6 +236,11 @@
       for (const pose of poses) { const none = parting(SF.makeBody({ ...F, ...pose, pouch: 0 }), pose)[0];
         for (const pouch of [0.1, 0.3, 0.6, 1, 2, 3]) { const [w, at] = parting(SF.makeBody({ ...F, ...pose, pouch }), pose);
           assert(pouch < 0.6 ? w <= none + 0.05 : w < 0.3, `${k}, fullness ${pouch}, ${JSON.stringify(pose)}: the two sides part by ${w.toFixed(2)} cm in front, ${at.toFixed(1)} from the crotch`); } } }
+    // With his thighs together (no gap between them) they touch behind the fullness too, and come apart there when he raises one,
+    // as anyone's do: no more with the fullness than without it.
+    for (const gap of [0, 4]) for (const pose of poses.slice(3, 5)) { const none = parting(SF.makeBody({ ...SF.FORMS.m, ...pose, gap, pouch: 0 }), pose)[0];
+      for (const pouch of [0.3, 1, 3]) { const [w, at] = parting(SF.makeBody({ ...SF.FORMS.m, ...pose, gap, pouch }), pose);
+        assert(w <= none + 0.05, `gap ${gap}, fullness ${pouch}, ${JSON.stringify(pose)}: the two sides part by ${w.toFixed(2)} cm in front, ${at.toFixed(1)} from the crotch, more than the ${none.toFixed(2)} without it`); } }
     const F = SF.FORMS.m, c = SF.makeBody(F).y.crotch;
     for (const pose of poses) { const B = SF.makeBody({ ...F, ...pose });
       for (const [x, q] of [[1.5, c - 3], [3, c - 4], [1, c - 6]]) { const z = B.legSurf(x, q, false), P = [x, q, z], L = B.poseLeg(1, P);
@@ -249,7 +256,7 @@
       for (let k = 0; k < ga.pieces.length; k++) { const A = ga.pieces[k].pos, B = gb.pieces[k].pos; let d = 0, at = 0;
         for (let j = 0; j < A.length; j += 3) { const e = Math.hypot(A[j] - B[j], A[j + 1] - B[j + 1], A[j + 2] - B[j + 2]); if (e > d) { d = e; at = A[j + 1] - c; } }
         assert(d < 0.1, `${id} ${ga.pieces[k].id}: moves ${d.toFixed(2)} cm, ${at.toFixed(1)} from the crotch`); } }
-  });
+  }, true);
   SewTests.add('garments: a man’s ribbed cuff stays a smooth ring, his legs together or apart', () => {
     // A short leg's cuff hangs from a hem that goes over the fullness. Round each ring no point is thrown out of it: no
     // step between neighbours is more than six times the usual one (it climbs steeply on to the fullness at the middle).
