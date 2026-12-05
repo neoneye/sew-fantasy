@@ -57,7 +57,7 @@
         // across the centre and down beside the buttons. So this strip is higher on that side and lower on the other.
         const yL = U.vneck ? Math.min(ynF(-a(yN)) - 0.3, yN + 3) /* with a steep V the overlap's top is kept shallow, or it would climb far up one edge of the V and hide it */ : yN, yR = U.vneck ? 2 * yN - yL : yN;
         plTop = u => lerp(yL, yR, u);
-        pieces.push({ id: 'placket', name: U.vneck ? 'Front overlap' : 'Front placket', chart: tc, grain: 0, nu: 4, nv: 44, layer: 0.6, B: lin([-a(yHem), yHem], [a(yHem), yHem]), T: lin([-a(yL), yL], [a(yR), yR]), L: mir(fnq(a, yHem, yL)), R: fnq(a, yHem, yR) }); }
+        pieces.push({ id: 'placket', name: U.vneck ? 'Front overlap' : 'Front placket', chart: tc, grain: 0, nu: 4, nv: 44, layer: 0.6, ends: ['b', 't'] /* a doubled strip, its ends turned in: about 14 cm wide, which the audit's rule for bands only just takes */, B: lin([-a(yHem), yHem], [a(yHem), yHem]), T: lin([-a(yL), yL], [a(yR), yR]), L: mir(fnq(a, yHem, yL)), R: fnq(a, yHem, yR) }); }
       if (U.front === 'buttons') {   // uni.buttons: { n, cols, q0, q1, r, style, gap, colour }: how many in each column, one or two columns, from which height to which, their size and kind, and how far apart the two columns are
         const Bn = U.buttons, qs = Bn && Bn.qs ? Bn.qs /* buttons.qs: their heights given one by one */ : Bn ? Array.from({ length: Bn.n }, (_, i) => lerp(Bn.q0, Bn.q1, Bn.n > 1 ? i / (Bn.n - 1) : 0)) : [y.neck - 3.2, y.bust + 1, y.waist + 1, y.waist - (y.waist - yHem) * 0.45];
         if (!(Bn && Bn.cols === 2)) btnQ = qs;

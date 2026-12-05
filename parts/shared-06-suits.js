@@ -81,10 +81,11 @@
     const short = o.shortZip && (fit.zip | 0) > 0, noThrough = short || !(fit.zip | 0);
     if (noThrough && o.shortZip) {
       const yc = y.crotch, zc = (bk, q) => body.lower(1, bk ? 1 : 0, q)[2], a = zc(false, yc + 0.5) + 1.5, c = zc(true, yc + 0.5) - 1.5;
+      const way = SF.crotchWay(body, a, c, yc - 4.2);   // under a man's fullness, not through it
       const gf = (px, q) => { if (q < 0.35) { const t = q / 0.35, yy = lerp(yc + 5, yc + 0.5, t); return [px, yy, zc(false, yy) + lerp(0.6, 1.5, t)]; }
-        if (q < 0.65) { const t = (q - 0.35) / 0.3; return [px, lerp(yc + 0.5, yc - 4.2, Math.sin(PI * t)), lerp(a, c, t)]; }
+        if (q < 0.65) { const W = way((q - 0.35) / 0.3); return [px, W[0], W[1]]; }
         const t = (q - 0.65) / 0.35, yy = lerp(yc + 0.5, yc + 4, t); return [px, yy, zc(true, yy) - lerp(1.5, 0.6, t)]; };
-      const wd = u => 0.3 + 1.9 * Math.sin(PI * u);
+      const wd = u => 0.3 + 1.9 * Math.sin(PI * u) * (1 - 0.58 * smooth(0, 0.5, body.pouchK));   // narrower on a man: under his fullness his thighs part close to the middle
       pieces.push({ id: 'gusset', name: 'Crotch gusset', chart: { orient: 1, face: -1, f: gf }, grain: 0, nu: 6, nv: 30, small: true, push: P => P, B: lin([-0.3, 0], [0.3, 0]), T: lin([-0.3, 1], [0.3, 1]), L: u => [-wd(u), u], R: u => [wd(u), u] });
     }
     if (short) {
@@ -100,7 +101,14 @@
       for (let i = 0; i <= 12; i++) { const P = shell(back ? PI : 0, lerp(yTop, yW, i / 12)); add([0, P[1], P[2]], [0, 0, sg]); }
       for (let i = 1; i <= 14; i++) add(mid(back, lerp(yW, yc + 0.5, i / 14)), [0, 0, sg], lerp(0.55, 1.5, i / 14));   // further off the body lower down: the tight cloth sits proud of it there, deepest in the cleft
       const a = mid(back, yc + 0.5), c = mid(!back, yc + 0.5), yUnder = yc - 4.2;
-      for (let i = 1; i < 8; i++) { const t = i / 8; add([0, lerp(yc + 0.5, yUnder, Math.sin(PI * t)), lerp(a[2], c[2], t)], [0, -Math.sin(PI * t), sg * Math.cos(PI * t)]); }
+      const way = SF.crotchWay(body, a[2], c[2], yUnder), dir = Math.sign(a[2] - c[2]);   // under a man's fullness, not through it
+      const nrm = t => { const A = way(t - 0.01), B = way(t + 0.01), dy = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dy, dz) || 1, n0 = [0, -Math.sin(PI * t), sg * Math.cos(PI * t)], k = body.pouchK;
+        if (!(k > 0)) return n0; const ny = lerp(n0[1], dir * dz / l, k), nz = lerp(n0[2], -dir * dy / l, k), nl = Math.hypot(ny, nz) || 1; return [0, ny / nl, nz / nl]; };   // the plain way's own normals, as before, turning to his way's as the fullness comes in
+      const onWay = t => { const W = way(t), n = nrm(t); return [0, W[0] + n[1] * 0.55, W[1] + n[2] * 0.55]; };
+      if (!body.pouchOn) for (let i = 1; i < 8; i++) add([0, ...way(i / 8)], nrm(i / 8));
+      else {   // closer on a man, his way being rounded over the fullness (straight between 8 points it cut into him): the points between come off the straight lines on to it as the fullness comes in
+        const ends = [path[path.length - 1], [0, yc + 0.5, c[2] - sg * 1.5]], coarse = k => k === 0 ? ends[0] : k === 8 ? ends[1] : onWay(k / 8), kM = smooth(0, 0.5, body.pouchK);
+        for (let i = 1; i < 24; i++) { const k = Math.floor(i / 3), f = (i % 3) / 3; path.push(f === 0 ? onWay(i / 24) : lerp3(lerp3(coarse(k), coarse(k + 1), f), onWay(i / 24), kM)); } }
       for (let i = 0; i <= 14; i++) add(mid(!back, lerp(yc + 0.5, yW - 1, i / 14)), [0, 0, -sg], lerp(1.5, 0.9, i / 14));
       const out = P => P[1] < yc + 0.2 ? [0, -1, 0] : [0, 0, (P[2] >= (a[2] + c[2]) / 2) === !back ? sg : -sg], id = back ? 'back' : 'front', row = off => ({ p: id, mid: { off, v: [0.01, 0.985] } });   /* off: cm from the centre line, so the rows run parallel to the zip */
       Z = {

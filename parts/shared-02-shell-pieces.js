@@ -13,7 +13,9 @@
         const yy = off + j * DY;
         let base = 0;
         if (yy >= yLow - 1e-9) {
-          const p = body.torso(th, Math.min(yy, body.y.neck), full, soft), e = Math.hypot(p[0], p[2]);
+          const p = body.torso(th, Math.min(yy, body.y.neck), full, soft);
+          if (body.pouchOn && Math.cos(th) > 0 && yy < body.y.crotch + body.CAPH) p[2] += body.frontPouch(p[0], yy, Math.cos(th), p[2]);   // over the front of a man's crotch, as the body is (torso returns a fresh point)
+          const e = Math.hypot(p[0], p[2]);
           // a hanging shell keeps the direction of the widest section above it
           if (e > 0.4 && !(loose > 0 && yy <= hangTop && e + ease < run)) { dx = p[0] / e; dz = p[2] / e; }
           base = e + ease * Math.min(1, e / 1.5);   // where the body closes to nothing (the keel under the crotch) the ease does too, or it would hold front and back apart
@@ -22,6 +24,9 @@
         // Below the torso a hanging shell just keeps falling. A close one (loose < 1) lets go of the body little by little from
         // the hips down and falls on from what it has at the crotch; going over to the hips' full width there made a ledge.
         if (yy <= hangTop) { run = Math.max(run, base); if (yy >= yLow - 1e-9) last = g = lerp(base, run, close ? lerp(loose, 0.6, smooth(body.y.hip, yLow, yy)) : loose); else g = close ? last : loose > 0 ? run : 0; }
+        // Below the torso a man's fullness goes on down between his thighs: a shell that falls on there goes over it, and on
+        // down from it (as far out as it had to come there)
+        if (yy < yLow && g > 0 && dz > 0.2 && body.pouchOn) { const need = (body.pouchZ(dx * g, yy) + ease) / dz; if (need > g) { g = need; run = Math.max(run, g); last = Math.max(last, g); } }
         g += flare * Math.max(0, flareTop - yy);
         px[j * NT + i] = dx * g; pz[j * NT + i] = dz * g; ang[j * NT + i] = Math.atan2(dx, dz); hung[j * NT + i] = loose > 0 && yy <= hangTop ? 1 : 0;
       }
@@ -45,6 +50,25 @@
     };
   };
 
+  // -------- the way under the crotch along the centre line, from depth zA at the front (or back) end, yc + 0.5, down
+  // to yDip in the middle and up to depth zC at the other end: t 0…1 → [y, z]. A woman's (and a man's without fullness)
+  // is the plain arc it always was. Over a man's fullness, straight across went through him: on that side the way first
+  // runs down his front, off as far from it as it starts, to under where his thighs part in front (the body's frontMeet),
+  // and only then turns under, never higher than the plain arc there. It comes in with the fullness.
+  SF.crotchWay = (body, zA, zC, yDip) => {
+    const yc = body.y.crotch, y0 = yc + 0.5, arc = t => [lerp(y0, yDip, Math.sin(PI * t)), lerp(zA, zC, t)];
+    const wM = body.pouchOn ? smooth(0, 0.5, body.pouchK) : 0;
+    if (wM <= 0) return arc;
+    const fromFront = zA > zC, zS = fromFront ? zA : zC, zE = fromFront ? zC : zA, meet = Math.max(0.6, body.frontMeet), yB = yc - meet - lerp(2.2, 0.6, smooth(3, 6, meet)), tF = 0.4;   // further under while his sides meet only a little way down: a little out from the middle the body reaches lower then
+    const front = yy => { let z = null; for (const x of [0.05, 0.35]) { const s = body.legSurf(x, yy, false); if (s !== null && (z === null || s > z)) z = s; } return z === null ? body.lower(1, 0, yy)[2] : z; };
+    const off = zS - front(y0), zLow = front(yc - meet + 0.3), zF = Math.max(front(yB + 0.6), zLow) + off;   // the gap kept off his front, as at the start
+    const arcY = z => lerp(y0, yDip, Math.sin(PI * clamp((z - zS) / (zE - zS), 0, 1)));   // the plain arc's height at that depth
+    const way = t => { if (t <= tF) { const u = t / tF, yy = lerp(y0, yB, u * u * (3 - 2 * u)); return [yy, Math.max(front(Math.max(yy, yB + 0.6)), zLow) + off * (1 - 0.3 * u)]; }
+      const u = (t - tF) / (1 - tF), z = lerp(zF - off * 0.3, zE, u); return [Math.min(lerp(yB, y0, u * u), arcY(z)), z]; };
+    const his = fromFront ? way : t => way(1 - t);
+    return wM >= 1 ? his : t => { const A = arc(t), B = his(t); return [lerp(A[0], B[0], wM), lerp(A[1], B[1], wM)]; };
+  };
+
   // -------- charts: f(p, q) → 3D. orient = +1 when ∂p × ∂q points out of the body.
   const torsoChart = shell => ({ f: shell, orient: 1, yq: true });
   // One side of the lower body. p: 0 = centre front / inside leg, 0.5 = side seam, 1 = centre back / inside leg.
@@ -55,9 +79,9 @@
     const surf = worn => (p, q) => {
         const S = legG(Math.min(q, yc));
         // the cloth follows the thigh in to the centre line under the crotch, as the body does
-        const pe = worn ? body.pEff(p, q) : p, cs = Math.cos(TAU * pe), lx = body.ringX(S, cs, Math.min(q, yc), -0.5), sn = Math.sin(TAU * pe);
+        const pe = worn ? body.pEff(p, q) : p, cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe), lx = body.ringX(S, cs, Math.min(q, yc) + (body.pouchOn && sn > 0 ? 3 * smooth(0, 0.4, sn) * body.pouchK : 0), -0.5, sn);   // sn: on a man the cloth meets lower in front, over his fullness, as the body does, and a little lower still (its leg is wider, and parted above where his do). The lowering starts right at the inside seam: started further round, the cloth's corner there lay a little inside his, where his legs part under the fullness
         const L = [sgn * lx, q, body.hipBack(lx, S.cz + S.rz * sn - body.legBack(p, q), sn, q, S.ease + 0.3, S.sharp || 9, S.cx + S.rx)];   // the cheek runs down on to the back of the thigh, and the cloth with it
-        if (q <= yc) return L;
+        if (q <= yc) { L[2] += body.frontPouch(lx, q, Math.max(Math.min(1, 2 * sn), clamp((L[2] - S.cz) / 3, 0, 1)), L[2], S.ease + 0.3); return L; }   // over the front of a man's crotch, as the body is: all of it a little further round on to the inside than the body takes it (the cloth reaches past the centre line there), and wherever the cloth lies well in front of the leg's middle
         const T = shell(sgn * body.thOf(p, q), q), s = (q - yc) / BZ;
         if (s >= 1) return T;
         const B = lerp3(L, T, body.blendB(p, s)), half = lerp(S.cx + S.rx, shell(PI / 2, q)[0], body.blendB(0.5, s));
@@ -65,7 +89,7 @@
         // cloth is the shell's: had it held to the end, the cloth stepped in there all at once, a ledge right round the hips.
         const k = 1 - smooth(0.45, 1, s);
         if (sn < 0) B[2] = lerp(B[2], Math.min(B[2], body.backOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, -sn * 9) * k);
-        else B[2] = lerp(B[2], Math.max(B[2], body.frontOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, sn * 9) * k);
+        else { B[2] = lerp(B[2], Math.max(B[2], body.frontOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, sn * 9) * k); B[2] += body.frontPouch(B[0], q, sn, B[2], S.ease + 0.3); }
         return B;
     };
     // f0 is the drafted surface at rest, which the flat pattern is unrolled from; f is the worn surface in the figure's pose

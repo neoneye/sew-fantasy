@@ -64,7 +64,7 @@ function uiMeasures() {
   slider(pp, { label: 'Head turn', min: -70, max: 70, step: 1, unit: '°' }, () => S.headTurn, v => { poseAnim = null; S.headTurn = v; needBody = true; });
   slider(pp, { label: 'Head nod', min: -25, max: 25, step: 1, unit: '°' }, () => S.headNod, v => { poseAnim = null; S.headNod = v; needBody = true; });
   const lp = $('legsP'); lp.innerHTML = '';
-  rr(lp, () => { for (const d of SF.LEGS) S.M[d.key] = rnd(d); }, () => { for (const d of SF.LEGS) S.M[d.key] = F0[d.key] ?? d.def; });
+  rr(lp, () => { for (const d of SF.LEGS) if (!d.keep) S.M[d.key] = rnd(d); }, () => { for (const d of SF.LEGS) S.M[d.key] = F0[d.key] ?? d.def; });
   for (const d of SF.LEGS) slider(lp, d, () => S.M[d.key] ?? d.def, v => { S.M[d.key] = v; needBody = true; });
   const bp = $('bustP'); bp.innerHTML = '';
   rr(bp, () => { for (const d of SF.BUST) S.M[d.key] = rnd(d); }, () => { for (const d of SF.BUST) S.M[d.key] = F0[d.key] ?? d.def; });

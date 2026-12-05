@@ -1068,10 +1068,10 @@
     for (const b of SF.bandJoins(g)) if (b.to.length) { put(b.band[0], b.band[1], 'join'); for (const [id, sg] of b.to) put(id, sg, 'join'); }
     const out = [], selfEdged = g.ops.some(o => o.selfEdged);   /* metal mesh: every edge is a finished row of rings */
     for (const p of g.pieces) { if (p.spec.ribbon || p.spec.kind === 'zip') continue;
-      const free = p.spec.free === true || selfEdged ? null : new Set(p.spec.free || []), fold = new Set(p.spec.fold || []);
+      const free = p.spec.free === true || selfEdged ? null : new Set(p.spec.free || []), fold = new Set(p.spec.fold || []), ends = new Set(p.spec.ends || []);   /* ends: a strip's short ends, turned in, that the pattern names itself */
       const sideLen = (side, a, b) => { let L = 0, q = null; for (let k = 0; k <= 24; k++) { const t = a + (b - a) * k / 24, c = p.flatAt(side === 'L' ? 0 : side === 'R' ? 1 : t, side === 'B' ? 0 : side === 'T' ? 1 : t); if (q) L += Math.hypot(c[0] - q[0], c[1] - q[1]); q = c; } return L; };
       for (const side of ['L', 'R', 'B', 'T']) { const own = side.toLowerCase(), named = Object.entries(p.spec.segs || {}).filter(e => e[1][0] === side).map(e => ({ name: e[0], a: Math.min(e[1][1], e[1][2]), b: Math.max(e[1][1], e[1][2]) }));
-        const all = [...named, { name: own, a: 0, b: 1 }], disp = sg => free === null || free.has(sg) ? 'free' : fold.has(sg) ? 'fold' : used.get(p.id + '.' + sg) || (applied.has(p.id) ? 'stitched' : '');
+        const all = [...named, { name: own, a: 0, b: 1 }], disp = sg => free === null || free.has(sg) ? 'free' : fold.has(sg) ? 'fold' : ends.has(sg) ? 'ends' : used.get(p.id + '.' + sg) || (applied.has(p.id) ? 'stitched' : '');
         const whole = disp(own), parts = named.length ? named : [{ name: own, a: 0, b: 1 }];
         // the stretches of this side that no named edge covers count as well
         if (named.length) { const cuts = [...new Set([0, 1, ...named.flatMap(n => [n.a, n.b])])].sort((x, y) => x - y); for (let i = 1; i < cuts.length; i++) { const m = (cuts[i - 1] + cuts[i]) / 2; if (!named.some(n => m > n.a && m < n.b)) parts.push({ name: own, a: cuts[i - 1], b: cuts[i], rest: true }); } }

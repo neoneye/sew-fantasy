@@ -126,22 +126,44 @@
     };
     // Below the crotch line the cloth first follows the body down to where the thighs part (D cm), then turns
     // under and runs level to the middle.
-    const D = 3.6, tD = D / SWIM_U;
+    // On a man they meet lower in front, under his fullness, and the cloth goes down over it as far before it turns under.
+    // Only the front: at the back his thighs part where anyone's do, and the cloth turns under there as before. Under the
+    // fullness, the front's strip rises again as it goes back, to meet the back's in the middle: level at that depth, it ran
+    // through his thighs, which have parted there.
+    // His thighs part only a little way either side of the middle under the fullness, so the front's strip narrows that
+    // much more, but only over the last few centimetres down to there: above, it keeps its width over the fullness, and the
+    // leg openings come in under it.
+    const D0 = 3.6, D = clamp(body.frontMeet + 0.9, D0, 0.85 * SWIM_U), more = 0.48 * smooth(D0, D0 + 2, D);
+    // Turned under and rising to the middle, it is behind his fullness, where his thighs part as anyone's do: over its last
+    // stretch there it widens again, to end as wide as the back's end it is sewn to, column by column. (Narrowed on to the
+    // seam, every man's crotch seam was a third of anyone's; widened sooner, while still low, it ran into his thighs.)
+    const xAt = (th, t, E) => { const back = Math.cos(th) < 0, tD = (back ? D0 : D) / SWIM_U, x = E[0] * (1 - 0.3 * smooth(0, tD, t));
+      if (back || !body.pouchOn) return x;
+      const xs = x - E[0] * more * smooth(tD - 2.5 / SWIM_U, tD, t);
+      return t <= tD ? xs : lerp(xs, 0.7 * hugAt(PI - th, yc)[0], smooth(0.75, 1, (t - tD) / (1 - tD))); };
     // Where the thighs part, the depth of a thigh changes fast near its inner edge, where the ring turns from back to front; taken
     // there, the cloth crumpled across the crotch, back and forth by several centimetres between neighbouring columns. Across the
     // gap and the edge it keeps the depth from a little way round on to the thigh instead.
-    const bodyZ = (x, yy, back) => { const xs = Math.max(body.lower(1, 0, yy)[0], body.lower(1, 1, yy)[0]) + 1.2; return body.legSurf(Math.max(Math.abs(x), xs), yy, back) ?? zmid; };
+    // (Over a man's fullness the front lies on the body where it is: the depth from round on the thigh would cut through it.)
+    const bodyZ = (x, yy, back) => { const xs = Math.max(body.lower(1, 0, yy)[0], body.lower(1, 1, yy)[0]) + 1.2, z = body.legSurf(Math.max(Math.abs(x), xs), yy, back) ?? zmid;
+      if (back || !body.pouchOn) return z; const zc = body.legSurf(x, yy, false); return zc === null ? z : Math.max(z, zc); };
     const shell = (th, yy) => {
       if (yy >= yc) return hugAt(th, yy);
-      const E = hugAt(th, yc), back = Math.cos(th) < 0, t = clamp((yc - yy) / SWIM_U, 0, 1);
-      const sg = (back ? -1 : 1) * (0.6 + 0.5 * Math.min(1, t / (0.4 * tD))), x = E[0] * (1 - 0.3 * smooth(0, tD, t));   // the strip narrows a little as it goes between the thighs
+      const E = hugAt(th, yc), back = Math.cos(th) < 0, t = clamp((yc - yy) / SWIM_U, 0, 1), Dk = back ? D0 : D, tD = Dk / SWIM_U;
+      const sg = (back ? -1 : 1) * (0.6 + 0.5 * Math.min(1, t / (0.4 * tD))), x = xAt(th, t, E);   // the strip narrows a little as it goes between the thighs
       if (t <= tD) return [x, yy, bodyZ(x, yy, back) + sg];
       const u = (t - tD) / (1 - tD);
-      return [x, yc - D - 0.4 * Math.sin(PI * u / 2), lerp(bodyZ(x, yc - D, back) + sg, zmid, u)];
+      return [x, lerp(yc - Dk, yc - D0, u * u) - 0.4 * Math.sin(PI * u / 2), lerp(bodyZ(x, yc - Dk, back) + sg, zmid, u)];
     };
     // For the pattern the crotch strip is level from side to side. Worn, it is pushed in and out by the thighs; measured
     // along that, it came out three times as wide as it is, with a spike on each side.
-    const flat = (th, yy) => { if (yy >= yc) return shell(th, yy); const E = hugAt(th, yc); return [E[0] * (1 - 0.3 * smooth(0, tD, clamp((yc - yy) / SWIM_U, 0, 1))), yy, E[2]]; };
+    // Over a man's fullness the strip's depth at the crotch line curves far round it; where the strip is narrowed under him,
+    // the pattern shrinks that curve towards its middle in depth as much as across.
+    const zMid = { true: hugAt(PI, yc)[2], false: hugAt(0, yc)[2] };
+    const flat = (th, yy) => { if (yy >= yc) return shell(th, yy); const E = hugAt(th, yc), back = Math.cos(th) < 0, t = clamp((yc - yy) / SWIM_U, 0, 1), x = xAt(th, t, E);
+      if (!body.pouchOn || !E[0]) return [x, yy, E[2]];
+      const s = x / (E[0] * (1 - 0.3 * smooth(0, (back ? D0 : D) / SWIM_U, t)));   // the share the fullness narrows it by
+      return [x, yy, zMid[back] + (E[2] - zMid[back]) * s]; };
     // worn, it follows the legs' stance as the body under it does; the pattern is unrolled from the resting shape
     return { shell, chart: { flat, f: (th, q) => { const P = shell(th, q); return body.poseLeg(P[0] >= 0 ? 1 : -1, P); }, f0: shell, orient: 1, yq: true } };
   };

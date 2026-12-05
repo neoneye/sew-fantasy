@@ -161,6 +161,116 @@
     const across = g => { const A = g.byId.frontL.flatAt(0, 0.6), B = g.byId.frontL.flatAt(1, 0.6); return Math.abs(B[0] - A[0]); };   /* halfway up the thigh: the whole width of the piece is that of its fork */
     assert(across(jb) > across(ja) + 5 && jb.byId.frontL.w > ja.byId.frontL.w + 1, 'wider thighs make a wider trouser leg');
   });
+  SewTests.add('body: a man is full at the front of the crotch, a woman is not', () => {
+    for (const [k, F] of Object.entries(SF.FORMS)) assert(F.sex === 'Man' ? F.pouch > 0 : !F.pouch, `${k}: ${F.sex} with front fullness ${F.pouch}`);
+    const F = SF.FORMS.m, a = SF.makeBody({ ...F, pouch: 0 }), b = SF.makeBody(F), c = b.y.crotch, front = (B, q, x = 0.4) => B.legSurf(x, q, false);
+    let top = -Infinity, at = 0; for (let q = c - 8; q < c + b.CAPH; q += 0.1) { const z = front(b, q); if (z !== null && z > top) { top = z; at = q - c; } }
+    assertNear(top - front(a, c), F.pouch, 0.15, 'as full as asked, in front of the front at the crotch line');
+    assert(at > -4.5 && at < -2.5, `fullest a little under the crotch line (${at.toFixed(1)})`);
+    assert(front(b, c - 6) !== null && front(a, c - 6) === null && front(b, c - 10) === null, 'his thighs meet lower in front, under it, and part below');
+    assertNear(front(b, c + b.CAPH + 0.2), front(a, c + b.CAPH + 0.2), 1e-9, 'none above the top of the thighs');
+    for (const q of [c - 2, c + 1]) assertNear(front(b, q, 9), front(a, q, 9), 0.02, 'at the centre only, not across the thighs');
+    const little = SF.makeBody({ ...F, pouch: 0.1 }); assert(Math.abs(front(little, c + 1) - front(a, c + 1)) < 0.05, 'a little is a little');
+    assertNear(b.girth(b.y.hip), F.hip, 0.5, 'the hip girth is kept');
+    const w = SF.FORMS.w, w0 = SF.makeBody(w), w1 = SF.makeBody({ ...w, pouch: 0 });
+    for (const p of [0.05, 0.15, 0.25]) for (const dq of [-3, 0, 1, 3]) assert(w0.lower(1, p, w0.y.crotch + dq)[2] === w1.lower(1, p, w1.y.crotch + dq)[2], 'the woman is as before');
+    // smooth over it, at the fullest the slider allows: no corner round a row or down a column
+    const B = SF.makeBody({ ...F, pouch: 3 }), e = 1e-4, z = (p, q) => B.lower(1, p, q)[2];
+    for (let q = c - 9; q < c + B.CAPH; q += 0.25) for (let p = 0.005; p < 0.5; p += 0.0025) {
+      const dp = Math.abs(z(p + e, q) - 2 * z(p, q) + z(p - e, q)), dq = p < 0.15 ? 0 : Math.abs(z(p, q + 20 * e) - 2 * z(p, q) + z(p, q - 20 * e));   // the strip under the crotch turns level at the crotch line by design
+      assert(dp < 2e-3 && dq < 2e-3, `a corner in the front at p ${p.toFixed(4)}, ${(q - c).toFixed(2)} from the crotch (${dp.toFixed(4)}, ${dq.toFixed(4)})`); }
+  });
+  SewTests.add('garments: the cloth goes over the front of a man’s crotch, not through it', () => {
+    // Seen from the front, where the man's fullness is, the outermost cloth is never inside him: inside him, but not inside
+    // the same man without it. (Cloth that lies inside him behind cloth of its own is not seen: a close-cut leg follows his
+    // whole surface, and that runs on behind the fullness, as the body's own does.) Rays run straight back from the front,
+    // from half a centimetre off the middle (closer, the two sides overlap there and are not told apart); each meets the
+    // pieces' surfaces, and the frontmost meeting counts. How deep a point lies is read off the ring of one side at its
+    // height (the centre plane is no edge: the body goes on into the other side there).
+    const b = SF.makeBody({ ...SF.FORMS.m, pouch: 3 }), b0 = SF.makeBody({ ...SF.FORMS.m, pouch: 0 }), c = b.y.crotch, yTop = c + b.CAPH;
+    const depthIn = B => { const rings = new Map(); return (x, z, yy) => {
+      const key = Math.round(yy * 20); if (!rings.has(key)) { const R = []; for (let i = 0; i < 720; i++) { const Q = B.lower(1, i / 720, key / 20); R.push([Q[0], Q[2]]); } rings.set(key, R); }
+      const R = rings.get(key); let inside = false, d = Infinity;
+      for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, zi] = R[i], [xj, zj] = R[j];
+        if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+        if (Math.abs(xi) < 1e-6 && Math.abs(xj) < 1e-6) continue;
+        const ex = xj - xi, ez = zj - zi, t = Math.max(0, Math.min(1, ((x - xi) * ex + (z - zi) * ez) / (ex * ex + ez * ez || 1))); d = Math.min(d, Math.hypot(x - xi - t * ex, z - zi - t * ez)); }
+      return inside ? d : 0; }; };
+    const inMan = depthIn(b), inPlain = depthIn(b0), xs = [], ys = [];
+    for (let x = 0.5; x <= 4; x += 0.25) xs.push(x); for (let yy = c - 10; yy <= yTop; yy += 0.3) ys.push(yy);
+    for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
+      const g = SF.buildGarment(id, b, {}), top = new Map();
+      for (const p of g.pieces) { if (p.spec.ribbon || p.spec.weld) continue;
+        const W = p.nu + 1, H = p.nv + 1, A = p.pos, V = k => [Math.abs(A[3 * k]), A[3 * k + 1], A[3 * k + 2]];
+        for (let j = 0; j + 1 < H; j++) for (let u = 0; u + 1 < W; u++) { const a = j * W + u, q = [V(a), V(a + 1), V(a + W + 1), V(a + W)];
+          for (const [P0, P1, P2] of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) {
+            const x0 = Math.min(P0[0], P1[0], P2[0]), x1 = Math.max(P0[0], P1[0], P2[0]), y0 = Math.min(P0[1], P1[1], P2[1]), y1 = Math.max(P0[1], P1[1], P2[1]);
+            if (x1 < 0.5 || x0 > 4 || y1 < c - 10 || y0 > yTop) continue;
+            const den = (P1[1] - P2[1]) * (P0[0] - P2[0]) + (P2[0] - P1[0]) * (P0[1] - P2[1]); if (Math.abs(den) < 1e-9) continue;
+            for (let xi = 0; xi < xs.length; xi++) { const x = xs[xi]; if (x < x0 || x > x1) continue;
+              for (let yi = 0; yi < ys.length; yi++) { const yy = ys[yi]; if (yy < y0 || yy > y1) continue;
+                const l0 = ((P1[1] - P2[1]) * (x - P2[0]) + (P2[0] - P1[0]) * (yy - P2[1])) / den, l1 = ((P2[1] - P0[1]) * (x - P2[0]) + (P0[0] - P2[0]) * (yy - P2[1])) / den, l2 = 1 - l0 - l1;
+                if (l0 < -1e-6 || l1 < -1e-6 || l2 < -1e-6) continue;
+                const z = l0 * P0[2] + l1 * P1[2] + l2 * P2[2], k = xi * 1000 + yi; if (z >= 0 && !(top.get(k)?.z > z)) top.set(k, { z, x, yy, piece: p.id }); } } } } }
+      for (const o of top.values()) { const d = inMan(o.x, o.z, o.yy); if (d > 0.3 && inPlain(o.x, o.z, o.yy) === 0) assert(false, `${id} ${o.piece}: ${d.toFixed(1)} cm inside him at ${(o.yy - c).toFixed(1)} cm from the crotch, ${o.x.toFixed(1)} from the centre`); }
+      // a through-zip and a crotch gusset run under him, where no ray from the front sees them: every point of them, then
+      for (const p of g.pieces) { if (p.spec.kind !== 'zip' && p.id !== 'gusset') continue;
+        for (let k = 0; k < p.pos.length; k += 3) { const x = Math.abs(p.pos[k]), yy = p.pos[k + 1], z = p.pos[k + 2]; if (x > 4 || yy < c - 10 || yy > yTop) continue;
+          const d = inMan(x, z, yy); if (d > 0.3 && inPlain(x, z, yy) === 0) assert(false, `${id} ${p.id}: ${d.toFixed(1)} cm inside him at ${(yy - c).toFixed(1)} cm from the crotch, ${x.toFixed(1)} from the centre`); } } }
+  });
+  SewTests.add('body: a man posed keeps his front joined, and his fullness whole', () => {
+    // His two sides meet in front well under the crotch line. Posed, the legs swing and bend, but not there: the join
+    // stays shut and the fullness goes nowhere, as it does not on a real man spreading his legs.
+    // Every man, with some fullness or much, and with one thigh raised as far as it goes. While the fullness is only
+    // coming in (below 0.6), his front is part way to a woman's, whose bridge parts with a raised thigh: it parts no more
+    // than it does with no fullness at all.
+    const parting = (B, pose) => { const c = B.y.crotch, cz = B.legSect(c).cz; let w = 0, at = 0;
+      // (the bridge under the crotch, from the back up to 5 cm in front of the hips, parts a little as it always has: anyone's does)
+      for (let q = c - 9; q <= c - 0.5; q += 0.25) for (let p = 0; p <= 0.3; p += 0.0025) { const P = B.lower(1, p, q); if (Math.abs(P[0]) > 1e-3 || P[2] < cz + 5) continue;   // (fine: where the sides part, the join runs back to 5 cm only for a step or two)
+        const L = B.poseLeg(1, P), R = B.poseLeg(-1, [-P[0], P[1], P[2]]), d = Math.hypot(L[0] - R[0], L[1] - R[1], L[2] - R[2]); if (d > w) { w = d; at = q - c; } }
+      return [w, at]; };
+    const poses = [{ stance: 60 }, { thighFwd: 40, thighFwdR: 0 }, { stance: 40, kneeBend: 60, thighFwd: 30 }, { thighFwd: 90, thighFwdR: 0 }, { thighFwd: 0, thighFwdR: 90 }, { thighFwd: 90, kneeBend: 90 }];
+    for (const [k, F] of Object.entries(SF.FORMS)) { if (F.sex !== 'Man') continue;
+      for (const pose of poses) { const none = parting(SF.makeBody({ ...F, ...pose, pouch: 0 }), pose)[0];
+        for (const pouch of [0.1, 0.3, 0.6, 1, 2, 3]) { const [w, at] = parting(SF.makeBody({ ...F, ...pose, pouch }), pose);
+          assert(pouch < 0.6 ? w <= none + 0.05 : w < 0.3, `${k}, fullness ${pouch}, ${JSON.stringify(pose)}: the two sides part by ${w.toFixed(2)} cm in front, ${at.toFixed(1)} from the crotch`); } } }
+    const F = SF.FORMS.m, c = SF.makeBody(F).y.crotch;
+    for (const pose of poses) { const B = SF.makeBody({ ...F, ...pose });
+      for (const [x, q] of [[1.5, c - 3], [3, c - 4], [1, c - 6]]) { const z = B.legSurf(x, q, false), P = [x, q, z], L = B.poseLeg(1, P);
+        assert(Math.hypot(L[0] - x, L[1] - q, L[2] - z) < 0.5, `${JSON.stringify(pose)}: the fullness moves with the leg at ${x}, ${(q - c).toFixed(0)}`); } }
+  });
+  SewTests.add('body and garments: the fullness comes in gently from nothing', () => {
+    // From none to a fifth of the slider's first step, nothing jumps: not the body, not a garment drafted on it.
+    const F = SF.FORMS.m, a = SF.makeBody({ ...F, pouch: 0 }), b = SF.makeBody({ ...F, pouch: 0.02 }), c = a.y.crotch;
+    for (let q = c - 10; q < c + a.CAPH; q += 0.25) for (let p = 0; p <= 1; p += 0.005) { const A = a.lower(1, p, q), B = b.lower(1, p, q), d = Math.hypot(A[0] - B[0], A[2] - B[2]);
+      assert(d < 0.1, `the body moves ${d.toFixed(2)} cm at p ${p.toFixed(3)}, ${(q - c).toFixed(2)} from the crotch`); }
+    for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
+      const ga = SF.buildGarment(id, a, {}), gb = SF.buildGarment(id, b, {});
+      for (let k = 0; k < ga.pieces.length; k++) { const A = ga.pieces[k].pos, B = gb.pieces[k].pos; let d = 0, at = 0;
+        for (let j = 0; j < A.length; j += 3) { const e = Math.hypot(A[j] - B[j], A[j + 1] - B[j + 1], A[j + 2] - B[j + 2]); if (e > d) { d = e; at = A[j + 1] - c; } }
+        assert(d < 0.1, `${id} ${ga.pieces[k].id}: moves ${d.toFixed(2)} cm, ${at.toFixed(1)} from the crotch`); } }
+  });
+  SewTests.add('garments: a man’s ribbed cuff stays a smooth ring, his legs together or apart', () => {
+    // A short leg's cuff hangs from a hem that goes over the fullness. Round each ring no point is thrown out of it: no
+    // step between neighbours is more than six times the usual one (it climbs steeply on to the fullness at the middle).
+    for (const pouch of [1, 3]) for (const pose of [{}, { stance: 60 }]) { const g = SF.buildGarment('knitshorts', SF.makeBody({ ...SF.FORMS.m, ...pose, pouch }), {});
+      for (const id of ['cuffL', 'cuffR']) { const p = g.byId[id], W = p.nu + 1, A = p.pos;
+        for (let j = 0; j <= p.nv; j++) { const st = []; for (let i = 0; i < p.nu; i++) { const a = 3 * (j * W + i), b = a + 3; st.push(Math.hypot(A[b] - A[a], A[b + 1] - A[a + 1], A[b + 2] - A[a + 2])); }
+          const usual = [...st].sort((x, y) => x - y)[st.length >> 1]; assert(Math.max(...st) < 6 * usual, `fullness ${pouch} ${JSON.stringify(pose)} ${id}: a step of ${Math.max(...st).toFixed(1)} cm round row ${j} (usually ${usual.toFixed(2)})`); } } }
+  });
+  SewTests.add('garments: the way under a man’s crotch has no step', () => {
+    // the suits' gusset and through-zip run this way: along it, and as the fullness grows, it moves without a jump (as the
+    // fullness comes in his thighs come to meet lower, quickly, and the way goes down his front with them: some centimetre
+    // for each hundredth of fullness then, on a man of middling height)
+    for (const [k, F] of Object.entries(SF.FORMS)) { if (F.sex !== 'Man') continue; let last = null;
+      for (let f = 0; f <= 3.0001; f += 0.01) { const B = SF.makeBody({ ...F, pouch: f }), yc = B.y.crotch, a = B.lower(1, 0, yc + 0.5)[2] + 1.5, cz = B.lower(1, 1, yc + 0.5)[2] - 1.5;
+        for (const [zA, zC] of [[a, cz], [cz, a]]) { const way = SF.crotchWay(B, zA, zC, yc - 4.2), P = [], st = [];   // a step: much further than the steps either side of it
+          for (let t = 0; t <= 1.0001; t += 0.002) P.push(way(t)); for (let j = 1; j < P.length; j++) st.push(Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]));
+          for (let j = 1; j + 1 < st.length; j++) assert(st[j] < 2 * Math.max(st[j - 1], st[j + 1]) + 0.05, `${k} at ${f.toFixed(2)}: a step of ${st[j].toFixed(2)} cm at ${(0.002 * (j + 1)).toFixed(3)}`); }
+        const now = [0.2, 0.4, 0.6].map(t => SF.crotchWay(B, a, cz, yc - 4.2)(t));
+        if (last) for (let j = 0; j < 3; j++) assert(Math.hypot(now[j][0] - last[j][0], now[j][1] - last[j][1]) < F.height / 170, `${k}: the way jumps between fullness ${(f - 0.01).toFixed(2)} and ${f.toFixed(2)}`);
+        last = now; } }
+  });
   SewTests.add('body: no crease where the thighs run into the hips, and no line round them at the crotch', () => {
     // where the thigh opens out into the hip section the back lies on the hip's own outline (a straight blend between them
     // cut a crease across each cheek), the surface does not turn a corner at the crotch line (a line round the seat), and

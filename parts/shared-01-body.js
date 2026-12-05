@@ -82,6 +82,7 @@ const SF = {};
     { key: 'seatHigh', label: 'Buttocks: fullness above', min: 4, max: 14, step: 0.5, def: 9 },
     { key: 'seatLow', label: 'Buttocks: fullness below', min: 4, max: 12, step: 0.5, def: 7 },
     { key: 'seatCleft', label: 'Buttocks: depth of the cleft', min: 0, max: 3, step: 0.1, def: 1.2 },
+    { key: 'pouch', label: 'Front of the crotch: fullness', min: 0, max: 3, step: 0.1, def: 0, keep: true },   // keep: Randomize leaves it as the figure has it (a man's, or none)
     { key: 'gap', label: 'Gap between the thighs, as a share of the hip width', min: 0, max: 24, step: 1, def: 8, unit: '%' },
     { key: 'thigh', label: 'Thigh', min: 70, max: 150, step: 1, def: 100, unit: '%' },
     { key: 'knee', label: 'Knee', min: 70, max: 150, step: 1, def: 100, unit: '%' },
@@ -169,31 +170,31 @@ const SF = {};
   // body-dimension tables (women: drop −16 cm; men: drop −12 cm, which has no hip column, so the men's hip is ours),
   // heights are EN 13402 design heights, and arm lengths are straight, shoulder point to wrist (the standard's, for men 65 and 67, are taped over a bent elbow). Shoulder width, inside
   // leg and the shape sliders are this page's own proportions.
-  const shape = (o = {}) => ({ bust: 0, bustDist: 18, bustHeight: 0, bustSpread: 100, bustLow: 5, bustHigh: 6.5, underRatio: 92, seat: 2, seatApart: 45, seatHeight: 0, seatSpread: 100, seatHigh: 9, seatLow: 7, seatCleft: 1.2, gap: 8, thigh: 100, knee: 100, calf: 100, ankle: 100, head: 100, ...o });
+  const shape = (o = {}) => ({ bust: 0, bustDist: 18, bustHeight: 0, bustSpread: 100, bustLow: 5, bustHigh: 6.5, underRatio: 92, seat: 2, seatApart: 45, seatHeight: 0, seatSpread: 100, seatHigh: 9, seatLow: 7, seatCleft: 1.2, pouch: 0, gap: 8, thigh: 100, knee: 100, calf: 100, ankle: 100, head: 100, ...o });
   SF.FORMS = {
     w: { name: 'Woman M', sex: 'Woman', size: 'Medium', std: 'EN 13402: bust 92', height: 168, chest: 92, waist: 76, hip: 100, shoulder: 38.5, inseam: 78, arm: 58, ...shape({ bust: 3.6, bustDist: 17.5, underRatio: 85, seat: 2.6 }) },
-    m: { name: 'Man M', sex: 'Man', size: 'Medium', std: 'EN 13402: chest 100', height: 176, chest: 100, waist: 88, hip: 102, shoulder: 45, inseam: 81, arm: 62, ...shape({ bustDist: 20, underRatio: 95, seat: 2, seatHeight: 1, seatSpread: 90, seatLow: 6.5, seatCleft: 1 }) },
+    m: { name: 'Man M', sex: 'Man', size: 'Medium', std: 'EN 13402: chest 100', height: 176, chest: 100, waist: 88, hip: 102, shoulder: 45, inseam: 81, arm: 62, ...shape({ bustDist: 20, underRatio: 95, seat: 2, seatHeight: 1, pouch: 1, seatSpread: 90, seatLow: 6.5, seatCleft: 1 }) },
     wl: { name: 'Woman 3XL', sex: 'Woman', size: 'Large', std: 'EN 13402: bust 140', height: 168, chest: 140, waist: 124, hip: 142, shoulder: 43, inseam: 76, arm: 59, ...shape({ bust: 5.5, bustDist: 22, bustSpread: 125, bustLow: 7.5, underRatio: 90, seat: 3.6, seatLow: 7.5 }) },
     // Figures after well-known people, from published measurements (in cm). `std` says where each set comes from and how much of it is
     // published; what is not published is filled in from the standard figure of that height and marked as such there and in the documentation.
     arnold: { name: 'Arnold Schwarzenegger', sex: 'Man', size: 'Arnold Schwarzenegger', person: true, std: 'competition-era measurements: height 188, chest 145, waist 86, upper arm 56, thigh 72, calf 51; the rest as supplied', height: 188, chest: 145, waist: 86, hip: 102, shoulder: 60, inseam: 87, arm: 66,
-      ...shape({ bustDist: 26, underRatio: 80, seat: 2.2, head: 102 }), backLen: 47, waistKnee: 58, kneeAnkle: 46, neckG: 50, upperArmG: 56, forearmG: 45, wristG: 19, thighG: 72, kneeG: 43, calfG: 51, ankleG: 25, kChest: 0.6, kWaist: 0.8, kHip: 0.75 },
+      ...shape({ bustDist: 26, underRatio: 80, seat: 2.2, pouch: 1, head: 102 }), backLen: 47, waistKnee: 58, kneeAnkle: 46, neckG: 50, upperArmG: 56, forearmG: 45, wristG: 19, thighG: 72, kneeG: 43, calfG: 51, ankleG: 25, kChest: 0.6, kWaist: 0.8, kHip: 0.75 },
     dabe: { name: 'Jeff Dabe', sex: 'Man', size: 'Jeff Dabe', person: true, std: 'published: height 175, forearm 49 round; hands and the rest of the figure are estimates', height: 175, chest: 106, waist: 94, hip: 103, shoulder: 46.5, inseam: 80, arm: 61.5,
-      ...shape({ bustDist: 20, underRatio: 95, seat: 1.8 }), upperArmG: 40, forearmG: 49, wristG: 27, handK: 1.62 },
+      ...shape({ bustDist: 20, underRatio: 95, seat: 1.8, pouch: 1 }), upperArmG: 40, forearmG: 49, wristG: 27, handK: 1.62 },
     wadlow: { name: 'Robert Wadlow', sex: 'Man', size: 'Robert Wadlow', person: true, std: 'the tallest man ever measured: height 272, feet 47 long, arm span 288 (arm length worked out from it), hands 32 long; girths, inside leg and shoulders are estimates scaled from a standard figure', height: 272, chest: 150, waist: 132, hip: 153, shoulder: 67, inseam: 145, arm: 94.5,
-      ...shape({ bustDist: 26, underRatio: 95, seat: 1.8, head: 85 }), footLen: 47, handK: 1.1 },
+      ...shape({ bustDist: 26, underRatio: 95, seat: 1.8, pouch: 1, head: 85 }), footLen: 47, handK: 1.1 },
     monroe: { name: 'Marilyn Monroe', sex: 'Woman', size: 'Marilyn Monroe', person: true, std: 'dressmaker\u2019s figures as commonly quoted (unverified): height 166, bust 89, waist 56, hips 89; the rest are estimates', height: 166, chest: 89, waist: 56, hip: 89, shoulder: 37, inseam: 76, arm: 57,
       ...shape({ bust: 4.6, bustDist: 17.5, underRatio: 85, seat: 3 }) },
     currin: { name: 'Maci Currin', sex: 'Woman', size: 'Maci Currin', person: true, std: 'as supplied: height 208, legs 135 and 134 long, measured to the hip; the inside leg here is 116, the longest this figure allows for the height, and girths, shoulders and arm are estimates', height: 208, chest: 94, waist: 74, hip: 102, shoulder: 43, inseam: 116, arm: 70,
       ...shape({ bust: 3, bustDist: 18, underRatio: 86, seat: 2.4, head: 88 }) },
     campbell: { name: 'Naomi Campbell', sex: 'Woman', size: 'Naomi Campbell', person: true, std: 'agency card: height 178, bust 86, waist 64, hips 91; the rest are estimates', height: 178, chest: 86, waist: 64, hip: 91, shoulder: 39, inseam: 86, arm: 61,
       ...shape({ bust: 2.8, bustDist: 17, underRatio: 86, seat: 2.4, thigh: 94, calf: 94 }) },
-    ml: { name: 'Man 3XL', sex: 'Man', size: 'Large', std: 'EN 13402: chest 138', height: 184, chest: 138, waist: 126, hip: 134, shoulder: 52, inseam: 82, arm: 64.5, ...shape({ bustDist: 24, underRatio: 96, seat: 2.4 }) },
+    ml: { name: 'Man 3XL', sex: 'Man', size: 'Large', std: 'EN 13402: chest 138', height: 184, chest: 138, waist: 126, hip: 134, shoulder: 52, inseam: 82, arm: 64.5, ...shape({ bustDist: 24, underRatio: 96, seat: 2.4, pouch: 1.1 }) },
   };
   // Stylised long-legged figures kept for the tests only (not offered in the page).
   SF.EXTREMES = {
     ag: { name: 'Anime girl', std: 'stylised', height: 160, chest: 84, waist: 56, hip: 86, shoulder: 34, inseam: 86, arm: 56, ...shape({ bust: 4.6, bustDist: 16, bustHeight: 1.5, bustSpread: 90, underRatio: 80, seat: 3, thigh: 92, knee: 88, calf: 86, ankle: 82, head: 128 }) },
-    ab: { name: 'Anime boy', std: 'stylised', height: 178, chest: 92, waist: 70, hip: 90, shoulder: 47, inseam: 96, arm: 64, ...shape({ underRatio: 90, seat: 1.6, thigh: 92, knee: 88, calf: 88, ankle: 84, head: 118 }) },
+    ab: { name: 'Anime boy', std: 'stylised', height: 178, chest: 92, waist: 70, hip: 90, shoulder: 47, inseam: 96, arm: 64, ...shape({ underRatio: 90, seat: 1.6, pouch: 0.8, thigh: 92, knee: 88, calf: 88, ankle: 84, head: 118 }) },
   };
 
   const E = 0.9;            // superellipse exponent of the torso sections (1 = ellipse, lower = boxier)
@@ -351,7 +352,18 @@ const SF = {};
     // Near the crotch point the swing fades out, so the two legs stay joined there and the inner thigh (and the
     // cloth over it) spans from the crotch out to the leg, instead of the legs tearing apart at the top.
     // The fade is short and starts steeply: a long, gentle one left the inner thighs hanging as a pouch between the legs.
-    const hipNear = P => { const nd = clamp((Math.hypot(P[0], Math.min(0, P[1] - y.crotch)) - gapH * 0.6) / 9, 0, 1); return 1 - (1 - nd) * (1 - nd); };   // distance from the centre line above the crotch, and from the crotch bridge below it
+    // A man's two sides meet lower in front, under his fullness (man.meet below the crotch line), and the fullness itself
+    // stays where it is: the legs swing and bend round it, as on a real man. man is filled in once the fullness is known.
+    // On him the distance is from the join and from the fullness's outline (inside it, none), and behind his front (more
+    // than ZH in front of the middle of the thighs) also from that depth, as one distance: so the swing comes in about as
+    // gently behind him as round the crotch. Fading by depth alone, a raised thigh's inner side, which runs back from
+    // under the fullness, went from held to swung within 3 cm and tore; the outline's edge is soft for the same reason.
+    const man = { k: 0, meet: 0, E: null, cz: 0 }, ZH = 5.9;
+    const hipNear = P => { const x = P[0]; let d = Math.hypot(x, Math.min(0, P[1] - y.crotch));   // distance from the centre line above the crotch, and from the crotch bridge below it
+      if (man.k > 0) { const E = man.E, dy = P[1] - E.cy, rx = lerp(E.rxDn, E.rxUp, smooth(-E.dn, E.up, dy)), r2 = (x / rx) ** 2 + (dy / (dy > 0 ? E.up : E.dn)) ** 2,
+          dH = Math.hypot(x * (1 - smooth(-0.8, 0.5, 1 - r2)), Math.min(0, P[1] - y.crotch + man.meet)), dZ = Math.max(0, man.cz + ZH - P[2]);
+        d = lerp(d, Math.min(d, Math.hypot(dH, dZ)), man.k); }
+      const nd = clamp((d - gapH * 0.6) / 9, 0, 1); return 1 - (1 - nd) * (1 - nd); };
     const makeLegs = Q => {
       const pv = (k, sgn) => (sgn < 0 && Q[k + 'R'] !== undefined ? Q[k + 'R'] : Q[k]) ?? 0, R = PI / 180;
       const stL = stOf(Q.stance), stR = stOf(Q.stanceR ?? Q.stance);   // each leg has its own swing
@@ -421,6 +433,29 @@ const SF = {};
     // thigh came that far out (or past it, on a hip narrower than the crotch line) the surface had a cusp. So the body reads
     // the outline at a softened x, the same up to 97 % of the hip's width and only nearing the edge beyond (cloth keeps x).
     const softX = (x, yy) => { const A = outSect(yy).a; return Math.sign(x) * A * softR(Math.abs(x) / A); };
+    // The front of a man's crotch is full, as a shop mannequin's is: a rounded mound at the centre front (pouchE), its
+    // fullest 3.5 cm under the crotch line, pouch centimetres in front of the front at the crotch line. It is half an ellipsoid,
+    // a little wider low down; upwards it runs out on the lower belly by the top of the thighs (CAPH: the torso above is
+    // untouched), and downwards it turns under a little below where his thighs stop meeting in front (the arch is lower
+    // there on a man, below). The body comes forward to the mound only where the mound lies in front of it, with a
+    // rounded crease of width k: narrow low down, wide up the belly so the top runs smoothly into it. (Added on top of the
+    // body instead, its lower half faced the floor and showed dark, and it stood out as a shelf across the thighs; a soft
+    // maximum that also swelled where the two were close made a second lump above it.) frontPouch is how far a point of
+    // the ring at depth z comes forward (e: the cloth's ease over the body): all of it round the front, none round the
+    // back, and over the strip under the crotch from none at its middle to all at its front. It eases in from nothing as
+    // the slider leaves 0, so a little is a little. A woman has none (pouch 0).
+    const pouchP = clamp(M.pouch ?? 0, 0, 3), pouchW = 0.24 * sect(y.crotch, true).a, pouchK = pouchP > 0 ? smooth(0, 0.6, pouchP) : 0;   // pouchK: how far it has come in, so that from nothing nothing jumps
+    let pouchE = null, frontMeet = 0;   // { cy, top, rxDn, rxUp, up, dn, rz, k }, filled in below once the ring is known; how far under the crotch line a man's thighs meet in front
+    const pouch = (x, yy, e = 0) => { if (!pouchE) return -Infinity; const E = pouchE, dy = yy - E.cy, rx = lerp(E.rxDn, E.rxUp, smooth(-E.dn, E.up, dy)), r2 = (x / rx) ** 2 + (dy / (dy > 0 ? E.up : E.dn)) ** 2;
+      return E.top + e - E.rz * (r2 < 0.75 ? 1 - Math.sqrt(1 - r2) : r2 - 0.25); };   // a half ellipsoid to three quarters of the way out, then falling away at the slope it has there (an ellipsoid's edge drops straight down, and the blend took that up as a rim)
+    const frontPouch = (x, yy, sn, z, e = 0) => { if (sn <= 0 || pouchP <= 0 || !pouchE) return 0; const d = pouch(x, yy, e) - z, k = pouchE.k(yy); return d <= 0 ? 0 : smooth(0, 0.6, sn) * pouchK * (d < k ? d * d / (2 * k) : d - k / 2); };
+    // The fullness as far as it has come in: sunk behind the body while there is little of it (for cloth to keep outside)
+    const pouchZ = (x, yy, e = 0) => pouchE ? pouch(Math.abs(x), yy, e) - (1 - pouchK) * pouchE.rz : -Infinity;
+    // Under it a man's thighs meet lower at the front: round the front of the inside of each thigh they swell in to the
+    // centre line apexDrop centimetres further down, so the arch between the legs is that much lower in front, behind the
+    // fullness (behind and at the back it is as it was). Left where a woman's is, its top showed under the fullness as her
+    // notch.
+    const apexDrop = 7 * pouchK, dropAt = sn => sn > 0 && apexDrop > 0 ? apexDrop * smooth(0.1, 0.7, sn) : 0;
     const fill = (t, sharp) => sharp ? Math.min(1, t * sharp) : smooth(0, 0.75, t);
     // how fully the body's thigh takes the hip's back outline (sn < 0)
     const pullBack = (sn, yy) => smooth(y.crotch - 9, y.crotch + 1, yy) * fill(-sn, 0);
@@ -446,7 +481,12 @@ const SF = {};
     const archH = 5 * big, inF = 0.35, pStar = Math.acos(1 - inF) / TAU;
     const shiftIn = q => { const t = clamp((q - (y.crotch - archH)) / archH, 0, 1); return (gapH + inF * legTop.rx) * t * t * (3 - 2 * t); };
     // the ring meets the centre plane tangentially (a rounded lip), not at an angle, which showed as a pinched crease
-    const ringX = (S, cs, q, lo = 0) => { const d = S.cx - S.rx * cs - shiftIn(q) * smooth(0, 0.45, cs) + 0.5 - lo; return lo + (d <= 0 ? 0 : d * d / (d + 0.5)); };
+    // On a man, round the front, the thighs swell in to meet apexDrop lower and over a shorter height (archF of it), so
+    // where they curve in towards each other lies up under his fullness and does not show below it as the dark V of a
+    // woman's crotch.
+    const archF = 0.4, shiftAt = (q, sn) => { const w = sn > 0 && apexDrop > 0 ? smooth(0.1, 0.7, sn) * pouchK : 0; if (w <= 0) return shiftIn(q);
+      const h = archH * lerp(1, archF, w), t = clamp((q - (y.crotch - apexDrop * w - h)) / h, 0, 1); return (gapH + inF * legTop.rx) * t * t * (3 - 2 * t); };
+    const ringX = (S, cs, q, lo = 0, sn = 0) => { const d = S.cx - S.rx * cs - shiftAt(q, sn) * smooth(0, 0.45, cs) + 0.5 - lo; return lo + (d <= 0 ? 0 : d * d / (d + 0.5)); };
     // angle round the hip section for ring position p: at the crotch line the part of the ring lying on the centre
     // plane belongs to centre front and centre back; by the top of the transition the ring is spread evenly again
     const thOf = (p, q) => { const even = p * PI; return q >= y.crotch + CAPH ? even : lerp(PI * clamp((p - pStar) / (1 - 2 * pStar), 0, 1), even, smooth(y.crotch, y.crotch + CAPH, q)); };
@@ -474,10 +514,10 @@ const SF = {};
       return q => { if (q <= y.crotch) return legSect(q); if (q !== q0) { const t = q - y.crotch, te = keep * t + (1 - keep) * R * (1 - Math.exp(-t / R)); S0 = Object.freeze(Object.fromEntries(k.map((n, i) => [n, A[n] + d[i] * te]))); q0 = q; } return S0; }; })();
     const lower = (sgn, p, q) => {
       const qc = Math.min(q, y.crotch), S = legUp(q), pe = pEff(p, q), cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe);
-      let lx = ringX(S, cs, qc);
+      let lx = ringX(S, cs, qc, 0, sn);
       if (q > y.crotch) lx *= lerp(1, smooth(pStar, pStar + 0.07, Math.min(pe, 1 - pe)), smooth(0, 0.6, q - y.crotch));   // the two sides close on the centre plane, with no slit between them
       const L = [sgn * lx, q, hipBack(lx, S.cz + S.rz * sn - legBack(p, q), sn, q)];
-      if (q <= y.crotch) return L;
+      if (q <= y.crotch) { L[2] += frontPouch(lx, q, sn, L[2]); return L; }
       const T = torso(sgn * thOf(p, q), q, true), s = (q - y.crotch) / CAPH;
       if (s >= 1) return T;
       const b = blendB(p, s), X = lerp(L[0], T[0], b);
@@ -487,8 +527,24 @@ const SF = {};
       // It is added as far as the thigh's end lies on the outline (less and less towards the side), and read at softened
       // x, as hipBack reads it.
       const z = lerp(L[2], T[2], b), out = x => backOutline(softX(x, q), q);
-      return [X, q, sn < 0 ? z + pullBack(sn, q) * (out(X) - lerp(out(L[0]), out(T[0]), b)) : z];
+      return [X, q, sn < 0 ? z + pullBack(sn, q) * (out(X) - lerp(out(L[0]), out(T[0]), b)) : z + frontPouch(X, q, sn, z)];
     };
+    // the front end of the strip where the two sides lie together at height q (NaN: they do not meet there; above the
+    // crotch line, where it was at the crotch line)
+    const stripEnd = q0 => {
+      const q = Math.min(q0, y.crotch), S = legUp(q), at = p => ringX(S, Math.cos(TAU * p), q, 0, Math.sin(TAU * p)); let hi = 0.25, lo = NaN;
+      for (let p = 0.25; p >= 0; p -= 0.005) { if (at(p) <= 0) { lo = p; break; } hi = p; }
+      if (lo !== lo) return NaN; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) <= 0) lo = m; else hi = m; } return lo;
+    };
+    if (pouchP > 0) {   // the mound, measured on the body without it (pouchE is still null): its top pouch before the front at the crotch line, its lower edge a little under where the two sides stop meeting in front
+      const front = yy => lower(1, stripEnd(yy), yy)[2], cy = y.crotch - 3.5; let yb = y.crotch;
+      while (yb > y.crotch - 3 * apexDrop && stripEnd(yb - 0.1) === stripEnd(yb - 0.1)) yb -= 0.1;
+      frontMeet = y.crotch - yb;
+      const top = front(y.crotch) + pouchP + 1 /* the crease, 2 cm wide there, takes half of that off */, up = y.crotch + CAPH - 0.5 - cy;
+      pouchE = { cy, top, rxDn: 1.5 * pouchW, rxUp: 1.2 * pouchW, up, dn: Math.max(1.5, cy - yb + 0.5), rz: Math.max(4, (top - front(yb) + 2) / 0.75),
+        k: yy => lerp(2, 6, smooth(y.crotch - 1, cy + up * 0.85, yy)) };   // the crease round it: 2 cm wide low down, easing out to 6 cm up the belly, so its top runs smoothly into it
+      Object.assign(man, { k: pouchK, meet: frontMeet, E: pouchE, cz: legSect(y.crotch).cz });
+    }
     // Only the sideways position of lower(1, p, q), for many p at one height: the search in legSurf needs nothing else.
     // Everything that does not change with p is worked out once. Must give exactly what lower gives.
     const lowerX = q => {
@@ -497,7 +553,7 @@ const SF = {};
       return p => {
         const pe = up ? lerp(p, clamp(p, pStar, 1 - pStar), u6) : p, cs = Math.cos(TAU * pe);
         if (even && up) return F.a * spow(Math.sin(p * PI), E);
-        const d = S.cx - S.rx * cs - sh * smooth(0, 0.45, cs) + 0.5 - 0; let lx = 0 + (d <= 0 ? 0 : d * d / (d + 0.5)); if (!up) return lx;
+        const sd = apexDrop > 0 ? dropAt(Math.sin(TAU * pe)) : 0, d = S.cx - S.rx * cs - (sd > 0 ? shiftAt(qc, Math.sin(TAU * pe)) : sh) * smooth(0, 0.45, cs) + 0.5 - 0; let lx = 0 + (d <= 0 ? 0 : d * d / (d + 0.5)); if (!up) return lx;
         lx *= lerp(1, smooth(pStar, pStar + 0.07, Math.min(pe, 1 - pe)), u6);
         const th = lerp(PI * clamp((p - pStar) / (1 - 2 * pStar), 0, 1), p * PI, wTh), Tx = F.a * spow(Math.sin(th), E), b = lerp(s0, s1, smooth(-0.3, 0.7, Math.cos(TAU * p)));
         return lerp(lx, Tx, b);
@@ -507,6 +563,9 @@ const SF = {};
     // null where there is no body at that x (between the thighs, or beyond the hip).
     const legSurf = (x, yy, back) => {
       const ax = Math.max(0.35, Math.abs(x)), X = lowerX(yy); let lo = back ? 1 : 0, hi = 0.5;   // on the centre line itself: just outside the strip where the two sides lie together, so the front (or back) end of the crotch
+      // under a man's crotch the ring comes closest to the centre line round the front, not at its inside (his arch is lower
+      // in front): the search starts from there
+      if (!back && apexDrop > 0 && yy <= y.crotch) { let bx = X(0); for (let i = 1; i <= 24; i++) { const p = 0.3 * i / 24, v = X(p); if (v < bx) { bx = v; lo = p; } } }
       if (ax >= X(0.5) || ax < X(lo)) return null;
       if (yy >= y.crotch + CAPH) {   // the ring is the whole hip section here: X is a sine raised to a power, so the search can go by the angle
         const pa = Math.asin(Math.pow(ax / sect(yy, true).a, 1 / E)) / PI;
@@ -578,7 +637,7 @@ const SF = {};
     const arms = posed.arms, armPoint = posed.point, armFrame = posed.frame, handFrame = posed.hand;
     const pose = (k, sgn) => (sgn < 0 && M[k + 'R'] !== undefined ? M[k + 'R'] : M[k]) ?? P0[k];   // a pose setting for one side, in its own unit
     const rest = makeArms(P0);   // patterns are drafted from the resting pose, so a pose never changes a cut piece
-    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, outSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, seatTh, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
+    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, outSect, pouch, pouchZ, frontPouch, pouchOn: pouchP > 0, pouchK, frontMeet, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, seatTh, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
   };
 })();
 // ============================================================ part 2: garment surfaces, pattern pieces, operations
