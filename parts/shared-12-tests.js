@@ -65,6 +65,36 @@
     assertNear(d, Math.min(R.heel[1], R.toe[1]), 1e-9, 'the figure stands on its right foot');
     assert(Math.abs(d) < 0.5, `the straight right leg keeps the figure at its height (${d.toFixed(2)} cm)`);
   });
+  SewTests.add('pose: a random standing pose keeps the feet under the hips', () => {
+    let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, b0 = SF.makeBody(SF.FORMS.w), H0 = soles(b0, 1).heel;
+    let bent = 0; for (let n = 0; n < 300; n++) { const P = SF.standingLegs(rand), b = SF.makeBody({ ...SF.FORMS.w, ...P }), H = soles(b, 1).heel, T = soles(b, 1).toe;   // the sides together: both legs alike
+      for (const k of ['thighFwd', 'kneeBend', 'ankleBend']) { const d = SF.POSE.find(q => q.key === k); assert(P[k] >= d.min && P[k] <= d.max && P[k] === Math.round(P[k]), `${k} ${P[k]} is a slider value`); }
+      if (P.kneeBend > 20) bent++;
+      assert(b.hipDrop < 7, `standing, the hips come down only a little (${b.hipDrop.toFixed(1)} cm, ${JSON.stringify(P)})`);
+      assert(Math.abs(H[2] - H0[2]) < 10, `the heel stays under the hip (${(H[2] - H0[2]).toFixed(1)} cm, ${JSON.stringify(P)})`);
+      assert(Math.abs(H[1] - T[1]) < 8, `the foot is nearly flat (${JSON.stringify(P)})`); }
+    assert(bent > 40, `some random poses bend the knees (${bent} of 300)`);
+  });
+  SewTests.add('pose: a foot lifted behind stays inside a long skirt', () => {
+    const P = { thighFwd: -10, kneeBend: 50, ankleBend: 30, thighFwdR: 0, kneeBendR: 0, ankleBendR: 0 }, b = SF.makeBody({ ...SF.FORMS.w, ...P }), cz = b.legSect(b.y.crotch).cz;
+    const S = b.legSect(b.y.ankle), L = b.M.footLen || 0.152 * b.M.height, foot = [];   // the bare left foot: heel to toe, sole to instep, side to side
+    for (let t = 0; t <= 1; t += 0.125) for (const h of [0.5, 0.5 * b.y.ankle * (1 - 0.6 * t)]) for (const w of [-0.17, 0, 0.17]) foot.push(b.poseLow(1, [S.cx + w * L, h, S.cz + (-0.25 + 0.97 * t) * L]));
+    for (const id of ['velvetgown', 'trenchcoat', 'crossdress']) { const g = SF.buildGarment(id, b, {}), cloth = [];
+      for (const p of g.pieces) if (!p.spec.ribbon && !p.spec.weld) for (let k = 0; k < p.pos.length; k += 3) cloth.push([p.pos[k], p.pos[k + 1], p.pos[k + 2]]);
+      let worst = 0, at = 0; for (const F of foot) { const a = Math.atan2(F[0], F[2] - cz), r = Math.hypot(F[0], F[2] - cz); let out = -1, any = false;
+        for (const C of cloth) { if (Math.abs(C[1] - F[1]) > 1.5) continue; let d = Math.atan2(C[0], C[2] - cz) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); if (d > 0.07) continue; any = true; out = Math.max(out, Math.hypot(C[0], C[2] - cz)); }
+        if (any && r - out > worst) { worst = r - out; at = F[1]; } }
+      assert(worst < 0.5, `${id}: the lifted foot is ${worst.toFixed(1)} cm through the cloth, ${at.toFixed(0)} cm from the floor`); }
+  });
+  SewTests.add('pose: in a crouch a long skirt stops at the floor', () => {
+    const b = SF.makeBody({ ...SF.FORMS.w, thighFwd: 60, kneeBend: 90, ankleBend: -30 }), floor = b.hipDrop;   // the soles, so the floor, are this high on the figure as drawn at rest
+    const lowest = g => { let low = Infinity, pid = ''; for (const p of g.pieces) for (let k = 1; k < p.pos.length; k += 3) if (p.pos[k] < low) { low = p.pos[k]; pid = p.id; } return [low, pid]; };
+    for (const id of ['velvetgown', 'trenchcoat', 'crossdress']) { const [low, pid] = lowest(SF.buildGarment(id, b, {}));
+      assert(low > floor - 0.1, `${id} ${pid}: ${(floor - low).toFixed(1)} cm through the floor in a crouch`); }
+    // kneeling, the feet are up behind and the knees are on the floor: the gown comes down past the feet, to the knees
+    const k = SF.makeBody({ ...SF.FORMS.w, kneeBend: 130 }), [low] = lowest(SF.buildGarment('velvetgown', k, {}));
+    assert(low < k.hipDrop - 10, `kneeling, the gown reaches below the lifted feet (${low.toFixed(1)} cm, the soles at ${k.hipDrop.toFixed(1)} cm)`);
+  });
   SewTests.add('pose: a crouch comes down onto its feet', () => {
     const P = { thighFwd: 60, kneeBend: 90, ankleBend: -30 }, b = SF.makeBody({ ...SF.FORMS.w, ...P });
     assert(b.hipDrop > 15, `a crouch comes down (${b.hipDrop.toFixed(1)} cm)`);

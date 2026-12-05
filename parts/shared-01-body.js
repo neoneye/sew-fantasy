@@ -154,6 +154,12 @@ const SF = {};
     'Hands on knees': { armOut: 3, armFwd: 4, elbow: 10, forearmTurn: -90, wrist: -1, fingers: 30, stance: 10 },
     // standing on the right leg, the left knee bent forwards and its foot resting on the toes a little in front, heel up
     'Knee bent': { armOut: 17, armFwd: 3, elbow: 0, stance: 4, thighFwd: 28, kneeBend: 33, ankleBend: 10, thighFwdR: 0, kneeBendR: 0, ankleBendR: 0 } };
+  // A leg as a standing figure holds it, for Randomize (rand: () => [0, 1)). The thigh and the knee are drawn together, so
+  // the foot stays under the hip: the knee bends about twice as far as the thigh comes forwards (thigh and shin are about
+  // as long), and the ankle keeps the foot nearly flat, the toes pointed a little at most. With both legs alike the hips
+  // come down a few centimetres at most.
+  SF.standingLegs = rand => { const r = (a, b) => a + (b - a) * rand(), thighFwd = Math.round(r(-4, 16)), kneeBend = Math.round(Math.max(0, Math.min(45, 2 * thighFwd + r(-4, 8))));
+    return { thighFwd, kneeBend, ankleBend: Math.round(Math.max(-30, Math.min(50, thighFwd - kneeBend + r(-3, 12)))) }; };
   // Presets. Bust/chest, waist and hip girths of the four figures are rows of the EN 13402-3
   // body-dimension tables (women: drop −16 cm; men: drop −12 cm, which has no hip column, so the men's hip is ours),
   // heights are EN 13402 design heights, and arm lengths are straight, shoulder point to wrist (the standard's, for men 65 and 67, are taped over a bent elbow). Shoulder width, inside

@@ -116,6 +116,14 @@
         }
         G.push(row);
       }
+      // A bent leg carries its foot along, behind the figure on a knee bent back or in front on a raised thigh: the foot
+      // is laid out as lines along it and round it, so the band takes it in at whatever slant it is held.
+      if (body.footFrame(sgn)) {
+        const S = body.legSect(y.ankle), L = body.M.footLen || 0.152 * body.M.height, NF = 12, NT = 9;
+        const at = (t, k) => { const a = k / NF * TAU, h = 0.5 * y.ankle * (1 - 0.6 * t); return body.poseLow(sgn, [sgn * (S.cx + (0.17 * L + m) * Math.cos(a)), h + (h + m) * Math.sin(a), S.cz + (-0.25 + 0.97 * t) * L]); };
+        for (let k = 0; k < NF; k++) { const row = []; for (let i = 0; i <= NT; i++) row.push(at(i / NT, k)); G.push(row); }
+        for (let i = 0; i <= NT; i++) { const row = []; for (let k = 0; k <= NF; k++) row.push(at(i / NT, k % NF)); G.push(row); }
+      }
       return grids[sgn] = G;
     };
     const cut = (sgn, Y, out) => {
@@ -298,6 +306,7 @@
       if (spec.weld.over) for (let k = 0; k < W * nv; k++) { const Q = spec.weld.over([pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]]); pos[3 * k] = Q[0]; pos[3 * k + 1] = Q[1]; pos[3 * k + 2] = Q[2]; }   // all but the seam itself
     }
     if (spec.push) { const before = spec.push.span ? pos.slice() : null; for (let k = 0; k < pos.length; k += 3) { const Q = spec.push([pos[k], pos[k + 1], pos[k + 2]]); pos[k] = Q[0]; pos[k + 1] = Q[1]; pos[k + 2] = Q[2]; } if (before) spec.push.span(pos, before, W); }   // worn shape only: the flat pattern is already drawn
+    if (spec.floor != null) for (let k = 1; k < pos.length; k += 3) if (pos[k] < spec.floor) pos[k] = spec.floor;   // cloth brought down with the figure (a crouch) lies on the floor
     return Object.assign(finishPiece(spec, nu, nv, pos, flat, ch.face ?? ch.orient), { drafted });   // face: which way the outside is, where that is not the way the pattern is laid
   };
 
@@ -317,6 +326,7 @@
       }
     }
     if (spec.push) for (let k = 0; k < pos.length; k += 3) { const Q = spec.push([pos[k], pos[k + 1], pos[k + 2]]); pos[k] = Q[0]; pos[k + 1] = Q[1]; pos[k + 2] = Q[2]; }   // worn shape only: its cut length is already measured
+    if (spec.floor != null) for (let k = 1; k < pos.length; k += 3) if (pos[k] < spec.floor) pos[k] = spec.floor;
     return finishPiece(spec, nu, nv, pos, flat, 1, true);
   }
 

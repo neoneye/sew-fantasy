@@ -836,6 +836,10 @@
     // A piece with a push of its own (a jacket block keeps its cloth off the shoulders) is pushed by that first, then out of
     // the legs: a long coat built on a jacket block would otherwise go through them.
     { const push = legPush(body); if (push) for (const sp of raw.pieces) if (!sp.weld && sp.id !== 'gusset' && !(sp.chart && (sp.chart.f0 || sp.chart.flipY))) { const own = sp.push; sp.push = own ? Object.assign(P => push(own(P)), push.span ? { span: push.span } : {}) : push; } }
+    // With a leg bent the figure comes down onto its lowest point: its soles in a crouch, its knees when it kneels. Cloth
+    // that would then go through the floor (the hem of a long skirt) lies on it.
+    if (body.footFrame(1) || body.footFrame(-1)) { let floor = body.hipDrop; for (const sgn of [1, -1]) if (body.footFrame(sgn)) for (let q = body.y.ankle + 3; q < body.y.crotch; q += 1.5) for (let i = 0; i < 24; i++) floor = Math.min(floor, body.leg(sgn, i / 24, q)[1]);
+      if (floor > 0.5) for (const sp of raw.pieces) sp.floor = floor + 0.3; }
     // On a side without a sleeve the cloth lies on the rounded join of arm and torso.
     { const has = s => raw.pieces.some(p => p.id === 'sleeve' + s), L = has('L'), R = has('R'); if (!L || !R) { const lift = SF.shoulderPush(body, sgn => sgn > 0 ? L : R); for (const sp of raw.pieces) if (!sp.weld && !(sp.chart && sp.chart.flipY)) { const own = sp.push; sp.push = own ? Object.assign(P => lift(own(P)), own.span ? { span: own.span } : {}) : lift; }   /* span: see legPush */ } }
     const pieces = raw.pieces.map(sp => SF.buildPiece(sp, sp.ribbon ? [1, 1] : G.stretch, flats && flats.get(sp.id))), byId = Object.fromEntries(pieces.map(p => [p.id, p]));
