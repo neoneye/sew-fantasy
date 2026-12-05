@@ -88,7 +88,7 @@
   // cloth has to go round both legs, so it is pushed out (from the middle of the figure) to the band stretched round
   // the two posed legs: over the thighs, and straight across between them. Nothing moves when the feet are together.
   const legPush = (body, m = 0.7) => {
-    if (!body.legSwing(1) && !body.legSwing(-1)) return null;
+    if (!body.legPosed(1) && !body.legPosed(-1)) return null;
     const y = body.y, NB = 72, NA = 120, top = y.crotch + body.CAPH, rings = new Map(), levels = new Map();
     // The resting leg's outline at one height, as a radius for each direction from the middle of the thigh. Taken
     // from the body's own surface, so the seat and the top of the thigh (which are fuller than a plain ring) count.
@@ -124,6 +124,7 @@
         const t = (Y - A[1]) / (B[1] - A[1]); out.push([lerp(A[0], B[0], t), lerp(A[2], B[2], t)]);
       }
     };
+    const bent = !!(body.footFrame(1) || body.footFrame(-1)), SPAN = bent ? [-2, -1, 0, 1, 2] : [0];
     const level = j => {
       if (levels.has(j)) return levels.get(j);
       const pts = []; cut(1, j * 0.5, pts); cut(-1, j * 0.5, pts); let L = null;
@@ -135,6 +136,7 @@
         for (let i = pts.length - 2; i >= 0; i--) { const p = pts[i]; while (H.length >= n0 && cr(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); }
         H.pop();
         let cz = 0; for (const p of H) cz += p[1]; cz /= H.length;
+        if (bent) cz = body.legSect(Math.min(j * 0.5, y.crotch)).cz;   // see below: out from the middle of the resting legs
         const R = new Float32Array(NA);
         for (let k = 0; k < NA; k++) {   // how far out the band lies in each direction from the middle
           const an = k / NA * TAU, ux = Math.cos(an), uz = Math.sin(an);
@@ -149,14 +151,46 @@
       levels.set(j, L); return L;
     };
     const rad = (L, f) => { const i0 = Math.floor(f) % NA, i1 = (i0 + 1) % NA, u = f - Math.floor(f); return lerp(L.R[i0], L.R[i1], u); };
-    return P => {
-      if (P[1] > top + 4) return P;
-      const j = Math.floor(P[1] * 2), t = P[1] * 2 - j, A = level(j), B = level(j + 1); if (!A && !B) return P;
-      const La = A || B, Lb = B || A, cz = lerp(La.cz, Lb.cz, t), dx = P[0], dz = P[2] - cz, d = Math.hypot(dx, dz); if (d < 1e-6) return P;
-      const f = (Math.atan2(dz, dx) / TAU + 1) % 1 * NA, need = lerp(rad(La, f), rad(Lb, f), t) * (A && B ? 1 : (A ? 1 - t : t));
+    // A bent leg (a thigh forwards, a knee) is not upright. Its cut can lie far in front of the figure, so the middle of
+    // the band at that height would be out there too, and "out from the middle" would push the front of a skirt backwards
+    // into the figure: with a bent leg the cloth is pushed out from the middle of the resting legs instead.
+    // And the band can change quickly from one height to the next,
+    // over a raised thigh or at a knee pushed forwards: cloth whose rows lie a couple of centimetres apart would then fold
+    // or pass through the leg between them. With a bent leg each point is kept outside the band a little above and below
+    // it as well, as cloth spans over a ledge. A leg only swung out keeps the band at its own height, as before.
+    const needAt = (Y, f) => { const j = Math.floor(Y * 2), t = Y * 2 - j, A = level(j), B = level(j + 1); if (!A && !B) return 0; const La = A || B, Lb = B || A; return lerp(rad(La, f), rad(Lb, f), t) * (A && B ? 1 : (A ? 1 - t : t)); };
+    // how high the posed legs reach: a raised thigh lifts its top above the hip, and the cloth over it has to go round it too
+    let reach = top + 4; if (bent) for (const sgn of [1, -1]) for (const row of grid(sgn)) for (const Q of row) if (Q[1] + 4 > reach) reach = Q[1] + 4;
+    const push = P => {
+      if (P[1] > reach) return P;
+      const j = Math.floor(P[1] * 2), t = P[1] * 2 - j, A = level(j), B = level(j + 1); if (!A && !B && !bent) return P;
+      const La = A || B, Lb = B || A, cz = bent ? body.legSect(Math.min(P[1], y.crotch)).cz : lerp(La.cz, Lb.cz, t), dx = P[0], dz = P[2] - cz, d = Math.hypot(dx, dz); if (d < 1e-6) return P;
+      const f = (Math.atan2(dz, dx) / TAU + 1) % 1 * NA; let need = 0; for (const o of SPAN) need = Math.max(need, needAt(P[1] + o, f));
       if (d >= need) return P;
       const k = need / d; return [dx * k, P[1], cz + dz * k];
     };
+    // Cloth spans across: pushed one point at a time onto the band, a row of cloth beside a knee pushed forwards dips in
+    // between the knee and the cloth further round that was not pushed, and turns over there. Where the push has made a
+    // row bend inwards at a point that bent outwards at rest, the point goes out onto the line between its neighbours.
+    // Only with a bent leg: the band of legs swung out is smooth enough, and stays as it was.
+    if (bent) push.span = (pos, before, W) => {
+      const rows = pos.length / 3 / W;
+      // how far inside the line from a to b the point c lies, along the ray from the middle of the legs' band (O) through c
+      const dent = (Q, a, b, c, ox, oz) => {
+        const ux = Q[c] - ox, uz = Q[c + 2] - oz, r = Math.hypot(ux, uz); if (r < 1e-6) return null;
+        const ex = Q[b] - Q[a], ez = Q[b + 2] - Q[a + 2], den = ux / r * ez - uz / r * ex; if (Math.abs(den) < 1e-9) return null;
+        const t = ((Q[a] - ox) * ez - (Q[a + 2] - oz) * ex) / den, w = ((Q[a] - ox) * uz / r - (Q[a + 2] - oz) * ux / r) / den;
+        return w >= 0 && w <= 1 && t > 0 ? { d: t - r, t, ux: ux / r, uz: uz / r } : null;
+      };
+      for (let pass = 0; pass < 4; pass++) for (let j = 0; j < rows; j++) for (let i = 1; i + 1 < W; i++) {
+        const c = 3 * (j * W + i), a = c - 3, b = c + 3, Y = pos[c + 1], L = { cz: body.legSect(Math.min(Y, y.crotch)).cz };
+        if (pos[c] === before[c] && pos[c + 2] === before[c + 2] && pos[a] === before[a] && pos[a + 2] === before[a + 2] && pos[b] === before[b] && pos[b + 2] === before[b + 2]) continue;
+        const now = dent(pos, a, b, c, 0, L.cz); if (!now) continue;
+        const was = dent(before, a, b, c, 0, L.cz), keep = Math.max(0, was ? was.d : 0); if (now.d <= keep + 1e-3) continue;
+        pos[c] = now.ux * (now.t - keep); pos[c + 2] = L.cz + now.uz * (now.t - keep);
+      }
+    };
+    return push;
   };
   const armChart = (body, rg, sgn) => ({ orient: sgn, face: -sgn /* along the arm the grid runs up from the wrist, so its own normal points in */, flipY: true, yq: true, f: (p, q) => body.armPoint(sgn, p, q, rg(q)) });
 
@@ -262,7 +296,7 @@
       }
       if (spec.weld.over) for (let k = 0; k < W * nv; k++) { const Q = spec.weld.over([pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]]); pos[3 * k] = Q[0]; pos[3 * k + 1] = Q[1]; pos[3 * k + 2] = Q[2]; }   // all but the seam itself
     }
-    if (spec.push) for (let k = 0; k < pos.length; k += 3) { const Q = spec.push([pos[k], pos[k + 1], pos[k + 2]]); pos[k] = Q[0]; pos[k + 1] = Q[1]; pos[k + 2] = Q[2]; }   // worn shape only: the flat pattern is already drawn
+    if (spec.push) { const before = spec.push.span ? pos.slice() : null; for (let k = 0; k < pos.length; k += 3) { const Q = spec.push([pos[k], pos[k + 1], pos[k + 2]]); pos[k] = Q[0]; pos[k + 1] = Q[1]; pos[k + 2] = Q[2]; } if (before) spec.push.span(pos, before, W); }   // worn shape only: the flat pattern is already drawn
     return Object.assign(finishPiece(spec, nu, nv, pos, flat, ch.face ?? ch.orient), { drafted });   // face: which way the outside is, where that is not the way the pattern is laid
   };
 
