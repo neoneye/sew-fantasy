@@ -162,7 +162,31 @@ function victorianMat(part, M) {
   const mrT = tex(mr, false);
   return M({ map: tex(col, true), metalnessMap: mrT, roughnessMap: mrT, metalness: 1, roughness: 1, envMap: metalEnv(), envMapIntensity: 1.1 });
 }
+// A bent leg (the thigh forwards, the knee or the ankle bent): the foot and the shoe are made as on the leg at rest, then
+// every point of them is carried where the bend takes it and every normal turned with it, so a boot bends at the knee and
+// a shoe tips with the foot. The figure stands on the lowest point of its feet. Trousers tucked into a boot are drawn in as
+// at rest: each of their points is taken back to where it was on the resting leg, tucked there, and carried out again.
+function footPartsBent(b, sgn, heel, shoe, cover, legs) {
+  const rest = { ...b, poseLeg: (s, P) => P, leg: (s, u, yy) => b.lower(s, u, yy), footFrame: () => null };
+  const R = footParts(rest, sgn, heel, shoe, cover, legs), hA = b.y.ankle, FR = b.footFrame(sgn).R;
+  const turn = h => h < hA ? FR : b.legRot(sgn, h), mul = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
+  let lowR = Infinity, lowP = Infinity;
+  const carry = g => { const P = g.attributes.position, N = g.attributes.normal;
+    for (let k = 0; k < P.count; k++) { const p = [P.getX(k), P.getY(k), P.getZ(k)], q = b.poseLow(sgn, p); lowR = Math.min(lowR, p[1]); lowP = Math.min(lowP, q[1]); P.setXYZ(k, q[0], q[1], q[2]);
+      if (N) { const n = mul(turn(p[1]), [N.getX(k), N.getY(k), N.getZ(k)]); N.setXYZ(k, n[0], n[1], n[2]); } }
+    P.needsUpdate = true; if (N) N.needsUpdate = true; g.computeBoundingSphere(); };
+  for (const g of R.parts) carry(g); for (const w of R.worn) carry(w.geo);
+  if (lowR === Infinity) lowR = lowP = 0;
+  // back to the resting leg: a few steps, each undoing what is left over by the turn the leg has there
+  const back = Q => { let P = Q.slice(); for (let i = 0; i < 8; i++) { const C = b.poseLow(sgn, P), E = [Q[0] - C[0], Q[1] - C[1], Q[2] - C[2]]; if (Math.hypot(...E) < 1e-4) break; const M = turn(P[1]), d = [M[0] * E[0] + M[3] * E[1] + M[6] * E[2], M[1] * E[0] + M[4] * E[1] + M[7] * E[2], M[2] * E[0] + M[5] * E[1] + M[8] * E[2]]; P = [P[0] + d[0], P[1] + d[1], P[2] + d[2]]; } return P; };
+  let tuck = null;
+  if (R.tuck) { let top = -Infinity; for (const w of R.worn) { const a = w.geo.attributes.position.array; for (let k = 1; k < a.length; k += 3) top = Math.max(top, a[k]); }
+    tuck = Q => { const P = back(Q), T = R.tuck(P); return T === P ? Q : b.poseLow(sgn, T); }; tuck.top = Math.max(top, R.tuck.top || -Infinity); }
+  const A = b.poseLow(sgn, [sgn * b.legSect(hA).cx, hA, b.legSect(hA).cz]);
+  return { parts: R.parts, worn: R.worn, tuck, lift: R.lift - (lowP - lowR), footX: Math.max(R.footX, Math.hypot(A[0], A[2])), balls: R.balls.map(P => b.poseLow(sgn, P)), at: (d, w, h) => b.poseLow(sgn, R.at(d, w, h)) };
+}
 function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cover: loose trouser legs come down to this height, over the boot; legs: the trousers themselves (hem, and sect: the leg at a height)
+  if (b.footFrame && b.footFrame(sgn)) return footPartsBent(b, sgn, heel, shoe, cover, legs);
   const L = b.M.footLen || 0.152 * b.M.height /* footLen: a foot length given in cm */, k = L / 25.5, hA = b.y.ankle, S = b.legSect(hA), xa = 0.25 * L, xb = 0.72 * L;
   const al = Math.asin(clamp(heel / (0.67 * L), 0, 0.85));
   const bend = p => {
