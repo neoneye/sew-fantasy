@@ -130,12 +130,18 @@ const SF = {};
   SF.POSE = [
     { key: 'armOut', label: 'Arms out from the body', min: 3, max: 88, step: 1, def: 17, unit: '°' },
     { key: 'armFwd', label: 'Arms forwards', min: -25, max: 70, step: 1, def: 3, unit: '°' },
+    { key: 'armTwist', label: 'Arm twist, forearm in across the body', min: -60, max: 90, step: 1, def: 0, unit: '°' },
     { key: 'elbow', label: 'Elbow bend', min: 0, max: 110, step: 1, def: 0, unit: '°' },
+    { key: 'forearmTurn', label: 'Forearm turn, palm up', min: -90, max: 90, step: 1, def: 0, unit: '°' },
+    { key: 'wrist', label: 'Wrist bend, towards the palm', min: -60, max: 70, step: 1, def: 0, unit: '°' },
+    { key: 'wristSide', label: 'Wrist bend, towards the thumb', min: -25, max: 30, step: 1, def: 0, unit: '°' },
+    { key: 'fingers', label: 'Fingers curled', min: 0, max: 100, step: 1, def: 20, unit: '%' },
+    { key: 'fingerRing', label: 'Thumb and finger together', min: 0, max: 100, step: 1, def: 0, unit: '%' },
     { key: 'stance', label: 'Feet apart, as a share of the inside leg', min: 0, max: 120, step: 1, def: 0, unit: '%' },
   ];
-  // The right side can be posed on its own: the same four settings with an R on the key. A right-side value that is
+  // The right side can be posed on its own: the same settings with an R on the key. A right-side value that is
   // not set follows the left one, which is how a symmetric pose is stored.
-  SF.POSE_SIDE = { armOut: ['Left arm out from the body', 'Right arm out from the body'], armFwd: ['Left arm forwards', 'Right arm forwards'], elbow: ['Left elbow bend', 'Right elbow bend'], stance: ['Left foot out, as a share of the inside leg', 'Right foot out, as a share of the inside leg'] };
+  SF.POSE_SIDE = { armOut: ['Left arm out from the body', 'Right arm out from the body'], armFwd: ['Left arm forwards', 'Right arm forwards'], elbow: ['Left elbow bend', 'Right elbow bend'], armTwist: ['Left arm twist, forearm in', 'Right arm twist, forearm in'], forearmTurn: ['Left forearm turn, palm up', 'Right forearm turn, palm up'], wrist: ['Left wrist bend, towards the palm', 'Right wrist bend, towards the palm'], wristSide: ['Left wrist bend, towards the thumb', 'Right wrist bend, towards the thumb'], fingers: ['Left fingers curled', 'Right fingers curled'], fingerRing: ['Left thumb and finger together', 'Right thumb and finger together'], stance: ['Left foot out, as a share of the inside leg', 'Right foot out, as a share of the inside leg'] };
   SF.POSE_R = SF.POSE.map(d => ({ ...d, key: d.key + 'R', label: SF.POSE_SIDE[d.key][1] }));
   SF.POSES = { Relaxed: { armOut: 17, armFwd: 3, elbow: 0, stance: 0 }, 'Arms down': { armOut: 5, armFwd: 3, elbow: 0, stance: 0 }, 'T-pose': { armOut: 86, armFwd: 0, elbow: 0, stance: 25 }, 'Arms forward': { armOut: 12, armFwd: 55, elbow: 25, stance: 12 }, 'Elbows bent': { armOut: 22, armFwd: 0, elbow: 85, stance: 20 } };
   // Presets. Bust/chest, waist and hip girths of the four figures are rows of the EN 13402-3
@@ -413,30 +419,51 @@ const SF = {};
     const makeArms = pose => {
       const tE = 0.5 * armLen;
       const arm = sgn => {
-        const pv = k => (sgn < 0 && pose[k + 'R'] !== undefined ? pose[k + 'R'] : pose[k]) * PI / 180, a = pv('armOut'), f = pv('armFwd'), be = pv('elbow');   // the right arm may have its own values
+        const pv = k => (sgn < 0 && pose[k + 'R'] !== undefined ? pose[k + 'R'] : pose[k] ?? P0[k]) * PI / 180, a = pv('armOut'), f = pv('armFwd'), be = pv('elbow');   // the right arm may have its own values
+        const tw = pv('armTwist'), ft = pv('forearmTurn'), wr = pv('wrist'), ws = pv('wristSide');
         const r0 = M.chest * 0.052, S = [sgn * (M.shoulder / 2 - r0 - 0.1), y.shoulder - armDrop, -0.2];   // the joint stays inside the shoulder whatever the arm's girth
         const d = [sgn * Math.sin(a), -Math.cos(a) * Math.cos(f), Math.cos(a) * Math.sin(f)];
         const u = [sgn * Math.cos(a), Math.sin(a) * Math.cos(f), -Math.sin(a) * Math.sin(f)];
         const w = [-sgn * (u[1] * d[2] - u[2] * d[1]), -sgn * (u[2] * d[0] - u[0] * d[2]), -sgn * (u[0] * d[1] - u[1] * d[0])];
-        const d2 = d.map((v, i) => v * Math.cos(be) + w[i] * Math.sin(be));
-        return { S, d, u, w, d2, tE, be };
+        // The twist turns the arm about its own length, so the elbow bends in a turned plane: a positive twist brings the
+        // forearm in across the body (u points away from the body on both arms, so the same formula serves both sides).
+        // u and w stay the axes at the shoulder, which garments read there; uT and wT are the twisted ones, below the elbow.
+        const uT = tw ? u.map((v, i) => v * Math.cos(tw) + w[i] * Math.sin(tw)) : u, wT = tw ? w.map((v, i) => v * Math.cos(tw) - u[i] * Math.sin(tw)) : w;
+        const d2 = d.map((v, i) => v * Math.cos(be) + wT[i] * Math.sin(be));
+        return { S, d, u, w, uT, wT, d2, tE, be, tw, ft, wr, ws };
       };
       const arms = { 1: arm(1), '-1': arm(-1) };
-      // frame of the arm at distance t from the shoulder: centre, direction, and the forward axis
+      // frame of the arm at distance t from the shoulder: centre, direction, the outward axis u and the forward axis w.
+      // The twist grows down the upper arm from nothing at the joint (so a sleeve head stays on its armhole) to all of it
+      // before the elbow bends. The forearm turn (palm down to palm up) grows down the forearm and is all there where the
+      // drawn hand's cuff begins, which turns with the hand.
       const frame = (sgn, t) => {
         const A = arms[sgn], b = A.be * smooth(tE - 4, tE + 4, t), cb = Math.cos(b), sb = Math.sin(b), t1 = Math.min(t, tE), t2 = Math.max(0, t - tE);
-        return { A, c: [0, 1, 2].map(i => A.S[i] + A.d[i] * t1 + A.d2[i] * t2), d: A.d.map((v, i) => v * cb + A.w[i] * sb), w: A.w.map((v, i) => v * cb - A.d[i] * sb) };
+        const tw = A.tw && A.tw * smooth(2, tE - 4, t), u0 = tw ? A.u.map((v, i) => v * Math.cos(tw) + A.w[i] * Math.sin(tw)) : A.u, w0 = tw ? A.w.map((v, i) => v * Math.cos(tw) - A.u[i] * Math.sin(tw)) : A.w;
+        let u = u0, w = w0.map((v, i) => v * cb - A.d[i] * sb);
+        const ft = A.ft && A.ft * smooth(tE + 2, armLen - armCuff, t); if (ft) { const u1 = u.map((v, i) => v * Math.cos(ft) - w[i] * Math.sin(ft)); w = w.map((v, i) => v * Math.cos(ft) + u[i] * Math.sin(ft)); u = u1; }
+        return { A, c: [0, 1, 2].map(i => A.S[i] + A.d[i] * t1 + A.d2[i] * t2), d: A.d.map((v, i) => v * cb + w0[i] * sb), u, w };
+      };
+      // the hand's frame: c the wrist, y along the fingers, x the way the palm faces, z the thumb's side. The wrist bends
+      // y towards the palm by wrist, then towards the thumb by wristSide; bent = false gives the forearm's own frame.
+      const hand = (sgn, bent = true) => {
+        const A = arms[sgn], F = frame(sgn, armLen), cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+        let y = F.d, x = F.u.map(v => -v), z = cr(x, y).map(v => v * sgn);
+        if (bent && A.wr) { const c = Math.cos(A.wr), s = Math.sin(A.wr), y1 = y.map((v, i) => v * c + x[i] * s); x = x.map((v, i) => v * c - y[i] * s); y = y1; }
+        if (bent && A.ws) { const c = Math.cos(A.ws), s = Math.sin(A.ws), y1 = y.map((v, i) => v * c + z[i] * s); z = z.map((v, i) => v * c - y[i] * s); y = y1; }
+        return { c: F.c, x, y, z };
       };
       const point = (sgn, th, t, r) => {
         const F = frame(sgn, t), rr = r === undefined ? armR(clamp(t, 0, armLen)) : r, o = armOval(t), c = Math.cos(th) * rr * o[0], s = Math.sin(th) * rr * o[1];
-        return [F.c[0] + F.A.u[0] * c + F.w[0] * s, F.c[1] + F.A.u[1] * c + F.w[1] * s, F.c[2] + F.A.u[2] * c + F.w[2] * s];
+        return [F.c[0] + F.u[0] * c + F.w[0] * s, F.c[1] + F.u[1] * c + F.w[1] * s, F.c[2] + F.u[2] * c + F.w[2] * s];
       };
-      return { arms, frame, point };
+      return { arms, frame, point, hand };
     };
     const posed = makeArms({ ...P0, ...Object.fromEntries(SF.POSE.map(d => [d.key, M[d.key] ?? d.def])), ...Object.fromEntries(SF.POSE_R.filter(d => M[d.key] !== undefined).map(d => [d.key, M[d.key]])) });
-    const arms = posed.arms, armPoint = posed.point, armFrame = posed.frame;
+    const arms = posed.arms, armPoint = posed.point, armFrame = posed.frame, handFrame = posed.hand;
+    const pose = (k, sgn) => (sgn < 0 && M[k + 'R'] !== undefined ? M[k + 'R'] : M[k]) ?? P0[k];   // a pose setting for one side, in its own unit
     const rest = makeArms(P0);   // patterns are drafted from the resting pose, so a pose never changes a cut piece
-    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, yPiv, yMidThigh: ymid, poseLeg, legSwing: sgn => (sgn < 0 ? stR : stL), hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
+    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, yPiv, yMidThigh: ymid, poseLeg, legSwing: sgn => (sgn < 0 ? stR : stL), hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
   };
 })();
 // ============================================================ part 2: garment surfaces, pattern pieces, operations
