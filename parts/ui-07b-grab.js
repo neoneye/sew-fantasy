@@ -38,11 +38,26 @@ function grabWhat(e) {
   }
   if (best) return grabOn(A, best.sgn, best.t, P);
   if (P[1] > y.chin - 3 && Math.abs(P[0]) < 16) return { kind: 'head', P };
-  if (P[1] < y.crotch - 4 && P[1] > 0.4 - turnG.position.y) {   // a leg or a shoe, but not the plate the figure stands on
-    const sgn = P[0] >= 0 ? 1 : -1, yy = clamp(P[1], y.ankle, y.crotch - 4), S2 = body.legSect(yy), C = body.poseLeg(sgn, [sgn * S2.cx, yy, S2.cz]);
-    if (Math.hypot(P[0] - C[0], P[2] - C[2]) < Math.max(S2.rx, S2.rz) + (P[1] < y.ankle + 2 ? 24 : 9)) return { kind: 'leg', sgn, P };
+  const bent = !!(body.footFrame(1) || body.footFrame(-1));
+  if ((P[1] < y.crotch - 4 || bent) && P[1] > 0.4 - turnG.position.y) {   // a leg or a shoe, but not the plate the figure stands on
+    const sgn = P[0] >= 0 ? 1 : -1;
+    if (!bent) { const yy = clamp(P[1], y.ankle, y.crotch - 4), S2 = body.legSect(yy), C = body.poseLeg(sgn, [sgn * S2.cx, yy, S2.cz]);
+      if (Math.hypot(P[0] - C[0], P[2] - C[2]) < Math.max(S2.rx, S2.rz) + (P[1] < y.ankle + 2 ? 24 : 9)) return { kind: 'leg', sgn, P, Q0: legRestPoint(sgn, P) }; }
+    else { const Q0 = legRestPoint(sgn, P, true); if (Q0) return { kind: 'leg', sgn, P, Q0 }; }
   }
   return null;
+}
+// The point of the resting leg that is drawn at P: the nearest point of the posed leg's middle line (or of the foot), and P's
+// offset from it turned back by the leg's turn there, so a bent leg is taken hold of where it is drawn. near: only if P is on
+// the leg (or its shoe) at all; null if not.
+function legRestPoint(sgn, P, near = false) {
+  const b = body, y = b.y, SA = b.legSect(y.ankle), L = b.M.footLen || 0.152 * b.M.height, cand = [];
+  for (let yy = 0.5 * Math.ceil(y.ankle * 2); yy <= y.crotch - 4; yy += 0.5) { const S2 = b.legSect(yy); cand.push([[sgn * S2.cx, yy, S2.cz], Math.max(S2.rx, S2.rz) + 9]); }
+  for (let d = -0.25; d <= 0.75; d += 0.05) cand.push([[sgn * (SA.cx + Math.sin(0.13) * d * L), 2, SA.cz + Math.cos(0.13) * d * L], 12]);   // along the foot, the shoe round it
+  let best = null; for (const [Q, r] of cand) { const C = b.poseLow(sgn, Q), d = Math.hypot(P[0] - C[0], P[1] - C[1], P[2] - C[2]); if (!best || d / r < best.q) best = { Q, C, q: d / r }; }
+  if (near && best.q > 1) return null;
+  const F = b.footFrame(sgn), R = best.Q[1] >= y.ankle ? b.legRot(sgn, best.Q[1]) : F ? F.R : [1, 0, 0, 0, 1, 0, 0, 0, 1], e = [P[0] - best.C[0], P[1] - best.C[1], P[2] - best.C[2]];   /* under a stance the foot stays flat */
+  return [0, 1, 2].map(i => best.Q[i] + R[i] * e[0] + R[3 + i] * e[1] + R[6 + i] * e[2]);
 }
 // What taking hold of an arm at t (from the shoulder) and the point P on it moves: the arm, or, from the middle of the
 // palm on, the hand, which bends at the wrist. A point on the hand is kept in the hand's own frame (palm, fingers, thumb), so it turns with it.
@@ -89,13 +104,23 @@ function grabArm(g, X) {
   let best = null; for (const st of starts) { const r = descend(st); if (!best || r[1] < best[1]) best = r; }
   return Object.fromEntries(keys.map(([, K]) => [K, Math.round(best[0][K] * 2) / 2]));
 }
-// a leg swings out from the hip (see poseLeg): the foot-out setting that brings the point taken hold of nearest to X
+// A leg turns at the hip (out to the side and forwards), the knee and the ankle (see poseLegs): the settings that bring the
+// point taken hold of (Q0, where it is on the resting leg) nearest to X, by the same nudging as an arm. Taken by the thigh,
+// the leg swings from the hip; by the shin or the ankle, the knee bends too; by the foot, the ankle bends.
 function grabLeg(g, X) {
-  const b = body, sgn = g.sgn, K = grabKey('stance', sgn), legLen = b.yPiv - b.y.ankle, ang = v => Math.asin(clamp(v / 100 * b.M.inseam / 2 / legLen, 0, 0.8));
-  const a0 = b.legSwing(sgn), px = sgn * b.pivX, dx = g.P[0] - px, dy = g.P[1] - b.yPiv, c0 = Math.cos(a0), s0 = sgn * Math.sin(a0), rx = dx * c0 + dy * s0, ry = dy * c0 - dx * s0;   // the point as it was with the leg straight down
-  const d = SF.POSE.find(q => q.key === 'stance'); let bv = 0, be = Infinity;
-  for (let v = d.min; v <= d.max; v += 0.5) { const a = ang(v), c = Math.cos(a), s = sgn * Math.sin(a), e = grabSeen([px + rx * c - ry * s - X[0], b.yPiv + ry * c + rx * s - X[1], g.P[2] - X[2]], g.n); if (e < be) { be = e; bv = v; } }
-  return { [K]: bv };
+  const b = body, y = b.y, sgn = g.sgn, Q0 = g.Q0, pose = poseNow(), lim = Object.fromEntries(SF.POSE.map(d => [d.key, d]));
+  const keys = (g.keys || (Q0[1] > y.knee + 4 ? ['stance', 'thighFwd'] : Q0[1] >= y.ankle - 3 ? ['stance', 'thighFwd', 'kneeBend'] : ['ankleBend'])).map(k => [k, grabKey(k, sgn)]);
+  const err = p => { const C = b.poseLegs(p).poseLow(sgn, Q0); let e = grabSeen([0, 1, 2].map(i => C[i] - X[i]), g.n); for (const [, K] of keys) e += 0.02 * ((p[K] ?? 0) - (pose[K] ?? 0)) ** 2; return e; };
+  const descend = start => { let cur = start, e0 = err(cur);
+    for (let step = 8; step >= 0.25; step /= 2) for (let it = 0; it < 10; it++) { let moved = false;
+      for (const [k, K] of keys) for (const s of [1, -1]) { const q = { ...cur }, v0 = cur[K] ?? lim[k].def; q[K] = clamp(v0 + s * step, lim[k].min, lim[k].max); if (q[K] === v0) continue; const e = err(q); if (e < e0) { cur = q; e0 = e; moved = true; } }
+      if (!moved) break; }
+    return [cur, e0]; };
+  // from the pose as it is, and with the shin taken hold of also from a couple of knee bends: from a straight leg, a foot
+  // drawn up behind was got nearest by swinging the whole leg, not by bending the knee
+  const K = Object.fromEntries(keys), starts = [{ ...pose }]; if (K.kneeBend) for (const v of [45, 90]) starts.push({ ...pose, [K.kneeBend]: v });
+  let best = null; for (const st of starts) { const r = descend(st); if (!best || r[1] < best[1]) best = r; }
+  return Object.fromEntries(keys.map(([k, K]) => [K, Math.round((best[0][K] ?? lim[k].def) * 2) / 2]));
 }
 // The head turns and nods about the top of the neck (as the figure draws it: turned about the upright, nodded about the
 // head's own crosswise line), so that the point taken hold of follows the pointer. That point is taken as if it were

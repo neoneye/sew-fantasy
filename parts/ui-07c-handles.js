@@ -2,7 +2,8 @@
 // Over the figure, its bones as thin lines and a handle at each joint, drawn on top of everything so they show through
 // the garment. Dragging a handle poses the part of the limb it stands for, by the same means as taking hold of the
 // figure itself (ui-07b-grab.js): the elbow swings the upper arm, the wrist moves the whole arm (twist and elbow too),
-// the knuckles bend the wrist, the knee or the ankle swings the leg out, the handle above the head turns and nods it. The
+// the knuckles bend the wrist, the knee swings the thigh (out and forwards), the ankle bends the knee too, the toe points
+// the foot, the handle above the head turns and nods it. The
 // shoulders, the hips and the neck are drawn but not dragged: they are where a limb turns. The handles are drawn only
 // on the Pose page, and only by render(), so no saved or exported picture shows them.
 const handlesG = new THREE.Group(); handlesG.visible = false; turnG.add(handlesG);
@@ -27,16 +28,20 @@ function handleJoints() {
     const wr = add('wrist' + sgn, arm, h.c, { kind: 'arm', sgn, t: b.armLen, off: [0, 0, 0], keys: ['armOut', 'armFwd', 'armTwist', 'elbow'] });
     const kn = add('knuckles' + sgn, arm, h.c.map((v, i) => v + h.y[i] * 9.5 * kh), { kind: 'hand', sgn, loc: [0, 9.5 * kh, 0] });
     bones.push([neck, sh], [sh, el], [el, wr], [wr, kn]);
-    const leg = 'leg' + sgn, at = yy => { const S2 = b.legSect(yy); return b.poseLeg(sgn, [sgn * S2.cx, yy, S2.cz]); };
+    const leg = 'leg' + sgn, rest = yy => { const S2 = b.legSect(yy); return [sgn * S2.cx, yy, S2.cz]; }, SA = b.legSect(y.ankle), L = b.M.footLen || 0.152 * b.M.height;
+    // the ball of the foot, inside it, as the foot is drawn (in a heeled shoe it is lower than a bare foot's)
+    const toeP = figFeet[sgn] ? figFeet[sgn](0.42 * L, 0, 2) : b.poseLow(sgn, [sgn * (SA.cx + Math.sin(0.13) * 0.67 * L), 2, SA.cz + Math.cos(0.13) * 0.67 * L]);
     const hp = add('hip' + sgn, leg, b.poseLeg(sgn, [sgn * b.pivX, b.yPiv, b.legSect(y.crotch).cz]), null);
-    const ke = add('knee' + sgn, leg, at(y.knee), { kind: 'leg', sgn }), an = add('ankle' + sgn, leg, at(y.ankle), { kind: 'leg', sgn });
-    bones.push([hips, hp], [hp, ke], [ke, an]);
+    const ke = add('knee' + sgn, leg, b.poseLeg(sgn, rest(y.knee)), { kind: 'leg', sgn, Q0: rest(y.knee), keys: ['stance', 'thighFwd'] });
+    const an = add('ankle' + sgn, leg, b.poseLeg(sgn, rest(y.ankle)), { kind: 'leg', sgn, Q0: rest(y.ankle), keys: ['stance', 'thighFwd', 'kneeBend'] });
+    const to = add('toe' + sgn, leg, toeP, { kind: 'leg', sgn, Q0: legRestPoint(sgn, toeP), keys: ['ankleBend'] });
+    bones.push([hips, hp], [hp, ke], [ke, an], [an, to]);
   }
   return { J, bones };
 }
 // Lines and dots for the pose as it is, made again only when the pose or the handle under the pointer has changed.
 function updateHandles() {
-  const key = [S.headTurn, S.headNod, handles.hot].join('|');
+  const key = [S.headTurn, S.headNod, handles.hot, S.shoe].join('|');
   if (handles.key === key && handles.body === body) return;
   handles.key = key; handles.body = body;
   for (const o of handlesG.children) o.geometry.dispose(); handlesG.clear();
