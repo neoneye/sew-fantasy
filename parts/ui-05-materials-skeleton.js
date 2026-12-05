@@ -257,6 +257,9 @@ function buildSkeleton(b, head, hr, hy, footAt = {}) {
   return G;
 }
 const bootTuck = {};   // per side: how trousers worn inside the boots are drawn in, or null
+// The curl of a drawn hand. A hand in a new curl takes about a third of a second to build, so while the figure moves to a
+// new pose the hand keeps the curl it started with and takes the new one when the figure arrives.
+const handCurl = (k, sgn) => poseAnim ? (sgn < 0 && poseAnim.from[k + 'R'] !== undefined ? poseAnim.from[k + 'R'] : poseAnim.from[k]) : body.pose(k, sgn);
 function buildFigure() {
   bootTuck[1] = bootTuck[-1] = null;
   figure.traverse(o => { if (o.geometry && !o.userData.keepGeo) pendingDispose.push(o.geometry); }); figure.clear();
@@ -331,7 +334,7 @@ function buildFigure() {
       const tuck = slv && slv.spec.B && slv.spec.B(0)[1] > A1.tE + 6 ? Math.min(1.1, A1.be * 0.9) : 0;
       const armG = gridGeo(NA, 36, (u, v) => { const t = lerp(tJ, b.armLen - b.armCuff + 0.1, v); return b.armPoint(sgn, sgn > 0 ? TAU * u : -TAU * u, t, b.armR(t) - tuck * smooth(A1.tE - 7, A1.tE - 2, t) * (1 - smooth(A1.tE + 2, A1.tE + 7, t))); }, true); if (joinN) joinN.forEach((n, i) => armG.attributes.normal.setXYZ(i, ...n)); figure.add(new THREE.Mesh(armG, skin)) /* the hand brings the end of the forearm with it */;
       // the hand: wrist at the end of the arm, fingers on along it, the palm towards the body and the thumb forward
-      { const { kh, put, bend } = handPlace(b, sgn); figure.add(put(bend(smoothHand(yy => { const t = b.armLen + yy * kh, r = b.armR(t) / kh, o = b.armOval(t); return [r * o[0], r * o[1]]; }, b.armCuff / (HAND_CUFF * kh), b.pose('fingers', sgn), b.pose('fingerRing', sgn))))); }
+      { const { kh, put, bend } = handPlace(b, sgn); figure.add(put(bend(smoothHand(yy => { const t = b.armLen + yy * kh, r = b.armR(t) / kh, o = b.armOval(t); return [r * o[0], r * o[1]]; }, b.armCuff / (HAND_CUFF * kh), handCurl('fingers', sgn), handCurl('fingerRing', sgn))))); }
     }
     const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.userData.head = true; head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
     const hq = Object.fromEntries(SF.HEAD.map(d => [d.key, (b.M[d.key] ?? d.def) / (d.unit === '%' ? 100 : 1)]));

@@ -15,7 +15,9 @@ const poseNow = () => ({ ...Object.fromEntries(SF.POSE.map(d => [d.key, S.M[d.ke
 function setPose(P) { for (const d of [...SF.POSE, ...SF.POSE_R]) if (d.key in P) S.M[d.key] = P[d.key]; if ('headTurn' in P) S.headTurn = P.headTurn; if ('headNod' in P) S.headNod = P.headNod; needBody = true; }
 function poseTo(P) {
   if (!S.animPose || STILL) { poseAnim = null; setPose(P); saveSettings(); uiMeasures(); return; }
-  poseAnim = { from: poseNow(), to: { ...poseNow(), ...P }, t0: performance.now(), dur: 1300 };
+  // A pose for the sides separately (Arms folded) from one with the sides together starts its right side where the left is.
+  const from = poseNow(); for (const k of Object.keys(P)) if (!(k in from)) from[k] = from[k.replace(/R$/, '')] ?? P[k];
+  poseAnim = { from, to: { ...from, ...P }, t0: performance.now(), dur: 1300 };
 }
 function stepPose() {
   const k = Math.min(1, (performance.now() - poseAnim.t0) / poseAnim.dur), e = k * k * (3 - 2 * k), P = {};

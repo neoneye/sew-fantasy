@@ -254,7 +254,7 @@ function docMD(D) {
 function docJSON(D) { return JSON.stringify({ generator: 'Sew Fantasy', version: 3, units: 'cm', ...D, steps: D.steps.map(({ marks, ...t }) => t) }, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v, 1); }
 // The gallery: the finished garment in a handful of poses, each seen from the side that shows it best.
 const GALLERY = [['Relaxed', 'Relaxed', -0.45], ['Arms down, from behind', 'Arms down', Math.PI - 0.35], ['T-pose', 'T-pose', 0], ['T-pose, from behind', 'T-pose', Math.PI], ['Arms forward, from the side', 'Arms forward', -1.3], ['Elbows bent', 'Elbows bent', 0.55]];
-const POSE_KEYS = ['armOut', 'armFwd', 'elbow', 'stance', 'armOutR', 'armFwdR', 'elbowR', 'stanceR'];
+const POSE_KEYS = [...SF.POSE, ...SF.POSE_R].map(d => d.key);
 let galCache = { key: '', urls: [] }, galRun = 0;
 const galKey = () => JSON.stringify([S.garment, S.fit, S.M, S.fabric, S.over, S.form, S.shoe, S.mode, S.xray, S.xrayKind, S.thread]);
 // one picture: put the figure in the pose, take it, and put everything back as it was
