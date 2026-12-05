@@ -861,6 +861,12 @@
       drafts.push([pid, SF.draftPiece(sp, G.stretch, d0)]); }
     return { drafts, rest: atRest };
   };
+  // For the page: the key a build of this garment has, whether the workers' pieces are waiting for it, and the pieces kept
+  // from its last build at rest, if they are for this garment, fit and figure (then a new pose is quickly drafted).
+  const keyOf = (id, M, fit) => id + '|' + JSON.stringify({ ...SF.defaultFit(id), ...fit }) + '|' + JSON.stringify(M);
+  SF.garmentKey = (id, body, fit) => keyOf(id, body.M, fit);
+  SF.premadeKey = () => premade && premade.key;
+  SF.restFlats = (id, body, fit) => { const rest = poseRest(body.M); return rest.posed && flatsKept && flatsKept.key === keyOf(id, rest.M, fit) ? flatsKept.flats : null; };
   SF.premade = (plan, parts) => { premade = { key: plan.key, raw: plan.raw, drafts: new Map(parts.flatMap(p => p.drafts)), rest: plan.posed ? new Map(parts.flatMap(p => p.rest)) : null }; };
   let flatsKept = null;   // { key, flats: piece id → its grid and flat pattern as drafted }, from the last build at rest
   SF.restKept = true;   // false: draft every piece afresh whatever the pose (a test compares the two)

@@ -302,11 +302,14 @@
       const b = SF.makeBody(M), whole = SF.buildGarment(id, b, {});
       SF.buildGarment('straightlegjeans', SF.makeBody(SF.FORMS.m), {});   // nothing of that build is kept for the next
       const plan = SF.draftPlan(id, b, {}), ids = plan.pieces.map(p => p[0]), parts = [0, 1, 2].map(k => SF.draftPieces(id, b.M, {}, ids.filter((_, i) => i % 3 === k)));
-      SF.premade(plan, parts); const d0 = SF.draftPiece; let drafted = 0; SF.draftPiece = (...a) => { drafted++; return d0(...a); };
+      SF.premade(plan, parts); assert(SF.premadeKey() === SF.garmentKey(id, b, {}), `${id}: the page would not know the pieces are waiting`); const d0 = SF.draftPiece; let drafted = 0; SF.draftPiece = (...a) => { drafted++; return d0(...a); };
       let g; try { g = SF.buildGarment(id, b, {}); } finally { SF.draftPiece = d0; }
       assert(drafted === 0, `${id}: ${drafted} pieces drafted again instead of taken as drafted`);
       assert(g.pieces.length === whole.pieces.length && g.ops.length === whole.ops.length, `${id}: not the same pieces and steps`);
       for (const [i, p] of whole.pieces.entries()) for (const k of ['pos', 'flat', 'nor']) { const a = p[k], c = g.pieces[i][k]; assert(a.length === c.length && a.every((v, j) => v === c[j]), `${id} ${p.id}: ${k} not the same`); }
+      // on a posed figure the pieces drafted at rest are kept for the next pose (which the page then drafts itself), and only for this fit
+      const posed = M !== F, len = SF.GARMENTS[id].fit.find(d => d.key === 'length'); assert(!!SF.restFlats(id, b, {}) === posed, `${id}: pieces kept at rest ${posed ? 'not ' : ''}found`);
+      if (posed && len) assert(!SF.restFlats(id, b, { length: len.def === len.min ? len.max : len.min }), `${id}: pieces kept at rest found for another fit`);
     }
   });
   SewTests.add('lab: a look only made ready to draft (as the page asks for it) is the look drafted', () => {

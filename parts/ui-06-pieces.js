@@ -130,12 +130,28 @@ function makeTiles(fabs) {
 // A coat or jacket takes one to two seconds to draft, nearly all of it in a few large pieces. draftAhead has the workers draft
 // its pieces, the largest first, and hands them to the page's next build of that garment (SF.premade), which only finishes them:
 // three times as quick with six workers. A garment of few points is quicker drafted here. plan: one already made (the Lab's).
+// Gives how long the workers took, or 0 if they did not draft it.
 async function draftAhead(id, b, fit, plan = null) {
-  if (!workers()) return;
-  try { if (!plan) plan = SF.draftPlan(id, b, fit); } catch (e) { return; }   // the page's own build says what is wrong
-  if (plan.pieces.reduce((a, p) => a + p[1], 0) < 10000) return;
+  if (!workers()) return 0;
+  const t0 = performance.now();
+  try { if (!plan) plan = SF.draftPlan(id, b, fit); } catch (e) { return 0; }   // the page's own build says what is wrong
+  if (plan.pieces.reduce((a, p) => a + p[1], 0) < 10000) return 0;
   const parts = await Promise.all(plan.pieces.slice().sort((a, c) => c[1] - a[1]).map(([pid]) => new Promise(done => work([{ msg: { draft: { id, M: b.M, fit, ids: [pid] } }, done }]))));
-  if (parts.every(Boolean)) SF.premade(plan, parts);
+  if (!parts.every(Boolean)) return 0;
+  SF.premade(plan, parts); return performance.now() - t0;
+}
+// A garment that takes long to draft (a coat), changed by a slider, a pose or the figure's measurements, is drafted by the
+// workers while the page goes on: with the last garment still shown where only its fit changed, or the new figure without
+// its cloth. When they are done it is built; whatever was changed meanwhile is drafted next. later() says whether to wait so.
+// A new pose of a garment whose pieces are kept from its build at rest is drafted here: only how it is worn is worked out
+// then, a fifth of the work, and the workers would take longer to make the garment's specs than that takes.
+let drafting = false, triedKey = null, clothHeld = false;
+function later() {
+  if (STILL || !garment || garment.id !== S.garment || draftMs <= 150 || !workers()) return false;   // draftMs is for the garment shown
+  const key = SF.garmentKey(S.garment, body, S.fit);
+  if (SF.premadeKey() === key || triedKey === key || SF.restFlats(S.garment, body, S.fit)) return false;   // drafted by the workers: finish it; or they could not: draft it here
+  if (!drafting) { drafting = true; draftAhead(S.garment, body, S.fit).then(ms => { drafting = false; if (ms) garmentMs = draftMs = ms; else triedKey = key; needGarment = true; wake(); }); }
+  return true;
 }
 // The fabrics of the garment as it is to be made up, for makeTiles
 const fabricsOf = g => [...SF.fabricsUsed(g, S.fabric, S.over).values()];
@@ -500,7 +516,7 @@ function syncMachine() {
 function machineOpts() { if (mv) mv.setOptions({ speed: +$('mspeed').value, cutaway: $('cutaway').checked, seeThrough: $('see').checked, below: $('below').checked, teachColours: $('teach').checked }); $('mspeedV').textContent = (+$('mspeed').value).toFixed(1); }
 
 // -------- rebuilds
-let needBody = true, needGarment = true, garmentMs = 0;   // garmentMs: how long the garment last took to draft
+let needBody = true, needGarment = true, garmentMs = 0, draftMs = 0;   // garmentMs: how long the garment last took to draft; draftMs: from scratch (a new pose can be quicker, see later)
 // Trousers that go into the boots: only how they are worn changes, the flat pieces stay as drafted.
 function tuckIn() {
   if (!bootTuck[1] && !bootTuck[-1]) return;
@@ -532,24 +548,27 @@ function rebuild() { for (const _ of rebuildSteps()); }
 // rebuild for long work done in steps (see busy): the workers draft the garment's pieces and then draw its fabrics, while the
 // progress box says so. steps: what to say after each step (rebuildSteps' names), and the share of the work done.
 async function rebuildAsync(step, steps, plan = null) {
-  for (const next of rebuildSteps()) {
-    if (next === 'garment') { await step(...steps.garment); await draftAhead(S.garment, body, S.fit, plan); continue; }
+  for (const next of rebuildSteps(true)) {
+    if (next === 'garment') { await step(...steps.garment); const ms = await draftAhead(S.garment, body, S.fit, plan); if (ms) garmentMs = draftMs = ms; continue; }   // how long drafting it takes, for later()
     if (next === 'figure') { await step(...steps.tiles); await makeTiles(fabricsOf(garment)); }
     await step(...steps[next]);
   }
 }
-function* rebuildSteps() {
+function* rebuildSteps(waited = false) {   // waited: the caller has had the workers draft it already (rebuildAsync)
   const fresh = needBody;
   if (needBody) { saveSettings(); body = SF.makeBody(S.mode === 'stand' ? { ...S.M, ...Object.fromEntries(SF.POSE.map(d => [d.key, d.def])), ...Object.fromEntries(SF.POSE_R.map(d => [d.key, undefined])) } : S.M);   // a dress form has no limbs to pose
     needBody = false; needGarment = true; }   // the figure is built after the garment: its boots depend on the trouser legs
   if (fresh && $('legsOut')) $('legsOut').textContent = `Girths now: thigh ${Math.round(body.legGirth(body.yMidThigh))} cm, knee ${Math.round(body.legGirth(body.y.knee))} cm, calf ${Math.round(body.legGirth(body.y.calf))} cm, ankle ${Math.round(body.legGirth(body.y.ankle))} cm.`;
   // While an arm, a leg or the head is being dragged on the Pose page, a garment that takes long to draft is not drafted
   // for every step (the drag would move in jerks): the figure alone follows, and the garment is drafted again when it is let go.
+  if (needGarment && grab.on && garmentMs > 150) grab.on.light = true;   // known to be slow: left off from the first step of a drag
   if (needGarment && grab.on && grab.on.light) { needGarment = false; const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; return; }
   if (needGarment) {
     yield 'garment';   // before the garment is drafted: a caller that can wait has its pieces drafted by the workers (rebuildAsync)
     needGarment = false;
-    const t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); garmentMs = performance.now() - t0; if (grab.on && garmentMs > 150) grab.on.light = true;   /* too slow to follow a drag: left off until the figure is let go */ marker = SF.makeMarker(garment.pieces); yield 'figure';
+    if (!waited && later()) { if (fresh) { const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; clothHeld = true; } return; }
+    const ready = SF.premadeKey() === SF.garmentKey(S.garment, body, S.fit), kept = !!SF.restFlats(S.garment, body, S.fit), t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); if (!ready) { garmentMs = performance.now() - t0; if (!kept) draftMs = garmentMs; } if (grab.on && garmentMs > 150) grab.on.light = true;
+    if (clothHeld) { clothHeld = false; cloth.visible = S.stage > 1 || S.dress; }   /* too slow to follow a drag: left off until the figure is let go */ marker = SF.makeMarker(garment.pieces); yield 'figure';
     buildFigure();   // after the garment: stand or hanging rail, and how much of a boot shows, depend on it
     tuckIn(); headUp(); yield 'pieces';
     const keep = objs.map(o => [o.p.id, o.f, o.w]), keepT = trimObjs.map(o => [o.t.id, o.f, o.w]);
