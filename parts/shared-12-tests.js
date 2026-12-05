@@ -213,14 +213,21 @@
     const depth = (h, p) => { let d = Infinity; for (let i = 0; i < h.length; i++) { const a = h[i], c = h[(i + 1) % h.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, s = ((c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0])) / l; if (s < d) d = s; } return d; };   // > 0 inside, by that much
     for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
       const g = SF.buildGarment(id, b, {}), g0 = fine && SF.buildGarment(id, SF.makeBody(SF.FORMS.w), {});
-      for (const p of g.pieces) { const sp = p.spec; if (sp.ribbon || sp.weld || (sp.chart && (sp.chart.f0 || sp.chart.flipY))) continue;
+      for (const p of g.pieces) { const sp = p.spec; if (sp.ribbon || sp.weld || p.id === 'gusset' || (sp.chart && (sp.chart.f0 || sp.chart.flipY))) continue;   /* a gusset lies on the crotch, between the legs */
         const W = p.nu + 1, grid = p.pos.length === 3 * W * (p.nv + 1), pts = Array.from(p.pos);
         if (fine && grid) for (let k = 0; k + 3 * W < p.pos.length; k += 3) pts.push((p.pos[k] + p.pos[k + 3 * W]) / 2, (p.pos[k + 1] + p.pos[k + 3 * W + 1]) / 2, (p.pos[k + 2] + p.pos[k + 3 * W + 2]) / 2);
-        // folded: a row turned over sideways, or passed below the row under it, both of which turn the level part of the
-        // cloth's normal round; cloth that only tips up, lying on top of a raised thigh, keeps it
-        if (fine && grid) { const r = g0.byId[p.id], nrm = (Q, k) => { const A = [Q[k + 3] - Q[k], Q[k + 4] - Q[k + 1], Q[k + 5] - Q[k + 2]], B = [Q[k + 3 * W] - Q[k], Q[k + 3 * W + 1] - Q[k + 1], Q[k + 3 * W + 2] - Q[k + 2]]; return [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]; };
-          if (r && r.pos.length === p.pos.length) for (let j = 0; j < p.nv; j++) for (let i = 0; i < p.nu; i++) { const k = 3 * (j * W + i), n1 = nrm(p.pos, k), n0 = nrm(r.pos, k); assert(n1[0] * n0[0] + n1[2] * n0[2] >= 0, `${id} ${p.id}: folded through itself at ${p.pos[k + 1].toFixed(0)} cm, ${what}`); } }
-        let worst = 0, at = 0; for (let k = 0; k < pts.length; k += 3) { if (pts[k + 1] > yTop) continue; for (const sgn of [1, -1]) { const h = H[sgn + ':' + Math.round(pts[k + 1] * 2)]; if (!h) continue; const d = depth(h, [pts[k], pts[k + 2]]); if (d > worst) { worst = d; at = pts[k + 1]; } } }
+        // Folded: a row of cloth kinked sharply inwards, against the way it curves round the body at rest (looked at from
+        // above), so that it turns over on itself there. Every point is pushed out along its own line from the middle of the
+        // legs, so cloth cannot cross itself sideways; but a point pushed out less than its neighbours dents the row. A row
+        // that turns sharply outwards, round the shin of a raised leg standing far in front, or gradually round a thigh, is
+        // not folded, and nor is a corner the row already turns at rest (a cord's edge), turned further. A stretch too short to
+        // have a way is left out.
+        if (fine && grid) { const r = g0.byId[p.id], way = (Q, k) => { const dx = Q[k + 3] - Q[k], dz = Q[k + 5] - Q[k + 2], h = Math.hypot(dx, dz); return h > 0.05 ? [dx / h, dz / h] : null; };
+          const turn = (Q, k, o) => { const u = way(Q, k), v = way(Q, k + 3); return u && v && (u[0] * v[1] - u[1] * v[0]) * o < 0 ? u[0] * v[0] + u[1] * v[1] : 1; };   // the cosine of an inward turn; 1 for none
+          if (r && r.pos.length === p.pos.length) for (let j = 0; j <= p.nv; j++) {
+            let o = 0; for (let i = 0; i + 2 <= p.nu; i++) { const u = way(r.pos, 3 * (j * W + i)), v = way(r.pos, 3 * (j * W + i + 1)); if (u && v) o += u[0] * v[1] - u[1] * v[0]; }   // the way the row curves at rest
+            if (Math.abs(o) > 1e-3) for (let i = 0; i + 2 <= p.nu; i++) { const k = 3 * (j * W + i), c = turn(p.pos, k, o); assert(c >= 0.15 || turn(r.pos, k, o) < 0.5, `${id} ${p.id}: folded through itself at ${p.pos[k + 1].toFixed(0)} cm, ${what}`); } } }
+        let worst = 0, at = 0; for (let k = 0; k < pts.length; k += 3) { if (pts[k + 1] > (sp.push ? yTop : y.crotch)) continue;   /* above the crotch only cloth that goes round the legs: there the hull of a bent leg spans out from the crotch over room the leg does not fill */ for (const sgn of [1, -1]) { const h = H[sgn + ':' + Math.round(pts[k + 1] * 2)]; if (!h) continue; const d = depth(h, [pts[k], pts[k + 2]]); if (d > worst) { worst = d; at = pts[k + 1]; } } }
         assert(worst < 0.5, `${id} ${p.id}: ${worst.toFixed(1)} cm inside a leg, ${at.toFixed(0)} cm from the floor, ${what}`); }
     }
     };

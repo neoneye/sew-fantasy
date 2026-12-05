@@ -183,7 +183,8 @@
         return w >= 0 && w <= 1 && t > 0 ? { d: t - r, t, ux: ux / r, uz: uz / r } : null;
       };
       for (let pass = 0; pass < 4; pass++) for (let j = 0; j < rows; j++) for (let i = 1; i + 1 < W; i++) {
-        const c = 3 * (j * W + i), a = c - 3, b = c + 3, Y = pos[c + 1], L = { cz: body.legSect(Math.min(Y, y.crotch)).cz };
+        const c = 3 * (j * W + i), a = c - 3, b = c + 3, Y = pos[c + 1], L = Y > reach ? null : { cz: body.legSect(Math.min(Y, y.crotch)).cz };
+        if (!L) continue;   // only where the legs push: a piece pushed by something else too (a bodice cleared off the bust) keeps the rest as that push left it
         if (pos[c] === before[c] && pos[c + 2] === before[c + 2] && pos[a] === before[a] && pos[a + 2] === before[a + 2] && pos[b] === before[b] && pos[b + 2] === before[b + 2]) continue;
         const now = dent(pos, a, b, c, 0, L.cz); if (!now) continue;
         const was = dent(before, a, b, c, 0, L.cz), keep = Math.max(0, was ? was.d : 0); if (now.d <= keep + 1e-3) continue;

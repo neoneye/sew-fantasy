@@ -832,10 +832,10 @@
     let flats = null; if (rest.posed && SF.restKept) { if (!flatsKept || flatsKept.key !== restKey) SF.buildGarment(id, SF.makeBody(rest.M), fit); if (flatsKept && flatsKept.key === restKey) flats = flatsKept.flats; }
     const G = SF.GARMENTS[id], raw = G.build(body, all);
     // Every piece that does not follow the legs by itself (skirts, dress and coat bodies, their zips and straps) is kept
-    // outside the posed legs. Trouser legs and swimwear follow the stance in their own charts; sleeves are on the arms.
+    // outside the posed legs. A gusset, which lies under the crotch between them, is not: pushed out, it stood out over a thigh. Trouser legs and swimwear follow the stance in their own charts; sleeves are on the arms.
     // A piece with a push of its own (a jacket block keeps its cloth off the shoulders) is pushed by that first, then out of
     // the legs: a long coat built on a jacket block would otherwise go through them.
-    { const push = legPush(body); if (push) for (const sp of raw.pieces) if (!sp.weld && !(sp.chart && (sp.chart.f0 || sp.chart.flipY))) { const own = sp.push; sp.push = own ? Object.assign(P => push(own(P)), push.span ? { span: push.span } : {}) : push; } }
+    { const push = legPush(body); if (push) for (const sp of raw.pieces) if (!sp.weld && sp.id !== 'gusset' && !(sp.chart && (sp.chart.f0 || sp.chart.flipY))) { const own = sp.push; sp.push = own ? Object.assign(P => push(own(P)), push.span ? { span: push.span } : {}) : push; } }
     // On a side without a sleeve the cloth lies on the rounded join of arm and torso.
     { const has = s => raw.pieces.some(p => p.id === 'sleeve' + s), L = has('L'), R = has('R'); if (!L || !R) { const lift = SF.shoulderPush(body, sgn => sgn > 0 ? L : R); for (const sp of raw.pieces) if (!sp.weld && !(sp.chart && sp.chart.flipY)) { const own = sp.push; sp.push = own ? Object.assign(P => lift(own(P)), own.span ? { span: own.span } : {}) : lift; }   /* span: see legPush */ } }
     const pieces = raw.pieces.map(sp => SF.buildPiece(sp, sp.ribbon ? [1, 1] : G.stretch, flats && flats.get(sp.id))), byId = Object.fromEntries(pieces.map(p => [p.id, p]));
