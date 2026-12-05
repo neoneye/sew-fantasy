@@ -330,14 +330,13 @@ function initUI() {
     const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes') }, Math.random, decks.garment ||= []); if (!L) return;
     setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; paintLab(L);
     await step(30, 'Drafting the garment');
-    for (const next of rebuildSteps()) await step(...RND_STEPS[next]);
+    for (const next of rebuildSteps()) { if (next === 'figure') { await step(40, 'Weaving the fabrics'); await makeTiles(fabricsOf(garment)); } await step(...RND_STEPS[next]); }   // the garment is drafted: its fabrics are drawn before its pieces are built
     await step(92, 'Drawing'); wake(); tick(0); render();
   }, $('rndType'));
   // one fabric for the whole garment
   $('rndFab').onclick = () => { if (S.sel) select(null); setFab(anyFab(S.fabric.cloth)); };
   // a different fabric for every piece (zips keep their own look)
-  $('rndEach').onclick = () => { if (S.sel) select(null); eachPiece(garment, false, anyFab); retexture(); };
-  $('rndPair').onclick = () => { if (S.sel) select(null); eachPiece(garment, true, anyFab); retexture(); };
+  for (const [id, alike] of [['rndEach', false], ['rndPair', true]]) $(id).onclick = () => busy(async step => { if (S.sel) select(null); eachPiece(garment, alike, anyFab); await step(10, 'Weaving the fabrics'); await makeTiles(fabricsOf(garment)); retexture(); }, $(id));
   $('cloth').onchange = e => setFab({ cloth: e.target.value });
   $('colour').oninput = e => setFab({ colour: e.target.value });
   const th = e => { S.thread = e.target.value; retexture(); }; $('thread').oninput = th;

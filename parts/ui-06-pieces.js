@@ -83,12 +83,45 @@ function sockOpen() { const open = !!(sockMat.map && sockMat.map.userData.open);
 function fabTex(f) {
   const k = fabKey(f); if (texCache.has(k)) return texCache.get(k);
   const span = (SF.PRINTS[f.print] || {}).span || 1, N = 512 * span, c = document.createElement('canvas'); c.width = c.height = N;   // a print with a long repeat: a bigger texture, drawn smaller on the cloth
-  c.getContext('2d').putImageData(new ImageData(SF.fabricTile(f.cloth, f.print, f.colour, 512, span), N, N), 0, 0);
+  const d = tilesReady.get(k) || SF.fabricTile(f.cloth, f.print, f.colour, 512, span); tilesReady.delete(k);
+  c.getContext('2d').putImageData(new ImageData(d, N, N), 0, 0);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO; t.repeat.set(1 / span, 1 / span);
-  { const d = c.getContext('2d').getImageData(0, 0, N, N).data; let open = false; for (let i = 3; i < d.length; i += 4 * 7) if (d[i] < 250) { open = true; break; } t.userData.open = open; }   // a net, lace or punched cloth: its holes are really holes
+  { let open = false; for (let i = 3; i < d.length; i += 4 * 7) if (d[i] < 250) { open = true; break; } t.userData.open = open; }   // a net, lace or punched cloth: its holes are really holes
   texCache.set(k, t); if (texCache.size > 40) { const first = texCache.keys().next().value; texCache.get(first).dispose(); texCache.delete(first); }
   return t;
 }
+// Drawing a fabric's tile takes from 10 ms to over a second (a large flowered print), so a garment with a different fabric on
+// every piece took seconds when they were drawn one after another. Before such a garment is built (Randomize), makeTiles has its
+// new tiles drawn by background workers, each running the shared code, in bands of 128 rows so that the bands of one slow tile are
+// drawn at the same time too; fabTex then takes them from tilesReady. They are the same tiles to the pixel. Where workers cannot
+// be had, or one fails, fabTex draws the tile itself as before.
+const tilesReady = new Map(), tileQueue = [], BAND = 128; let tilePool;
+function tileWorkers() {
+  if (tilePool !== undefined) return tilePool;
+  tilePool = null;
+  try {
+    const src = $('shared-code').textContent + '\nonmessage = e => { const { f, span, j0, j1 } = e.data, d = SF.fabricTile(f.cloth, f.print, f.colour, 512, span, j0, j1); postMessage(d, [d.buffer]); };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), n = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
+    const next = w => { w.job = tileQueue.shift() || null; if (w.job) w.postMessage({ f: w.job.f, span: w.job.span, j0: w.job.j0, j1: w.job.j1 }); };
+    const fail = e => { if (e && e.preventDefault) e.preventDefault(); const pool = tilePool || []; tilePool = null; for (const w of pool) { w.terminate(); if (w.job) w.job.done(null); } for (const j of tileQueue.splice(0)) j.done(null); };
+    tilePool = [...Array(n)].map(() => { const w = new Worker(url); w.job = null; w.next = () => next(w);
+      w.onmessage = e => { const j = w.job; next(w); j.done(e.data); }; w.onerror = fail; w.onmessageerror = fail; return w; });
+  } catch (e) { tilePool = null; }
+  return tilePool;
+}
+function makeTiles(fabs) {
+  tilesReady.clear();   // left over from the last time: not needed after all
+  const want = new Map(); for (const f of fabs) { const k = fabKey(f); if (!texCache.has(k)) want.set(k, f); }
+  const pool = want.size && tileWorkers(); if (!pool) return Promise.resolve();
+  const tiles = [...want].map(([k, f]) => { const span = (SF.PRINTS[f.print] || {}).span || 1, N = 512 * span; return { k, f, span, N, d: new Uint8ClampedArray(N * N * 4), left: N / BAND, ok: true }; });
+  const all = [], jobs = [];
+  for (const t of tiles) all.push(new Promise(fin => { for (let j0 = 0; j0 < t.N; j0 += BAND) jobs.push({ f: t.f, span: t.span, j0, j1: j0 + BAND,
+    done: d => { if (d) t.d.set(d, j0 * t.N * 4); else t.ok = false; if (--t.left === 0) { if (t.ok) tilesReady.set(t.k, t.d); fin(); } } }); }));
+  tileQueue.push(...jobs.sort((a, b) => b.span - a.span)); for (const w of pool) if (!w.job) w.next();   // the big tiles first
+  return Promise.all(all);
+}
+// The fabrics of the garment as it is to be made up, for makeTiles
+const fabricsOf = g => [...SF.fabricsUsed(g, S.fabric, S.over).values()];
 const zipTexs = {}, ZIPS = { metal: ['#22252b', '#b9b3a2'], black: ['#0d0d0f', '#3a3a40'], gold: ['#cfb48c', '#e8c35a'], wine: ['#4a0f1c', '#8d8a86'], white: ['#e4e7ec', '#b9bec6'], teal: ['#5b55c4', '#8fb6d8'], rose: ['#cf9384', '#e6c493'], silver: ['#141417', '#d9dce1'], redsilver: ['#b3201d', '#dcdfe4'], blackgold: ['#121215', '#e2b64e'], plum: ['#2a1823', '#46303f'], red: ['#b51f2b', '#c9343d'], grey: ['#4d4f57', '#7b7e88'] };   // the tape and the teeth: black is a black zip with plastic teeth, gold brass teeth on beige tape, blackgold brass teeth on black tape, plum and red a coil zip dyed to match its cloth, grey a coil zip in dark grey
 function zipTexture(style) {
   const k = ZIPS[style] ? style : 'metal'; if (zipTexs[k]) return zipTexs[k];

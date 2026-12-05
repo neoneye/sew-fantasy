@@ -616,18 +616,21 @@
     else { const r = Math.abs(w) - 2.35; if (Math.abs(r) < 0.36) k = 0.62 * Math.sqrt(Math.max(0, 1 - (r / 0.36) ** 2)); }
     const u = x * 24 / 0.42, v = y * 24 / 0.34 + Math.abs(u - Math.floor(u) - 0.5) * 1.1, st = 0.5 + 0.5 * Math.cos(TAU * v); return [clamp(k * (0.9 + 0.1 * st) + 0.06 * st, 0, 1)]; };
   // span: the print repeats only every span × span cloth tiles; the tile is then span·S pixels on a side, the weave still S to a cloth tile.
-  SF.fabricTile = function (clothId, printId, colour, S0 = 512, span = 1) {
-    const S = S0 * span, cloth = SF.CLOTHS[clothId] || SF.CLOTHS.poplin, g = SF.hexRgb(colour), out = new Uint8ClampedArray(S * S * 4);
+  // j0, j1: only the rows from j0 up to j1, as a band of the tile (the page has the bands of one tile drawn at the same time).
+  SF.fabricTile = function (clothId, printId, colour, S0 = 512, span = 1, j0 = 0, j1 = S0 * span) {
+    const S = S0 * span, cloth = SF.CLOTHS[clothId] || SF.CLOTHS.poplin, g = SF.hexRgb(colour), out = new Uint8ClampedArray((j1 - j0) * S * 4);
     const ox = clothId === 'oxford', sym = !!(SF.PRINTS[printId] || {}).mirror, row = [];   // mirror: a picture that is the same on both sides of the middle is drawn once
     // soft: a print with no fine detail is drawn at half the size and spread out; the weave over it is still full size
-    const half = (SF.PRINTS[printId] || {}).soft && S >= 512, M = S >> 1, H = half ? new Float32Array(M * M * 3) : null; if (half) for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const c = printAt(printId, (i + 0.25) / M, (j + 0.25) / M, g), k = 3 * (j * M + i); H[k] = c[0]; H[k + 1] = c[1]; H[k + 2] = c[2]; }
-    const halfAt = (i, j) => { const a = i >> 1, b = j >> 1, a1 = (a + 1) % M, b1 = (b + 1) % M, u = (i & 1) * 0.5, v = (j & 1) * 0.5, p = 3 * (b * M + a), q = 3 * (b * M + a1), r = 3 * (b1 * M + a), t = 3 * (b1 * M + a1), f = n => lerp(lerp(H[p + n], H[q + n], u), lerp(H[r + n], H[t + n], u), v); return [f(0), f(1), f(2)]; };
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    // Its rows are drawn as they are first needed, so a band of the tile draws only its own.
+    const half = (SF.PRINTS[printId] || {}).soft && S >= 512, M = S >> 1, H = half ? new Float32Array(M * M * 3) : null, Hok = half ? new Uint8Array(M) : null;
+    const Hrow = j => { if (Hok[j]) return; Hok[j] = 1; for (let i = 0; i < M; i++) { const c = printAt(printId, (i + 0.25) / M, (j + 0.25) / M, g), k = 3 * (j * M + i); H[k] = c[0]; H[k + 1] = c[1]; H[k + 2] = c[2]; } };
+    const halfAt = (i, j) => { const a = i >> 1, b = j >> 1, a1 = (a + 1) % M, b1 = (b + 1) % M; Hrow(b); Hrow(b1); const u = (i & 1) * 0.5, v = (j & 1) * 0.5, p = 3 * (b * M + a), q = 3 * (b * M + a1), r = 3 * (b1 * M + a), t = 3 * (b1 * M + a1), f = n => lerp(lerp(H[p + n], H[q + n], u), lerp(H[r + n], H[t + n], u), v); return [f(0), f(1), f(2)]; };
+    for (let j = j0; j < j1; j++) for (let i = 0; i < S; i++) {
       let c = printId === 'solid' ? g : sym && i > S / 2 ? row[S - i] : half ? halfAt(i, j) : printAt(printId, i / S, j / S, g); if (sym) row[i] = c;
       let w = weaveAt(cloth.weave, i % S0, j % S0, S0);
       if (ox && w > 1) c = mix(c, [250, 250, 250], 0.45);
       if (c.raised) w = lerp(w, 1, c.raised);
-      const k = 4 * (j * S + i);
+      const k = 4 * ((j - j0) * S + i);
       let a = c.length > 3 ? clamp(c[3], 0, 1) : 1; if (cloth.weave === 'rings') a *= 1 - smooth(0.75, 1.25, ringAt(i % S0 / S0, j % S0 / S0)[0]);
       if (a < 1) c = a > 0.02 ? [(c[0] - (1 - a) * SKIN[0]) / a, (c[1] - (1 - a) * SKIN[1]) / a, (c[2] - (1 - a) * SKIN[2]) / a] : g;   // the cloth's own colour at a hole's edge, with the stand-in for skin taken out again
       out[k] = c[0] * w; out[k + 1] = c[1] * w; out[k + 2] = c[2] * w; out[k + 3] = Math.round(255 * a);
