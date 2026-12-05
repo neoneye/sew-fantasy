@@ -375,7 +375,8 @@
   // the piece. Above the armhole's foot the columns are spaced by how far out they lie, seen from the front, as both edges are
   // drawn; spaced by angle, which leaps where the armhole turns onto the shoulder, they would fold or bulge over the edge.
   // edge(q): the angle from the middle to the side edge.
-  function tankFill(shell, edge, at, y0, yT, qA, back) {
+  function tankFill(shell, edge0, at, y0, yT, qA, back) {
+    const edgeKept = new Map(), edge = q => { let a = edgeKept.get(q); if (a === undefined) edgeKept.set(q, a = edge0(q)); return a; };   // the same heights are asked for all along a row
     const H = PI / 2, sh = (a, q) => shell(back ? PI - a : a, q)[0], xN = sh(H, yT), memo = new Map(), fan = s => 1 - (1 - s) ** 2.5 * (1 + 0.93 * s);
     const top = s => { let d = memo.get(s); if (d === undefined) { const X = xN * fan(s); let lo = 0, hi = H; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (sh(m, at(back ? PI - m : m)) < X) lo = m; else hi = m; } memo.set(s, d = yT - at(back ? PI - lo : lo)); } return d; };   // how far the neck lies below the shoulder seam's inner end
     return (u, v) => {

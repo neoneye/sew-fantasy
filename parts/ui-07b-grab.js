@@ -97,7 +97,7 @@ $('vpane').addEventListener('pointerdown', e => {
   const g = grabWhat(e); if (!g) return;
   e.stopPropagation(); e.preventDefault(); canvas.setPointerCapture(e.pointerId);
   const c0 = grabLocal(camera.position), c1 = grabLocal(camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3())));   // the line of sight, in the figure's frame
-  grab.on = { ...g, light: garmentMs > 150, id: e.pointerId, turn0: S.headTurn || 0, nod0: S.headNod || 0, n: [0, 1, 2].map(i => c1[i] - c0[i]) }; canvas.style.cursor = 'grabbing';
+  grab.on = { ...g, light: false, id: e.pointerId, turn0: S.headTurn || 0, nod0: S.headNod || 0, n: [0, 1, 2].map(i => c1[i] - c0[i]) }; canvas.style.cursor = 'grabbing';
 }, true);
 canvas.addEventListener('pointermove', e => {
   const g = grab.on;

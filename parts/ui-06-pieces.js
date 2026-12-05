@@ -489,7 +489,7 @@ function* rebuildSteps() {
   if (needGarment && grab.on && grab.on.light) { needGarment = false; const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; return; }
   if (needGarment) {
     needGarment = false;
-    const t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); garmentMs = performance.now() - t0; marker = SF.makeMarker(garment.pieces); yield 'figure';
+    const t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); garmentMs = performance.now() - t0; if (grab.on && garmentMs > 150) grab.on.light = true;   /* too slow to follow a drag: left off until the figure is let go */ marker = SF.makeMarker(garment.pieces); yield 'figure';
     buildFigure();   // after the garment: stand or hanging rail, and how much of a boot shows, depend on it
     tuckIn(); headUp(); yield 'pieces';
     const keep = objs.map(o => [o.p.id, o.f, o.w]), keepT = trimObjs.map(o => [o.t.id, o.f, o.w]);

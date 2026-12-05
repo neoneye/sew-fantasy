@@ -168,9 +168,12 @@
   const frac = (q, q0, q1) => clamp((q - q0) / (q1 - q0), 0, 1);
 
   // -------- build one piece: grid over the Coons patch, worn positions, unrolled flat pattern
-  SF.buildPiece = function (spec, stretch = [1, 1]) {
+  // done: this very piece as already drafted at rest (piece.drafted of another build of it; see SF.buildGarment): where on
+  // the body each point of its grid lies (par) and its flat pattern. Only the worn shape is worked out then, from the same
+  // grid: finding the grid and laying the piece flat are nearly all the work.
+  SF.buildPiece = function (spec, stretch = [1, 1], done = null) {
     if (spec.ribbon) return buildRibbon(spec);
-    const nu = spec.nu || 14, nv = spec.nv || 22, W = nu + 1, N = W * (nv + 1), ch = spec.chart;
+    const nu = spec.nu || 14, nv = spec.nv || 22, W = nu + 1, N = W * (nv + 1), ch = spec.chart, given = !!done && done.par.length === N * 2 && done.flat.length === N * 2;
     const P00 = spec.B(0), P10 = spec.B(1), P01 = spec.T(0), P11 = spec.T(1);
     // spec.rise: the piece climbs from a level bottom edge (a crotch strip) between side edges that flare out sharply into the leg
     // openings, up to this height. In the plain patch each point takes its share of the sides where they are at the same step v,
@@ -179,7 +182,7 @@
     // the crotch. Up to that height each point takes the sides' width at its own height instead. (Where both sides run straight
     // up, as a side seam does, that is no change; so it lets go only below the lowest point of the top edge.)
     let rise = null;
-    if (spec.rise != null) {
+    if (spec.rise != null && !given) {
       const table = S => { const n = 256, t = []; for (let i = 0; i <= n; i++) t.push(S(i / n)); return q => { if (q <= t[0][1]) return t[0][0]; if (q >= t[n][1]) return t[n][0]; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m][1] < q) lo = m; else hi = m; } return lerp(t[lo][0], t[hi][0], (q - t[lo][1]) / ((t[hi][1] - t[lo][1]) || 1)); }; };
       let qT = Infinity, dip = 0, slope = Infinity; for (let i = 0; i <= 32; i++) { const t = spec.T(i / 32); qT = Math.min(qT, t[1]); dip = Math.max(dip, Math.abs(t[1] - lerp(P01[1], P11[1], i / 32))); }
       for (const S of [spec.L, spec.R]) for (let i = 0; i < 64; i++) slope = Math.min(slope, (S((i + 1) / 64)[1] - S(i / 64)[1]) * 64);
@@ -188,9 +191,14 @@
       // overtakes the one above it where the dip is deepest.
       rise = { L: table(spec.Ls || spec.L), R: table(spec.Rs || spec.R), q: Math.min(spec.rise, qT), e: dip > 1e-6 ? clamp(0.7 * slope / dip, 1, 2) : 1 };
     }
+    // The side edges are the same all along a row and the top and bottom edges all down a column, so each is worked out once
+    // for its row or column, not again at every point of the grid (some edges are found by a search, and this was a third of
+    // the time a coat took to draft).
+    const once = f => { const m = new Map(); return x => { let r = m.get(x); if (r === undefined) m.set(x, r = f(x)); return r; }; };
+    const eL = once(spec.L), eR = once(spec.R), eLs = spec.Ls ? once(spec.Ls) : eL, eRs = spec.Rs ? once(spec.Rs) : eR, eB = once(spec.B), eT = once(spec.T);
     const pq = spec.fill || ((u, v) => {   // spec.fill: a piece whose outline is too bent for the patch below gives its own (u, v) → [p, q]
       // spec.Ls, Rs: softened side edges that the inside of the piece follows, so a sharp turn of the edge does not run on as a crease right across it
-      const l0 = spec.L(v), r0 = spec.R(v), l = spec.Ls ? spec.Ls(v) : l0, r = spec.Rs ? spec.Rs(v) : r0, b = spec.B(u), t = spec.T(u), o = [];
+      const l0 = eL(v), r0 = eR(v), l = eLs(v), r = eRs(v), b = eB(u), t = eT(u), o = [];
       for (let k = 0; k < 2; k++) o[k] = (1 - u) * l[k] + u * r[k] + (1 - v) * b[k] + v * t[k]
         - ((1 - u) * (1 - v) * P00[k] + u * (1 - v) * P10[k] + (1 - u) * v * P01[k] + u * v * P11[k]) + (1 - u) ** 10 * (l0[k] - l[k]) + u ** 10 * (r0[k] - r[k]);
       if (rise) {
@@ -202,10 +210,13 @@
     const pos = new Float32Array(N * 3), flat = new Float32Array(N * 2), par = new Float32Array(N * 2);
     // length along the grain line, tabulated over the piece's q range
     let qa = Infinity, qb = -Infinity;
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    if (given) par.set(done.par);
+    else for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const c = pq(i / nu, j / nv), k = j * W + i; par[2 * k] = c[0]; par[2 * k + 1] = c[1];
       qa = Math.min(qa, c[1]); qb = Math.max(qb, c[1]);
     }
+    if (given) { for (let k = 0; k < N; k++) { const P = ch.f(par[2 * k], par[2 * k + 1]); pos[3 * k] = P[0]; pos[3 * k + 1] = P[1]; pos[3 * k + 2] = P[2]; } flat.set(done.flat); }
+    else {
     const pc = spec.grain, NQ = 64, ytab = [0], fF = ch.flat || ch.f0 || ch.f;   // unroll the surface at rest
     for (let k = 1; k <= NQ; k++) ytab.push(ytab[k - 1] + dist(fF(pc, lerp(qa, qb, (k - 1) / NQ)), fF(pc, lerp(qa, qb, k / NQ))));
     const Yof = q => { if (ch.yq) return q; const f = frac(q, qa, qb) * NQ, k = Math.min(NQ - 1, Math.floor(f)); return lerp(ytab[k], ytab[k + 1], f - k); };
@@ -222,7 +233,7 @@
     }
     if (spec.flatPart) for (let k = 0; k < N; k++) { const c = spec.flatPart(par[2 * k], par[2 * k + 1]); flat[2 * k] = c[0] * stretch[0]; flat[2 * k + 1] = c[1] * stretch[1]; }   // a piece that is gathered on both sides is drawn flat by its own rule
     if (spec.unrollFrom) {   // from this row up the piece is laid flat by the lengths it really has, along the grid and across its squares: unrolled along level lines, a strap that lies across the top of the shoulder comes out hooked
-      const j0 = Math.round(spec.unrollFrom * nv), R = []; for (let k = 0; k < N; k++) R.push((ch.f0 || ch.f)(par[2 * k], par[2 * k + 1]));
+      const j0 = Math.round(spec.unrollFrom * nv), R = []; for (let k = 0; k < N; k++) R.push(k >= j0 * W ? (ch.f0 || ch.f)(par[2 * k], par[2 * k + 1]) : null);   /* only the rows it lays flat, and the one under them */
       const con = []; for (let j = j0 + 1; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * W + i; for (const [di, dj] of [[1, 0], [0, -1], [1, -1], [-1, -1]]) if (i + di <= nu && i + di >= 0) con.push([k, k + dj * W + di, dist(R[k], R[k + dj * W + di])]); }
       for (let k = 0; k < N; k++) { flat[2 * k] /= stretch[0]; flat[2 * k + 1] /= stretch[1]; }
       const sx = Math.sign((flat[2 * (j0 * W + nu)] - flat[2 * j0 * W]) * (R[j0 * W + nu][0] - R[j0 * W][0])) || 1;   // a first try: sideways as seen from the front, and up by the length that goes up and over
@@ -238,6 +249,8 @@
     if (spec.straight) {   // a ribbon or tape laid on in a curve: it is cut straight, as wide as it is and as long as the line it follows
       let Y = 0; for (let j = 0; j <= nv; j++) { const m = n => { const o = (j - n) * W + (spec.straightAt !== undefined ? Math.round(spec.straightAt * nu) : nu >> 1); /* straightAt: measured along that edge of it, the one it is sewn to */ return (ch.f0 || ch.f)(par[2 * o], par[2 * o + 1]); }; if (j) Y += dist(m(0), m(1)) * stretch[1]; for (let i = 0; i <= nu; i++) { flat[2 * (j * W + i)] = (i / nu - 0.5) * spec.straight; flat[2 * (j * W + i) + 1] = Y; } }
     }
+    }
+    const drafted = given ? done : { par, flat: Float32Array.from(flat) };
     if (spec.weld) {
       const dep = spec.weld.depth || 0.45;
       for (let i = 0; i <= nu; i++) {
@@ -250,7 +263,7 @@
       if (spec.weld.over) for (let k = 0; k < W * nv; k++) { const Q = spec.weld.over([pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]]); pos[3 * k] = Q[0]; pos[3 * k + 1] = Q[1]; pos[3 * k + 2] = Q[2]; }   // all but the seam itself
     }
     if (spec.push) for (let k = 0; k < pos.length; k += 3) { const Q = spec.push([pos[k], pos[k + 1], pos[k + 2]]); pos[k] = Q[0]; pos[k + 1] = Q[1]; pos[k + 2] = Q[2]; }   // worn shape only: the flat pattern is already drawn
-    return finishPiece(spec, nu, nv, pos, flat, ch.face ?? ch.orient);   // face: which way the outside is, where that is not the way the pattern is laid
+    return Object.assign(finishPiece(spec, nu, nv, pos, flat, ch.face ?? ch.orient), { drafted });   // face: which way the outside is, where that is not the way the pattern is laid
   };
 
   function buildRibbon(spec) {

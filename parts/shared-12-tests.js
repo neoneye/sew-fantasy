@@ -153,6 +153,17 @@
         assert(worst < 0.5, `${id} ${p.id}: ${worst.toFixed(1)} cm inside a leg, ${at.toFixed(0)} cm from the floor, with the feet apart`); }
     }
   }, true);
+  SewTests.add('pose: a garment on a posed figure, cut from the pieces kept at rest, is worn just as one drafted afresh', () => {
+    const F = SF.FORMS.w, a = SF.makeBody(F), b = SF.makeBody({ ...F, armOut: 60, armFwd: 25, elbow: 50, stance: 60, armOutR: 30, elbowR: 90 });
+    for (const [i, id] of SewTests.garments().entries()) {
+      if (!SewTests.mine(i)) continue;
+      SF.restKept = false; const fresh = SF.buildGarment(id, b, {}); SF.restKept = true;
+      const rest = SF.buildGarment(id, a, {}), kept = SF.buildGarment(id, b, {});
+      for (const p of fresh.pieces) { const q = kept.byId[p.id], r = rest.byId[p.id]; assert(q && q.pos.length === p.pos.length, `${id} ${p.id}: not the same grid`);
+        let d = 0; for (let k = 0; k < p.pos.length; k++) d = Math.max(d, Math.abs(p.pos[k] - q.pos[k])); assert(d < 1e-3, `${id} ${p.id}: worn ${d.toFixed(4)} cm away from a fresh build`);
+        if (r.drafted) for (let k = 0; k < q.flat.length; k++) assert(q.flat[k] === r.flat[k], `${id} ${p.id}: not cut as at rest`); }
+    }
+  }, true);
   SewTests.add('legs: a garment with trouser legs below the knee tells the boots about them', () => {
     const b = SF.makeBody({ ...SF.FORMS.w });
     for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;

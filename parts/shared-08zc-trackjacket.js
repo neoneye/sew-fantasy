@@ -41,7 +41,10 @@
     /* the body meets the neck in a sharp corner, at the neck's height, which the neckline crosses at the sides, front and back: there
        the collar seam and the stand collar took a crease. Round the corner, filling it out, over two centimetres either side. */
     const dN = 2.2, upQ = (th, q) => { const e = Math.abs(q - y.neck), P = e >= dN ? spl(r => b0(th, r), q, 0.5, qOff) : null; if (e >= 2 * dN) return P; let x = 0, z = 0, sw = 0; for (let j = -6; j <= 6; j++) { const k = 1 - Math.abs(j) / 7, Q = b0(th, q + dN * j / 6); x += k * Q[0]; z += k * Q[2]; sw += k; } if (!P) return [x / sw, q, z / sw]; const w = 1 - smooth(dN, 2 * dN, e); return [lerp(P[0], x / sw, w), q, lerp(P[2], z / sw, w)]; };
-    const neckRound = (th, q) => { const P = spl(t => upQ(t, q), th, TAU / 96, 0); return [P[0], q, P[2]]; };
+    // upQ at the fixed steps round the body that neckRound blends, kept for each height: the points of a piece along one level
+    // ask for the same steps again and again (this was half the time the jacket took to draft)
+    const upM = new Map(), upKept = (t, q) => { let m = upM.get(q); if (!m) upM.set(q, m = new Map()); let P = m.get(t); if (!P) m.set(t, P = upQ(t, q)); return P; };
+    const neckRound = (th, q) => { const P = spl(t => upKept(t, q), th, TAU / 96, 0); return [P[0], q, P[2]]; };
     const shell = (th, q) => { const P = neckRound(th, q), d = q - yHem; if (d > 12) return P; const Q = b1(th, q), k = smooth(12, -0.5, d) * 0.7, n = outOf(P), r = 0.45 * Math.sin(PI * clamp(d / 12, 0, 1)); return [lerp(P[0], Q[0], k) + n[0] * r, q, lerp(P[2], Q[2], k) + n[2] * r]; };
     const B = softBlock(body, { shell, yHem, neck: 1.8, neckB: 0.6, nk: 1.5, lift: 0.4, NR: 160, legs: true, roundNeck: 0.4 }), S = B.shell, qc = B.qc;
     // the cloth's outward normal at a place of the body

@@ -812,9 +812,24 @@
   // hold: the garment is kept for whoever asks next for the same one (same garment, fit and figure), and only for that one ask.
   // The Lab drafts the look it picks, and the page then builds that very garment again to show it; some take seconds to draft.
   let kept = null;
+  // A pose never changes a cut piece. On a posed figure every piece is cut as it is at rest: the same garment, fit and figure
+  // with the arms and feet in their resting pose. From the last build at rest (made first if there is none) each piece keeps
+  // its grid, where each of its points lies on the body, and its flat pattern; for the pose only how it is worn is worked
+  // out, from that grid. Finding the grid and laying the piece flat are nearly all the work, so moving the arms or the feet
+  // redrafts a coat four to ten times as fast. (A fresh build on a posed figure finds the very same grid, and the same flat
+  // pattern but for one piece: the trench coat's back flap, with the feet far apart, came out bent by the pose.)
+  // poseRest: the measurements with the pose taken back to rest, and whether that is a change.
+  const poseRest = M => { const R = { ...M }; let posed = false;
+    for (const d of SF.POSE) { if ((M[d.key] ?? d.def) !== d.def) posed = true; R[d.key] = d.def; }
+    for (const d of SF.POSE_R) { if (M[d.key] !== undefined && M[d.key] !== d.def) posed = true; delete R[d.key]; }
+    return { M: R, posed }; };
+  let flatsKept = null;   // { key, flats: piece id → its grid and flat pattern as drafted }, from the last build at rest
+  SF.restKept = true;   // false: draft every piece afresh whatever the pose (a test compares the two)
   SF.buildGarment = function (id, body, fit, hold = false) {
     const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(body.M), was = kept; kept = null;
     if (was && was.key === key) return was.g;
+    const rest = poseRest(body.M), restKey = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(rest.M);
+    let flats = null; if (rest.posed && SF.restKept) { if (!flatsKept || flatsKept.key !== restKey) SF.buildGarment(id, SF.makeBody(rest.M), fit); if (flatsKept && flatsKept.key === restKey) flats = flatsKept.flats; }
     const G = SF.GARMENTS[id], raw = G.build(body, all);
     // Every piece that does not follow the legs by itself (skirts, dress and coat bodies, their zips and straps) is kept
     // outside the posed legs. Trouser legs and swimwear follow the stance in their own charts; sleeves are on the arms.
@@ -823,7 +838,8 @@
     { const push = legPush(body); if (push) for (const sp of raw.pieces) if (!sp.weld && !(sp.chart && (sp.chart.f0 || sp.chart.flipY))) { const own = sp.push; sp.push = own ? P => push(own(P)) : push; } }
     // On a side without a sleeve the cloth lies on the rounded join of arm and torso.
     { const has = s => raw.pieces.some(p => p.id === 'sleeve' + s), L = has('L'), R = has('R'); if (!L || !R) { const lift = SF.shoulderPush(body, sgn => sgn > 0 ? L : R); for (const sp of raw.pieces) if (!sp.weld && !(sp.chart && sp.chart.flipY)) { const own = sp.push; sp.push = own ? P => lift(own(P)) : lift; } } }
-    const pieces = raw.pieces.map(sp => SF.buildPiece(sp, sp.ribbon ? [1, 1] : G.stretch)), byId = Object.fromEntries(pieces.map(p => [p.id, p]));
+    const pieces = raw.pieces.map(sp => SF.buildPiece(sp, sp.ribbon ? [1, 1] : G.stretch, flats && flats.get(sp.id))), byId = Object.fromEntries(pieces.map(p => [p.id, p]));
+    if (!rest.posed) flatsKept = { key: restKey, flats: new Map(pieces.filter(p => p.drafted).map(p => [p.id, p.drafted])) };
     const trimIds = new Set(raw.trims.map(t => t.id));
     const get = pid => { const p = byId[pid]; if (!p) throw new Error(`${id}: unknown piece "${pid}"`); return p; };
     const ops = raw.ops.map((op, n) => {
