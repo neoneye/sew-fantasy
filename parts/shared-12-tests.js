@@ -39,7 +39,7 @@
     }
     const h0 = a.armPoint(1, 0, a.armLen), h1 = b.armPoint(1, 0, b.armLen);
     assert(h1[1] > h0[1] + 20 && h1[2] > h0[2] + 10, 'the hand goes up and forwards'); const sb = SF.makeBody({ ...F, stance: 100 }), S0 = a.legSect(a.y.ankle), k0 = [S0.cx, a.y.ankle, S0.cz], k1 = sb.poseLeg(1, k0), piv = [a.pivX, a.y.crotch + 8];
-    assertNear(2 * (k1[0] - k0[0]), F.inseam, 0.5, 'feet one inside-leg length further apart at 100 %');
+    assertNear(2 * (k1[0] - k0[0]), F.inseam, 0.6, 'feet one inside-leg length further apart at 100 %');   // near: the pivot is half the hip's width at the crotch, which the seat takes a little from
     assertNear(Math.hypot(k1[0] - piv[0], k1[1] - piv[1]), Math.hypot(k0[0] - piv[0], k0[1] - piv[1]), 1e-6, 'the leg keeps its length');
     assert(sb.hipDrop > 5 && a.hipDrop === 0, 'the hips come down');
   }, true);
@@ -145,13 +145,79 @@
     }
   });
   SewTests.add('body: buttocks and leg girths follow their parameters, and the hip girth is kept', () => {
-    const F = SF.FORMS.w, a = SF.makeBody(F), b = SF.makeBody({ ...F, seat: 6, thigh: 130, calf: 80 });
-    assertNear(b.girth(b.y.hip), F.hip, 0.5, 'hip girth kept'); assertNear(b.seat(Math.PI - 0.46, b.seatY), 6, 1e-9, 'cheek projection');
-    assert(b.seat(Math.PI, b.seatY) < 2, 'a cleft between the cheeks'); assertNear(b.seat(-(Math.PI - 0.46), b.seatY), 6, 1e-9, 'both cheeks'); assert(b.legBack(0.75, b.y.crotch - 2) > 2 && b.legBack(0.25, b.y.crotch - 2) === 0, 'the cheek runs on to the back of the thigh only');
+    const F = SF.FORMS.w, a = SF.makeBody(F), b = SF.makeBody({ ...F, seat: 6, seatApart: 55, seatHeight: 2, seatSpread: 130, seatHigh: 12, seatLow: 9, seatCleft: 2.5, thigh: 130, calf: 80 }), PI = Math.PI;
+    assertNear(b.girth(b.y.hip), F.hip, 0.5, 'hip girth kept'); assertNear(b.seatY - a.seatY, 2, 1e-9, 'height'); assert(b.seatTh > a.seatTh, 'further apart');
+    assertNear(b.seat(PI - b.seatTh, b.seatY), 6, 0.01, 'cheek projection'); assertNear(b.seat(-(PI - b.seatTh), b.seatY), 6, 0.01, 'both cheeks');
+    const d = SF.makeBody({ ...F, seatCleft: F.seatCleft + 1.3 });
+    assert(a.seat(PI, a.seatY) < 0, 'a cleft between the cheeks'); assertNear(d.seat(PI, d.seatY) - a.seat(PI, a.seatY), -1.3, 1e-9, 'as deep as asked');
+    const s0 = SF.makeBody({ ...F, seat: 0 }), s1 = SF.makeBody({ ...F, seat: 0.1 });
+    assert(Math.abs(s1.torso(PI, s1.seatY)[2] - s0.torso(PI, s0.seatY)[2]) < 0.1, 'the cleft comes in with the cheeks, not all at once');
+    assert(b.seat(PI - b.seatTh - 0.4, b.seatY) / 6 > a.seat(PI - a.seatTh - 0.4, a.seatY) / F.seat + 0.1, 'wider cheeks');
+    assert(b.seat(PI - b.seatTh, b.seatY - 8.9) > 0 && b.seat(PI - b.seatTh, b.seatY - 9.01) === 0 && a.seat(PI - a.seatTh, a.seatY - 7.01) === 0, 'each cheek has gone by the fold, the fullness below under its fullest point');
+    assert(b.seat(PI - b.seatTh, b.seatY + 8) / 6 > a.seat(PI - a.seatTh, a.seatY + 8) / F.seat + 0.1, 'fuller above');
+    assert(b.legBack(0.75, b.seatY - 4) > 2 && b.legBack(0.25, b.seatY - 4) === 0, 'the cheek runs on to the back of the thigh only');
     assertNear(b.legGirth(b.yMidThigh) / a.legGirth(a.yMidThigh), 1.3, 0.01, 'thigh'); assertNear(b.legGirth(b.y.calf) / a.legGirth(a.y.calf), 0.8, 0.01, 'calf');
     const ja = SF.buildGarment('straightlegjeans', a, {}), jb = SF.buildGarment('straightlegjeans', b, {});
     const across = g => { const A = g.byId.frontL.flatAt(0, 0.6), B = g.byId.frontL.flatAt(1, 0.6); return Math.abs(B[0] - A[0]); };   /* halfway up the thigh: the whole width of the piece is that of its fork */
     assert(across(jb) > across(ja) + 5 && jb.byId.frontL.w > ja.byId.frontL.w + 1, 'wider thighs make a wider trouser leg');
+  });
+  SewTests.add('body: no crease where the thighs run into the hips, and no line round them at the crotch', () => {
+    // where the thigh opens out into the hip section the back lies on the hip's own outline (a straight blend between them
+    // cut a crease across each cheek), the surface does not turn a corner at the crotch line (a line round the seat), and
+    // round the back and side there is no cusp (where the outline turns the corner at the side)
+    const raised = { ...SF.FORMS.w, seat: 5, seatHigh: 4, seatHeight: 4 };
+    for (const [id, F] of [['w', SF.FORMS.w], ['m', SF.FORMS.m], ['wl', SF.FORMS.wl], ['raised', raised]]) {
+      const b = SF.makeBody(F), c = b.y.crotch, A = b.sect(b.y.hip).a;
+      const torsoZ = (x, yy) => { let lo = Math.PI / 2, hi = Math.PI; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (b.torso(m, yy, true)[0] > x) lo = m; else hi = m; } return b.torso(lo, yy, true)[2]; };
+      const h = 0.01, up = f => (f(c + 2 * h) - f(c + h)) / h, down = f => (f(c - h) - f(c - 2 * h)) / h;   // one-sided slopes right at the crotch line
+      for (const fr of [0.1, 0.25, 0.4, 0.55, 0.7]) { const x = fr * A;
+        for (let yy = c + 1; yy < c + b.CAPH; yy += 0.5) { const z = b.legSurf(x, yy, true); assert(Math.abs(z - torsoZ(x, yy)) < 0.02, `${id}: x ${x.toFixed(1)}, ${(yy - c).toFixed(1)} above the crotch: ${(z - torsoZ(x, yy)).toFixed(2)} off the hip`); } }
+      // depth of the back at x, found more finely than legSurf does (its search is too coarse for slopes over 0.01 cm)
+      const back = (x, q) => { let lo = 0.5, hi = 1; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (b.lower(1, m, q)[0] > x) lo = m; else hi = m; } return b.lower(1, lo, q)[2]; };
+      for (const fr of [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95]) { const x = fr * A, f = yy => back(x, yy), d = Math.abs(up(f) - down(f));
+        assert(d < 0.03, `${id}: x ${x.toFixed(1)}: the back turns ${d.toFixed(3)} at the crotch line`); }
+      const fx = q => b.lower(1, 0.5, q)[0], dx = Math.abs(up(fx) - down(fx));
+      assert(dx < 0.03, `${id}: the side turns ${dx.toFixed(3)} at the crotch line`);
+      for (let q = c + 0.5; q < c + b.CAPH; q += 0.5) for (let p = 0.505; p <= 0.75; p += 0.0025) {   // from just behind the side point, where front and back meet (a slight turn there of old)
+        const e = 1e-4, dd = Math.abs(b.lower(1, p + e, q)[2] - 2 * b.lower(1, p, q)[2] + b.lower(1, p - e, q)[2]);
+        assert(dd < 2e-3, `${id}: a cusp round the back at p ${p.toFixed(4)}, ${(q - c).toFixed(1)} above the crotch (${dd.toFixed(4)})`); }
+    }
+  });
+  SewTests.add('body: no cusp round the back of the thigh where it passes the edge of the hip, at any setting of the legs', () => {
+    // the seat carried onto the back of the thigh is measured round from centre back on the hip's outline; where the thigh
+    // reaches past the hip's edge, that measure turned a corner (a crease down the outer back of a wide thigh)
+    let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const figs = [{ ...SF.FORMS.w, seat: 7, seatApart: 65, seatSpread: 150, seatHeight: -4, seatHigh: 14, seatLow: 12, thigh: 150, gap: 24 }];
+    for (let i = 0; i < 60; i++) { const M = { ...(i % 2 ? SF.FORMS.m : SF.FORMS.w) }; for (const d of SF.LEGS) M[d.key] = d.min + rand() * (d.max - d.min); figs.push(M); }
+    for (const [f, M] of figs.entries()) { const b = SF.makeBody(M), c = b.y.crotch;
+      for (let q = c - 12; q < c + b.CAPH; q += 0.4) { const S = b.legSect(Math.min(q, c)), A = b.outSect(q).a, k = (S.cx - A) / S.rx;
+        if (Math.abs(k) >= 1) continue;
+        const p = 1 - Math.acos(k) / (2 * Math.PI), e = 1e-4, z = t => b.lower(1, t, q)[2];   // where the thigh crosses the hip's edge, round the back
+        const dd = Math.abs(z(p + e) - 2 * z(p) + z(p - e));
+        assert(dd < 2e-3, `figure ${f}: a cusp at p ${p.toFixed(4)}, ${(q - c).toFixed(1)} from the crotch (${dd.toFixed(4)})`); } }
+  });
+  SewTests.add('body: no jump in the hips where a slider turns the thigh from widening to narrowing at the crotch', () => {
+    // above the crotch line the thigh goes on as it came up, but a narrowing thigh stops narrowing sooner; where the thigh
+    // turns from one to the other (or the hip does, under it) the surface must not jump
+    const c = M => SF.makeBody(M).y.crotch;
+    const slope = (M, f) => { const b = SF.makeBody(M), y = b.y.crotch; return f(b, y) - f(b, y - 0.05); };
+    const legS = (b, y) => { const S = b.legSect(y); return S.cx + S.rx; }, hipS = (b, y) => b.outSect(y + 0.05).a;
+    const cases = [['w', SF.FORMS.w, 'thigh', 70, 150, legS], ['w gap 24', { ...SF.FORMS.w, gap: 24 }, 'thigh', 70, 150, legS],
+      ['m', SF.FORMS.m, 'thigh', 70, 150, legS], ['w narrowing thigh', { ...SF.FORMS.w, thigh: 150, seat: 6 }, 'seatHeight', -4, 4, hipS]];
+    let found = 0;
+    for (const [id, F, key, lo0, hi0, f] of cases) { let lo = lo0, hi = hi0; const g = v => slope({ ...F, [key]: v }, f);
+      if (Math.sign(g(lo)) === Math.sign(g(hi))) continue; found++;
+      for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (Math.sign(g(m)) === Math.sign(g(lo))) lo = m; else hi = m; }
+      const a = SF.makeBody({ ...F, [key]: lo }), b = SF.makeBody({ ...F, [key]: hi }), y = c(F);
+      for (const p of [0.1, 0.28, 0.5, 0.72, 0.9]) for (const dy of [0.5, 1.5, 3, 5]) { const P = a.lower(1, p, y + dy), Q = b.lower(1, p, y + dy), d = Math.hypot(P[0] - Q[0], P[2] - Q[2]);
+        assert(d < 1e-4, `${id}: ${key} ${lo.toFixed(6)}: the surface jumps ${d.toFixed(4)} cm at p ${p}, ${dy} above the crotch`); } }
+    assert(found >= 3, `only ${found} of the cases turn over within the slider's range`);
+    // where both turn at once: the thigh's slope (set by the thigh) and the hip's (set by the seat's height) both nought
+    const F = { ...SF.FORMS.w, seat: 6, gap: 24 }, root = (g, lo, hi) => { for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (Math.sign(g(m)) === Math.sign(g(lo))) lo = m; else hi = m; } return lo; };
+    const sh = root(v => slope({ ...F, seatHeight: v }, hipS), -4, 4), th = root(v => slope({ ...F, seatHeight: sh, thigh: v }, legS), 70, 150), y = c(F), e = 1e-7;
+    const corners = [[-e, -e], [e, e], [-e, e], [e, -e]].map(([u, v]) => SF.makeBody({ ...F, seatHeight: sh + u, thigh: th + v }));
+    for (const p of [0.1, 0.28, 0.5, 0.72, 0.9]) for (const dy of [0.5, 1.5, 3, 5]) { const P = corners.map(b => b.lower(1, p, y + dy));
+      for (const Q of P) { const d = Math.hypot(Q[0] - P[0][0], Q[2] - P[0][2]); assert(d < 1e-4, `thigh ${th.toFixed(4)} and seat height ${sh.toFixed(4)} together: the surface jumps ${d.toFixed(4)} cm at p ${p}, ${dy} above the crotch`); } }
   });
   SewTests.add('swimwear: front and back meet under the crotch, with no gap', () => {
     const figs = Object.values(SF.FORMS).concat(Object.values(SF.EXTREMES), [{ ...SF.FORMS.w, inseam: 96 }, { ...SF.FORMS.m, height: 171, inseam: 77.3 }]);   // the last two put the crotch line off the half-centimetre grid

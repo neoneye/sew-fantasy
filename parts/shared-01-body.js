@@ -76,7 +76,12 @@ const SF = {};
   // Seat and legs. The leg girths are shares of the figure's standard proportion, so they scale with the hips.
   SF.LEGS = [
     { key: 'seat', label: 'Buttocks: projection', min: 0, max: 7, step: 0.1, def: 2.6 },
-    { key: 'seatLow', label: 'Buttocks: fullness below', min: 3, max: 10, step: 0.5, def: 6 },
+    { key: 'seatApart', label: 'Buttocks: fullest points apart, as a share of the hip width', min: 25, max: 65, step: 1, def: 45, unit: '%' },
+    { key: 'seatHeight', label: 'Buttocks: height (raise or lower)', min: -4, max: 4, step: 0.5, def: 0 },
+    { key: 'seatSpread', label: 'Buttocks: width of each cheek', min: 60, max: 150, step: 1, def: 100, unit: '%' },
+    { key: 'seatHigh', label: 'Buttocks: fullness above', min: 4, max: 14, step: 0.5, def: 9 },
+    { key: 'seatLow', label: 'Buttocks: fullness below', min: 4, max: 12, step: 0.5, def: 7 },
+    { key: 'seatCleft', label: 'Buttocks: depth of the cleft', min: 0, max: 3, step: 0.1, def: 1.2 },
     { key: 'gap', label: 'Gap between the thighs, as a share of the hip width', min: 0, max: 24, step: 1, def: 8, unit: '%' },
     { key: 'thigh', label: 'Thigh', min: 70, max: 150, step: 1, def: 100, unit: '%' },
     { key: 'knee', label: 'Knee', min: 70, max: 150, step: 1, def: 100, unit: '%' },
@@ -164,10 +169,10 @@ const SF = {};
   // body-dimension tables (women: drop −16 cm; men: drop −12 cm, which has no hip column, so the men's hip is ours),
   // heights are EN 13402 design heights, and arm lengths are straight, shoulder point to wrist (the standard's, for men 65 and 67, are taped over a bent elbow). Shoulder width, inside
   // leg and the shape sliders are this page's own proportions.
-  const shape = (o = {}) => ({ bust: 0, bustDist: 18, bustHeight: 0, bustSpread: 100, bustLow: 5, bustHigh: 6.5, underRatio: 92, seat: 2, seatLow: 6, gap: 8, thigh: 100, knee: 100, calf: 100, ankle: 100, head: 100, ...o });
+  const shape = (o = {}) => ({ bust: 0, bustDist: 18, bustHeight: 0, bustSpread: 100, bustLow: 5, bustHigh: 6.5, underRatio: 92, seat: 2, seatApart: 45, seatHeight: 0, seatSpread: 100, seatHigh: 9, seatLow: 7, seatCleft: 1.2, gap: 8, thigh: 100, knee: 100, calf: 100, ankle: 100, head: 100, ...o });
   SF.FORMS = {
     w: { name: 'Woman M', sex: 'Woman', size: 'Medium', std: 'EN 13402: bust 92', height: 168, chest: 92, waist: 76, hip: 100, shoulder: 38.5, inseam: 78, arm: 58, ...shape({ bust: 3.6, bustDist: 17.5, underRatio: 85, seat: 2.6 }) },
-    m: { name: 'Man M', sex: 'Man', size: 'Medium', std: 'EN 13402: chest 100', height: 176, chest: 100, waist: 88, hip: 102, shoulder: 45, inseam: 81, arm: 62, ...shape({ bustDist: 20, underRatio: 95, seat: 1.8 }) },
+    m: { name: 'Man M', sex: 'Man', size: 'Medium', std: 'EN 13402: chest 100', height: 176, chest: 100, waist: 88, hip: 102, shoulder: 45, inseam: 81, arm: 62, ...shape({ bustDist: 20, underRatio: 95, seat: 2, seatHeight: 1, seatSpread: 90, seatLow: 6.5, seatCleft: 1 }) },
     wl: { name: 'Woman 3XL', sex: 'Woman', size: 'Large', std: 'EN 13402: bust 140', height: 168, chest: 140, waist: 124, hip: 142, shoulder: 43, inseam: 76, arm: 59, ...shape({ bust: 5.5, bustDist: 22, bustSpread: 125, bustLow: 7.5, underRatio: 90, seat: 3.6, seatLow: 7.5 }) },
     // Figures after well-known people, from published measurements (in cm). `std` says where each set comes from and how much of it is
     // published; what is not published is filled in from the standard figure of that height and marked as such there and in the documentation.
@@ -234,10 +239,27 @@ const SF = {};
     // the hip girth rather than add to it.
     // Each cheek is fullest a little above the crotch line and runs down on to the back of the thigh, where the
     // legs carry it (legBack); the cleft is the gap between the two legs continued up the back.
-    const seatP = M.seat ?? 0, seatY = y.crotch + 3, seatLow = M.seatLow ?? 6;
-    const seatV = yy => Math.exp(-Math.pow((yy - seatY) / (yy > seatY ? 9 : seatLow), 2));
-    const seat = (th, yy) => seatP <= 0 ? 0 : seatP * Math.exp(-Math.pow((PI - Math.abs(wrapTh(th)) - 0.46) / 0.36, 2)) * seatV(yy);
-    const legBack = (psi, yy) => { const sn = -Math.sin(TAU * psi); return seatP <= 0 || sn <= 0 ? 0 : seatP * 0.95 * Math.pow(sn, 1.3) * seatV(yy); };
+    // Above the fullest point the cheek runs out gently into the small of the back; below it, it rounds under and has gone by
+    // seatLow lower down, where it meets the back of the thigh: the fold under the buttock. However lifted, a full cheek takes
+    // at least 1.1 times its projection to round under, and to run out above, so it is never steeper than about 55° below or
+    // 40° above: steeper, it was a shelf, or a dome set on the back. Nor does it end above the crotch line, however high it
+    // sits: ended there, raised cheeks sat on a flat band above the thigh.
+    const seatP = M.seat ?? 0, seatY = lerp(y.crotch, y.hip, 0.55) + clamp(M.seatHeight ?? 0, -4, 4), seatLow = Math.max(M.seatLow ?? 7, 1.1 * seatP, seatY - y.crotch + 1), seatHigh = Math.max(M.seatHigh ?? 9, 1.1 * seatP);
+    const seatTh = Math.asin(Math.pow(clamp((M.seatApart ?? 45) / 100, 0.1, 0.9), 1 / E)), seatW = 0.36 * (M.seatSpread ?? 100) / 100;   // the fullest point of each cheek, round from centre back
+    const seatV = yy => { if (yy > seatY) return Math.exp(-Math.pow((yy - seatY) / seatHigh, 2)); const u = (seatY - yy) / seatLow; return u >= 1 ? 0 : (1 - u * u) * (1 - u * u); };
+    // the cleft: a narrow groove down the centre back between the cheeks, as deep as asked where the cheeks are fullest (once they stand out 1.5 cm)
+    const seatC = (M.seatCleft ?? 1.2) * smooth(0, 1.5, M.seat ?? 0);   // no cheeks, no cleft: it comes in with them
+    const seat = (th, yy) => { if (seatP <= 0) return 0; const d = PI - Math.abs(wrapTh(th));
+      return (seatP * Math.exp(-Math.pow((d - seatTh) / seatW, 2)) - seatC * Math.exp(-Math.pow(d / 0.13, 2))) * seatV(yy); };
+    // On the thigh the cheek fades towards the outside as it does on the hip, by how far out the thigh's point lies: spread
+    // round the back of the thigh alone (a sine), it stayed half as full at the outer back as at the middle, and a large
+    // seat stood out there under the hip's own, in a dent at the side.
+    // A share of the hip's half-width, eased to stay below 1: round from centre back the outline turns the corner at the
+    // hip's edge with no slope (an asin there), and a thigh or a point reaching past it turned a corner with it.
+    const softR = r => r <= 0.97 ? r : 0.97 + 0.03 * (1 - Math.exp(-(r - 0.97) / 0.03));
+    const legBack = (psi, yy) => { const sn = -Math.sin(TAU * psi); if (seatP <= 0 || sn <= 0) return 0;
+      const S = legSect(Math.min(yy, y.crotch)), d = Math.asin(Math.pow(softR(Math.max(0, (S.cx - S.rx * Math.cos(TAU * psi)) / outSect(yy).a)), 1 / E));
+      return seatP * 0.95 * Math.pow(sn, 1.3) * Math.exp(-Math.pow(Math.max(0, d - seatTh) / seatW, 2)) * seatV(yy); };
     // Round the shoulders the section is an ellipse, not the torso's boxy one, so the top of the torso is a dome:
     // round from the side as well as from the front.
     const lensE = yy => E + 0.2 * smooth(y.shoulder - 11, y.shoulder + 1.5, yy);   // a plain ellipse: more than this thins the shoulder to a blade   // back to a round section at the neck, gradually
@@ -384,17 +406,31 @@ const SF = {};
     // depth of the hip's back outline (cheeks included) at sideways position x
     // half: for cloth that stands further out at the side than the body, how far. The outline is then spread over that width, and
     // its ease (e) dies out towards the side, where the cloth turns the corner; or it ended in a flat step beside the side seam.
-    const outline = (x, yy, half, e) => { const F = sect(Math.max(yy, y.crotch), true), ax = clamp(Math.abs(x) / Math.max(F.a, half), 0, 1), kx = Math.pow(Math.max(0, 1 - Math.pow(ax, 2 / E)), E / 2); return [F, kx, ax, half ? e * Math.min(1, 2.5 * kx) : e]; };
-    const backOutline = (x, yy, half = 0, e = 0) => { const [F, kx, ax, ee] = outline(x, yy, half, e); return -(F.db * kx + seat(PI - Math.asin(Math.pow(ax, 1 / E)), yy)) - ee; };
+    // Below the crotch line the hip's section is held, but not all at once: it goes on changing as it did at the crotch line and
+    // comes to rest over a few centimetres. Held at once, the outline turned a corner there, a line round the seat and thighs.
+    const dSect = ['a', 'df', 'db'].map((k, i) => ([fa, fdf, fdb][i](y.crotch + 0.05) - [fa, fdf, fdb][i](y.crotch)) / 0.05), RD = 3;
+    const outSect = yy => { if (yy >= y.crotch) return sect(yy, true); const F = sect(y.crotch, true), d = -RD * (1 - Math.exp((yy - y.crotch) / RD)); return { a: F.a + dSect[0] * d, df: F.df + dSect[1] * d, db: F.db + dSect[2] * d }; };
+    const outline = (x, yy, half, e) => { const F = outSect(yy), ax = clamp(Math.abs(x) / Math.max(F.a, half), 0, 1), kx = Math.pow(Math.max(0, 1 - Math.pow(ax, 2 / E)), E / 2); return [F, kx, ax, half ? e * Math.min(1, 2.5 * kx) : e]; };
+    const backOutline = (x, yy, half = 0, e = 0) => { const [F, kx, ax, ee] = outline(x, yy, half, e); return -(F.db + seat(PI - Math.asin(Math.pow(ax, 1 / E)), yy)) * kx - ee; };   // as the torso's own section, cheeks and all
     const frontOutline = (x, yy, half = 0, e = 0) => { const [F, kx, , ee] = outline(x, yy, half, e); return F.df * kx + ee; };
     // `sharp` is how quickly the filling-out starts beside the centre line: the body starts gently, cloth starts at
     // once, so the cloth's valley along the centre seam is always narrower than the body's and never lets it through.
-    const hipBack = (x, z, sn, yy, e = 0, sharp = 1.5, half = 0) => {
+    // How fully the thigh takes the outline, round from the side (or the centre line), t = |sin|: the body's eases in and out
+    // (sharp 0), since where a plain ramp reached the outline it showed as a line down the thigh; cloth's starts at once.
+    // Near the hip's edge the outline turns the corner, and its depth there changes endlessly fast with x: wherever the
+    // thigh came that far out (or past it, on a hip narrower than the crotch line) the surface had a cusp. So the body reads
+    // the outline at a softened x, the same up to 97 % of the hip's width and only nearing the edge beyond (cloth keeps x).
+    const softX = (x, yy) => { const A = outSect(yy).a; return Math.sign(x) * A * softR(Math.abs(x) / A); };
+    const fill = (t, sharp) => sharp ? Math.min(1, t * sharp) : smooth(0, 0.75, t);
+    // how fully the body's thigh takes the hip's back outline (sn < 0)
+    const pullBack = (sn, yy) => smooth(y.crotch - 9, y.crotch + 1, yy) * fill(-sn, 0);
+    const hipBack = (x0, z, sn, yy, e = 0, sharp = 0, half = 0) => {
+      const x = sharp ? x0 : softX(x0, yy);
       if (sn >= 0) {   // the front, the same way: the thigh fills out to the belly's outline, so there is no ledge above the legs
-        const w = smooth(y.crotch - 9, y.crotch + 1, yy) * Math.min(1, sn * sharp);
+        const w = smooth(y.crotch - 9, y.crotch + 1, yy) * fill(sn, sharp);
         return w <= 0 ? z : lerp(z, Math.max(z, frontOutline(x, yy, half, e)), w);
       }
-      const w = smooth(y.crotch - 9, y.crotch + 1, yy) * Math.min(1, -sn * sharp); if (w <= 0) return z;
+      const w = smooth(y.crotch - 9, y.crotch + 1, yy) * fill(-sn, sharp); if (w <= 0) return z;
       // Take the hip outline itself, not whichever sticks out further: the thigh's own cheek is a little fuller than
       // the hip's, and where the leg ended under the torso that difference showed as a flat top on the buttock.
       return lerp(z, backOutline(x, yy, half, e), w);
@@ -422,21 +458,41 @@ const SF = {};
     // starts from the front (or back) end of the crotch. Left where it was, it pulled a hollow into the lower belly
     // and into the cleft as the ring spread out again.
     const pEff = (p, q) => q <= y.crotch ? p : lerp(p, clamp(p, pStar, 1 - pStar), smooth(0, 0.6, q - y.crotch));
+    // Above the crotch line the thigh's own ring, which the blend starts from, goes on growing as it did below (straight on;
+    // the blend has handed over to the hip by CAPH). Held at once, the side of the thigh stood still there and then caught up
+    // with the hip: a band round the outside of the thigh.
+    // It keeps its own rate only as far as the hip itself still widens there; the rest eases off over RD (a large seat set
+    // high can leave the hip narrower than the crotch line, and a thigh growing on into it stood out in a dent at the side).
+    // A thigh that narrows as it comes up (a full one, wider below than at the crotch line) stops narrowing within about
+    // 1.5 cm: narrowing on, it made a waist above the crotch line, a groove round the side, before the hip took over.
+    const legUp = (() => { const A = legSect(y.crotch), Z = legSect(y.crotch - 0.05), k = ['cx', 'rx', 'rz', 'cz'], d = k.map(n => (A[n] - Z[n]) / 0.05); let q0 = NaN, S0 = null;
+      const sl = d[0] + d[1], a = dSect[0];   // how fast the outside of the thigh, and the hip, widen going up
+      // the share of the thigh's way kept: on a widening thigh, about as much as the hip keeps up with; on a narrowing one,
+      // less the faster it narrows. The small `ke` makes it one smooth share for every thigh and hip, so sliders that turn
+      // the thigh, the hip or both from widening to narrowing move the surface smoothly (a / sl jumped where both are flat).
+      const ke = 0.02, keep = clamp((a + ke) / (ke + Math.abs(sl)), 0, 1), R = lerp(RD, 1.5, smooth(0, 0.2, -sl));
+      return q => { if (q <= y.crotch) return legSect(q); if (q !== q0) { const t = q - y.crotch, te = keep * t + (1 - keep) * R * (1 - Math.exp(-t / R)); S0 = Object.freeze(Object.fromEntries(k.map((n, i) => [n, A[n] + d[i] * te]))); q0 = q; } return S0; }; })();
     const lower = (sgn, p, q) => {
-      const qc = Math.min(q, y.crotch), S = legSect(qc), pe = pEff(p, q), cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe);
+      const qc = Math.min(q, y.crotch), S = legUp(q), pe = pEff(p, q), cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe);
       let lx = ringX(S, cs, qc);
       if (q > y.crotch) lx *= lerp(1, smooth(pStar, pStar + 0.07, Math.min(pe, 1 - pe)), smooth(0, 0.6, q - y.crotch));   // the two sides close on the centre plane, with no slit between them
       const L = [sgn * lx, q, hipBack(lx, S.cz + S.rz * sn - legBack(p, q), sn, q)];
       if (q <= y.crotch) return L;
       const T = torso(sgn * thOf(p, q), q, true), s = (q - y.crotch) / CAPH;
       if (s >= 1) return T;
-      const b = blendB(p, s);
-      return [lerp(L[0], T[0], b), q, lerp(L[2], T[2], b)];
+      const b = blendB(p, s), X = lerp(L[0], T[0], b);
+      // On the back both ends lie on the hip's outline (or nearly), and a straight line between them cut inside it: a crease
+      // rising across each cheek from the cleft. What the line falls short of the outline is added back, which is nothing
+      // at either end.
+      // It is added as far as the thigh's end lies on the outline (less and less towards the side), and read at softened
+      // x, as hipBack reads it.
+      const z = lerp(L[2], T[2], b), out = x => backOutline(softX(x, q), q);
+      return [X, q, sn < 0 ? z + pullBack(sn, q) * (out(X) - lerp(out(L[0]), out(T[0]), b)) : z];
     };
     // Only the sideways position of lower(1, p, q), for many p at one height: the search in legSurf needs nothing else.
     // Everything that does not change with p is worked out once. Must give exactly what lower gives.
     const lowerX = q => {
-      const qc = Math.min(q, y.crotch), S = legSect(qc), up = q > y.crotch, s = (q - y.crotch) / CAPH, F = up ? sect(q, true) : null, u6 = smooth(0, 0.6, q - y.crotch);
+      const qc = Math.min(q, y.crotch), S = legUp(q), up = q > y.crotch, s = (q - y.crotch) / CAPH, F = up ? sect(q, true) : null, u6 = smooth(0, 0.6, q - y.crotch);
       const even = q >= y.crotch + CAPH, wTh = smooth(y.crotch, y.crotch + CAPH, q), sh = shiftIn(qc), s0 = s * s * (3 - 2 * s), s1 = 1 - Math.pow(1 - s, 2.4);
       return p => {
         const pe = up ? lerp(p, clamp(p, pStar, 1 - pStar), u6) : p, cs = Math.cos(TAU * pe);
@@ -522,7 +578,7 @@ const SF = {};
     const arms = posed.arms, armPoint = posed.point, armFrame = posed.frame, handFrame = posed.hand;
     const pose = (k, sgn) => (sgn < 0 && M[k + 'R'] !== undefined ? M[k + 'R'] : M[k]) ?? P0[k];   // a pose setting for one side, in its own unit
     const rest = makeArms(P0);   // patterns are drafted from the resting pose, so a pose never changes a cut piece
-    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
+    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, outSect, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, seatTh, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
   };
 })();
 // ============================================================ part 2: garment surfaces, pattern pieces, operations
