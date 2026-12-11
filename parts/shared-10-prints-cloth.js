@@ -320,6 +320,29 @@
     if (kind === 1) c = PK(c, lum(base) > 0.6 ? [200, 60, 70] : W, Math.hypot(fr(fx * 5) - 0.5, fr(fy * 5) - 0.5) - 0.22, 0.06); else if (kind === 2) c = mix(base, lum(base) > 0.6 ? [60, 110, 170] : W, fr((fx + (h < 0.5 ? fy : -fy)) * 6) < 0.5 ? 0.6 : 0); else if (kind === 3) c = mix(base, W, 0.3 * ((Math.floor(fx * 8) & 1) + (Math.floor(fy * 8) & 1)));
     else if (kind === 4) { const a = fr(fx * 4) - 0.5, b = fr(fy * 4) - 0.5, r = Math.hypot(a, b); c = PK(c, lum(base) > 0.6 ? [232, 140, 170] : W, r - 0.2 - 0.09 * Math.cos(5 * Math.atan2(b, a)), 0.05); c = PK(c, [236, 190, 70], r - 0.08, 0.04); }
     const e = Math.min(fx, 1 - fx, fy, 1 - fy), al = Math.min(fx, 1 - fx) < Math.min(fy, 1 - fy) ? fy : fx; if (Math.abs(e - 0.06) < 0.012 && fr(al * 14) < 0.6) c = W; return mix(c, [0, 0, 0], 0.35 * smooth(0.012, 0, e)); }
+  // -------- the future, as the 1980s drew it
+  // Lights out of focus: flat discs of colour with a brighter rim, in three sizes, the small ones over the large
+  function citylightsAt(x, y, g) { const COL = [[255, 60, 150], [60, 220, 255], [255, 190, 70], [236, 238, 255], [255, 84, 56]]; let c = g;
+    for (const [N, k, r] of [[5, 1101, 0.3], [9, 1105, 0.24], [14, 1109, 0.2]]) strew(x, y, N, k, 0, (px, py, i, j) => { if (hash2(i, j, k + 5) < 0.4) return; const col = COL[Math.floor(hash2(i, j, k + 6) * 4.999)], d = Math.hypot(px, py); c = mix(c, col, (0.4 + 0.3 * smooth(r * 0.75, r * 0.95, d)) * smooth(r, r * 0.93, d)); }); return c; }
+  // Seven-segment figures, slanted, a row in each of three colours; the segments that are off still show faintly
+  function readoutAt(x, y, g) { const NX = 8, NY = 4, X = x * NX, Y = y * NY, ci = ((Math.floor(X) % NX) + NX) % NX, cj = ((Math.floor(Y) % NY) + NY) % NY, py = Y - Math.floor(Y) - 0.5, px = (X - Math.floor(X) - 0.5) + 0.12 * py, a = 0.2, b = 0.3;
+    const SEG = [[-a, -b, a, -b], [a, -b, a, 0], [a, 0, a, b], [-a, b, a, b], [-a, 0, -a, b], [-a, -b, -a, 0], [-a, 0, a, 0]], DIG = [0x7e, 0x30, 0x6d, 0x79, 0x33, 0x5b, 0x5f, 0x70, 0x7f, 0x7b], n = DIG[Math.floor(hash2(ci, cj, 1121) * 9.999)], col = [[255, 48, 40], [70, 255, 120], [255, 176, 40]][cj % 3]; let c = g;
+    SEG.forEach(([x0, y0, x1, y1], s) => { const dx = x1 - x0, dy = y1 - y0, t = clamp(((px - x0) * dx + (py - y0) * dy) / (dx * dx + dy * dy), 0.14, 0.86), d = Math.hypot(px - x0 - t * dx, py - y0 - t * dy), on = (n >> (6 - s)) & 1; c = mix(c, col, (on ? 1 : 0.13) * smooth(0.05, 0.035, d)); if (on) c = mix(c, col, 0.25 * smooth(0.12, 0.04, d)); }); return c; }
+  // The skin of a ship: plates of several sizes, a dark line between them, a row of rivets inside each edge, each plate its own grey
+  function hullplatesAt(x, y, g) { const NY = 4, Y = y * NY + 0.5, r = ((Math.floor(Y) % NY) + NY) % NY, fy = Y - Math.floor(Y), NX = [2, 4, 3, 4][r], X = x * NX + 0.5 + 0.37 * r, ci = ((Math.floor(X) % NX) + NX) % NX, fx = X - Math.floor(X), ex = Math.min(fx, 1 - fx) / NX, ey = Math.min(fy, 1 - fy) / NY, e = Math.min(ex, ey);
+    let c = mix(g, [0, 0, 0], 0.22 * (hash2(ci, r, 1131) - 0.35)); c = mix(c, [255, 255, 255], 0.1 * smooth(0.012, 0.004, e) + 0.05 * vnoise(x, y, 32, 1133)); c = mix(c, [24, 26, 30], 0.85 * smooth(0.004, 0.0015, e));
+    const rv = (u, v, per) => { const k = u * per, d = Math.hypot((k - Math.floor(k) - 0.5) / per, v - 0.016); return smooth(0.0045, 0.003, d); }, k = Math.max(ey < ex ? rv(x, ey, 16) : 0, ex <= ey ? rv(y, ex, 16) : 0);
+    return mix(c, [52, 56, 62], 0.8 * k); }
+  // A screen of green characters: lines of blocky letters of different lengths, a cursor at the end of some, fine dark scan lines over all
+  function terminalAt(x, y, g) { const NY = 16, NX = 32, Y = y * NY, X = x * NX, cj = ((Math.floor(Y) % NY) + NY) % NY, ci = ((Math.floor(X) % NX) + NX) % NX, fx = X - Math.floor(X), fy = Y - Math.floor(Y), len = cj % 5 === 4 ? 0 : 6 + Math.floor(hash2(cj, 3, 1141) * 24), ind = hash2(cj, 5, 1142) < 0.3 ? 3 : 1, G = [70, 255, 120];
+    let k = 0; if (ci >= ind && ci < ind + len && hash2(ci, cj, 1143) > 0.16) { const bx = Math.floor((fx - 0.15) / 0.7 * 3), by = Math.floor((fy - 0.18) / 0.64 * 5); if (fx > 0.15 && fx < 0.85 && fy > 0.18 && fy < 0.82 && hash2(ci * 5 + bx, cj * 7 + by, 1144) > 0.42) k = 1; } else if (ci === ind + len && len && hash2(cj, 9, 1145) < 0.4 && fx > 0.15 && fx < 0.85 && fy > 0.18 && fy < 0.82) k = 1;
+    return mix(mix(g, G, 0.92 * k), [0, 0, 0], 0.22 * (0.5 + 0.5 * Math.sin(TAU * y * 96))); }
+  // Bent glass tubes that glow: rings, zigzags and bars in pink, blue and yellow, each with a white core and a wide soft halo
+  function neontubesAt(x, y, g) { const COL = [[255, 50, 160], [50, 210, 255], [255, 226, 60], [140, 255, 120]]; let c = g;
+    strew(x, y, 4, 1151, Math.PI, (px, py, i, j) => { const kind = Math.floor(hash2(i, j, 1155) * 2.999), col = COL[Math.floor(hash2(i, j, 1156) * 3.999)]; let d;
+      if (kind === 0) d = Math.abs(Math.hypot(px, py) - 0.2); else if (kind === 1) { const u = clamp(px, -0.3, 0.3), z = 0.09 * (2 * Math.abs(2 * fr(u / 0.2 + 0.25) - 1) - 1); d = Math.hypot(px - u, py - z) * 0.8; } else d = Math.hypot(px - clamp(px, -0.28, 0.28), Math.abs(py) - 0.07);
+      c = mix(c, col, 0.5 * Math.exp(-d * d / 0.0035)); c = mix(c, col, smooth(0.024, 0.014, d)); c = mix(c, [255, 255, 255], 0.75 * smooth(0.012, 0.004, d)); }); return c; }
+
   function printAt(print, x, y, g) {
     switch (print) {
       case 'pianokeys': return pianoAt(x, y, g);
@@ -352,6 +375,11 @@
       case 'memphis': return memphisAt(x, y, g);
       case 'splatter': return splatterAt(x, y, g);
       case 'lasergrid': return lasergridAt(x, y, g);
+      case 'citylights': return citylightsAt(x, y, g);
+      case 'readout': return readoutAt(x, y, g);
+      case 'hullplates': return hullplatesAt(x, y, g);
+      case 'terminal': return terminalAt(x, y, g);
+      case 'neontubes': return neontubesAt(x, y, g);
       case 'nordic': return nordicAt(x, y, g);
       case 'dragon': return dragonAt(x, y, g);
       case 'boho': return bohoAt(x, y, g);
@@ -752,6 +780,7 @@
       case 'discs': { const N = 7, v = j * N / S, r = Math.floor(v), u = i * N / S + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy); if (d < 0.44) return 1.08 - 0.1 * d; const ring = Math.abs(Math.hypot(Math.abs(fx) - 0.5, fy) - 0.1); return ring < 0.03 ? 0.95 : 0.3; }   /* round plates with a wire ring between each pair, dark in the gaps */
       case 'boucle': { const N = 64, x = i * N / S, y = j * N / S, cx = Math.floor(x), cy = Math.floor(y); let m = 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const gx = cx + a, gy = cy + c, wx = ((gx % N) + N) % N, wy = ((gy % N) + N) % N, r = Math.hypot(gx + h(wx, wy, 84) - x, (gy + h(wx, wy, 85) - y) * 1.2); m = Math.max(m, Math.exp(-(((r - 0.32 - 0.15 * h(wx, wy, 86)) / 0.11) ** 2))); } return 0.74 + 0.36 * m; }   /* little loops of yarn, jumbled */
       case 'terry': { const N = 160, x = i * N / S, y = j * N / S, cx = Math.floor(x), cy = Math.floor(y); let m = 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const gx = cx + a, gy = cy + c, wx = ((gx % N) + N) % N, wy = ((gy % N) + N) % N, r = Math.hypot(gx + h(wx, wy, 84) - x, gy + h(wx, wy, 85) - y); m = Math.max(m, Math.exp(-((r / 0.42) ** 2))); } return 0.78 + 0.3 * m; }   /* close little loops */
+      case 'hexpad': { const N = 8, M = 10, v = j * M / S, r0 = Math.floor(v); let a1 = 9, a2 = 9; for (let r = r0 - 1; r <= r0 + 1; r++) { const u = i * N / S + (r & 1) * 0.5, c0 = Math.floor(u); for (let c = c0 - 1; c <= c0 + 1; c++) { const d = Math.hypot(u - c - 0.5, (v - r - 0.5) * 0.866); if (d < a1) { a2 = a1; a1 = d; } else if (d < a2) a2 = d; } } return 0.86 + 0.18 * smooth(0.02, 0.12, a2 - a1) - 0.06 * a1; }   /* hexagons of foam, eight across the tile, with a groove between them */
       case 'bubbles': { const N = 16, v = j * N / S, r = Math.floor(v), u = i * N / S + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy); return d < 0.42 ? 1 + 0.3 * smooth(0.22, 0.04, Math.hypot(fx + 0.13, fy + 0.13)) - 0.16 * smooth(0.28, 0.42, d) : 0.88; }   /* domes of air 1.5 cm across, in rows that fit between each other, each with a glint */
       case 'cardboard': { const u = (i * 48 / S) % 1; return 0.975 + 0.035 * Math.sin(Math.PI * u) + 0.05 * (h(i >> 1, j >> 6, 21) - 0.5) + 0.04 * (h(i >> 6, j >> 2, 25) - 0.5); }   /* the flutes show through the liner as faint lines 5 mm apart */
       case 'ducttape': { const v = j * 4 / S, f = v - Math.floor(v); return (f < 0.012 || f > 0.988 ? 0.68 : 1) * ((i & 7) === 0 || (j & 7) === 0 ? 0.95 : 1) * (0.96 + 0.07 * h(i >> 5, Math.floor(v), 22)); }   /* strips 6 cm wide laid edge to edge, the scrim showing as a fine grid */

@@ -270,6 +270,8 @@ function glMats() {
     green: M({ color: '#26362b', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.88, envMap: metalEnv(), envMapIntensity: 1.6 }),
     smoke: M({ color: '#0f1012', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.92, envMap: metalEnv(), envMapIntensity: 1.6 }),
     brown: M({ color: '#2e1a12', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.86, envMap: metalEnv(), envMapIntensity: 1.6 }),
+    mirror: M({ color: '#d7dbe2', roughness: 0.03, metalness: 1, envMap: metalEnv(), envMapIntensity: 2 }),
+    redlens: M({ color: '#ff2a1a', roughness: 0.1, emissive: '#ff1a0a', emissiveIntensity: 0.9, transparent: true, opacity: 0.92 }),
     clear: M({ color: '#ffffff', roughness: 0.02, transparent: true, opacity: 0.1, envMap: metalEnv(), envMapIntensity: 1.4, depthWrite: false }),
   });
 }
@@ -288,6 +290,8 @@ const GLASSES = {
     shape: f => { const [x, y] = glSuper(0.24, 0.16, 2.4)(f), up = Math.pow(Math.max(0, Math.cos(f)), 2) * Math.pow(Math.max(0, Math.sin(f)), 0.6); return [x + 0.07 * up, y + 0.15 * up]; } },   // the outer top corner swept up into a point
   roundwire: { name: 'Round gold wire glasses', cx: 0.29, cy: 0.07, rim: 0.06, frame: 'gold', lens: 'clear', pads: true, arm: 0.06, shape: f => [0.2 * Math.cos(f), 0.2 * Math.sin(f)] },
   rectblack: { name: 'Black rectangular glasses', cx: 0.29, cy: 0.07, rim: 0.22, frame: 'black', lens: 'clear', arm: 0.17, shape: glSuper(0.25, 0.15, 5) },
+  mirrorshades: { name: 'Mirrored wraparound shades', sun: true, cx: 0.3, cy: 0.06, rim: 0.2, frame: 'black', lens: 'mirror', arm: 0.2, shape: f => { const [x, y] = glSuper(0.29, 0.13, 6)(f); return [x, y * (1 - 0.25 * Math.max(0, -Math.cos(f)))]; } },   // long narrow lenses that all but meet over the nose, lower towards it
+  redvisor: { name: 'Slit glasses with glowing red lenses', sun: true, cx: 0.3, cy: 0.06, rim: 0.34, frame: 'black', lens: 'redlens', arm: 0.24, shape: glSuper(0.29, 0.045, 8) },   // two thin lit slots in a black frame
   browline: { name: 'Tortoiseshell browline glasses', cx: 0.29, cy: 0.07, rim: 0.06, frame: 'gold', lens: 'clear', pads: true, arm: 0.17, armMat: 'tortoise', brow: [0.15, PI - 0.25], browMat: 'tortoise',
     shape: f => { const [x, y] = glSuper(0.24, 0.18, 3)(f); return [x, Math.sin(f) > 0 ? y * 0.8 : y]; } },   // a heavy top along the brows over thin gold rims
 };

@@ -121,6 +121,9 @@
     flipsequin: { name: 'Flip sequins', kind: 'knit', weave: 'flipsequin', weight: 340, stretch: 15, rough: 0.24, metal: 0.85, relief: 'sequin', thread: '#444444', note: 'Sequins sewn on by one edge only, so that each can be turned over. One face is bright and the other dark: brushing a hand up the cloth shows one, brushing down the other, and a pattern can be drawn in it with a finger.' },
     glowcloth: { name: 'Glow-in-the-dark jersey', kind: 'knit', weave: 'jersey', weight: 190, stretch: 50, rough: 0.8, glow: 0.95, thread: '#b9e8a6', note: 'A jersey printed all over with a phosphorescent pigment, strontium aluminate, which soaks up light and gives it back as a green glow for some hours. In a dark room it is the only thing to be seen.' },
     reflective: { name: 'Reflective cloth', kind: 'woven', weave: 'plainface', weight: 160, stretch: 0, rough: 0.5, metal: 0.7, glow: 0.22, flat: true, env: 2.2, thread: '#a9adb4', note: 'A cloth coated with millions of tiny glass beads over an aluminium layer. Each bead sends light straight back to where it came from, so the cloth is dull grey by day and blazes white in headlamps or a camera flash.' },
+    silverquilt: { name: 'Metallised quilted nylon', kind: 'woven', weave: 'quilt', weight: 200, stretch: 0, rough: 0.3, metal: 0.8, relief: 'quilt', thread: '#9da1a8', note: 'Nylon taffeta with a vapour of aluminium on its face, quilted over wadding in channels. It was what a space suit looked like, so it was what the future wore: silver, padded and faintly crackling. The metal rubs off along the folds in time.' },
+    ribrubber: { name: 'Ribbed moulded rubber', kind: 'knit', weave: 'rib', weight: 700, stretch: 25, rough: 0.34, gloss: 0.5, relief: 'rib', thread: '#1a1a1e', note: 'A sheet of synthetic rubber cast with rounded ribs along it, on a knitted backing. It bends across the ribs and hardly along them. It is cut with a blade, and its seams are glued and then stitched through a tape.' },
+    hexpad: { name: 'Hexagon-padded jersey', kind: 'knit', weave: 'hexpad', weight: 480, stretch: 15, rough: 0.72, relief: 'hexpad', thread: '#1b1c21', note: 'Hexagons of closed-cell foam, each about three centimetres across, bonded between two layers of nylon jersey. The cloth bends only along the lines between them, so it follows the body like plates. It is what sports padding is made of.' },
     tricot: { name: 'Swim tricot', kind: 'knit', weave: 'tricot', weight: 190, stretch: 80, rough: 0.45, thread: '#888888', note: 'Warp-knitted nylon with about 20 % elastane (spandex, Lycra): stretches both ways and snaps back.' },
   };
   SF.PRINTS = {
@@ -135,6 +138,11 @@
     memphis: { name: 'Memphis confetti', ground: '#f4f1e8', span: 2 },
     splatter: { name: 'Paint splatter', ground: '#16161c', span: 2 },
     lasergrid: { name: 'Laser grid', ground: '#120a2a' },
+    citylights: { name: 'City lights at night', ground: '#0b0b16', span: 2 },
+    readout: { name: 'Digital readout', ground: '#0d0a0a' },
+    hullplates: { name: 'Hull plating', ground: '#9aa0a8', span: 2 },
+    terminal: { name: 'Terminal text', ground: '#06140c' },
+    neontubes: { name: 'Neon tubes', ground: '#0e0a1a', span: 2 },
     nordic: { name: 'Ski jumper bands', ground: '#b3202c' },
     pianokeys: { name: 'Piano keys', ground: '#f6f4ee' },
     cow: { name: 'Cow', ground: '#f4f1ea', span: 2 },
