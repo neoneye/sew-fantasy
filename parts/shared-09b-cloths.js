@@ -160,6 +160,7 @@
     nightscales: { name: 'Night-blue scales' },
     holodots: { name: 'Holographic foil dots' },
     bandstripe: { name: 'Broad bands, across' },
+    varsitystripe: { name: 'Paired stripes, across' },
     tickstripe: { name: 'Ticking stripes, lengthwise' },
     lasercut: { name: 'Laser-cut leaves' },
     yincats: { name: 'Two cats (placement print)', place: true },

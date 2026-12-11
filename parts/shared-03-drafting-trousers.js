@@ -102,9 +102,9 @@
     const y = body.y, e = fit.ease, yc = y.crotch;
     const shell = SF.makeShell(body, o.gathered ? { ease: e, loose: 0.5, hangTop: y.waist - 2, full: true } /* cut straight from a wide waist */ : { ease: e, loose: 0, full: true });
     const band = o.bandH || (knit ? 5 : jeans ? 4 : 3.5), yTop = o.high ? y.waist + 2.5 - band + (fit.rise || 0) : o.low ? y.waist - 9 + (fit.rise || 0) /* o.low: worn on the hips */ : y.waist - (jeans ? 5 : 2.5);
-    const yH = long ? clamp(y.ankle + 2 + (100 - fit.length) * 0.01 * (yc - y.ankle), y.ankle, yc - 6) : yc - fit.length;
+    const yH = long ? clamp(y.ankle + (o.stirrup ? 0.8 : 2) + (100 - fit.length) * 0.01 * (yc - y.ankle), y.ankle, yc - 6) : yc - fit.length;
     // for the shoes: where the legs end, and whether they are loose there. A loose leg is worn over a boot, a close one inside it.
-    const legs = { hem: yH, loose: !o.close || !!o.bell };
+    const legs = { hem: yH, loose: !o.close || !!o.bell, ...(o.stirrup ? { stirrup: true } : {}) };   /* o.stirrup: a strap under each foot, drawn on the figure's own foot (legs.stirrup) */
     // the hem of short shorts is cut higher at the side of the thigh than at the inside leg
     const cut = fit.cut || 0, hemQ = p => yH + cut * (1 - Math.cos(TAU * p)) / 2;
     const kneeR = body.legSect(y.knee).rx + e + 1.2, hemR = (fit.hem || 40) / TAU;

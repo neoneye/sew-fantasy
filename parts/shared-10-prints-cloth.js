@@ -387,6 +387,7 @@
       case 'houndstooth': { const u = Math.floor(x * 24 * 8) & 7, v = Math.floor(y * 24 * 8) & 7, dark = ((u + v) & 3) < 2 ? u < 4 : v < 4; return dark ? g : [236, 228, 212]; }
       // buffalo check: big blocks of the colour and of black; where a coloured stripe crosses a black one the twill mixes them
       case 'buffalo': { const a = (x * 6 + 0.25) % 1 < 0.5, b = (y * 6 + 0.25) % 1 < 0.5, K = [24, 22, 24], i = Math.floor(x * 512), j = Math.floor(y * 512); return a && b ? K : a || b ? (((i + j) & 3) < 2 ? mix(g, K, 0.15) : mix(g, K, 0.8)) : g; }
+      case 'varsitystripe': { const t = (y * 6 + 0.1) % 1; return (t > 0.5 && t < 0.62) || (t > 0.74 && t < 0.86) ? [240, 236, 226] : g; }   /* two narrow white stripes across the ribs, every four centimetres */
       case 'breton': { const t = (y * 12 + 0.25) % 1; return t < 0.36 ? g : [244, 242, 236]; }   /* stripes of the colour across a white ground */
       // argyle: diamonds of the colour and of green, crossed by thin cream lines through their middles
       case 'argyle': { const u = x * 4, v = y * 3, p = u + v, q = u - v, c = (Math.floor(p) + Math.floor(q)) & 1, fp = Math.abs(((p % 1) + 1) % 1 - 0.5), fq = Math.abs(((q % 1) + 1) % 1 - 0.5); return Math.min(fp, fq) < 0.02 ? [236, 226, 200] : c ? g : [70, 104, 70]; }

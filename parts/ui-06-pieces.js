@@ -79,6 +79,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.5)) +
   u.uLen.value = F.len; u.uDen.value = F.den; u.uComb.value = F.comb; u.uShade.value.set(F.root, F.tip, F.clump, F.even || 0); u.uFrost.value = F.frost || 0;
 }
 let sockMat = null;
+let stirrupMats = null;   // the strap under the foot of stirrup pants
 function sockOpen() { const open = !!(sockMat.map && sockMat.map.userData.open); if (sockMat.transparent !== open) { sockMat.transparent = open; sockMat.depthWrite = !open; sockMat.alphaTest = open ? 0.04 : 0; sockMat.polygonOffset = open; sockMat.polygonOffsetFactor = -2; sockMat.polygonOffsetUnits = -2; sockMat.needsUpdate = true; } }
 function fabTex(f) {
   const k = fabKey(f); if (texCache.has(k)) return texCache.get(k);
