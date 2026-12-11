@@ -32,6 +32,29 @@
     return g;
   }
 
+  // Two tubes of knit round the lower legs, longer than the stretch of leg they cover, so they lie in folds that deepen towards the ankle
+  function slouchTubes(body, id, name, y0, y1, fab, fat = 2.7) {
+    const shell = SF.makeShell(body, { ease: 1, loose: 0, full: true }), sect = k => q => { const S = body.legSect(q); return { cx: S.cx, rx: S.rx + k, rz: S.rz + k, cz: S.cz, ease: k, sharp: 3, close: true, bell: 0 }; }, out = [];
+    for (const sgn of [1, -1]) { const s = sgn > 0 ? 'L' : 'R', side = sgn > 0 ? 'left' : 'right', A = lowerChart(body, shell, sect(0.7), sgn), Z = lowerChart(body, shell, sect(fat), sgn), M = lowerChart(body, shell, sect(1.5), sgn);
+      const w = (p, q) => { const d = (q - y0) / (y1 - y0), deep = lerp(1, 0.35, smooth(0.1, 0.9, d)) * smooth(0, 0.06, d) * smooth(1, 0.94, d); const u = q - y0, f = 0.5 + 0.5 * Math.sin(1.25 * u + 0.35 * Math.sin(0.5 * u + sgn) + 2.2 * Math.sin(TAU * p + 0.7 * sgn) + 0.8 * Math.sin(2 * TAU * p + 0.3 * u)); return deep * Math.pow(f, 0.8) * (0.75 + 0.25 * Math.sin(3 * TAU * p + 0.9 * u)) + 0.12 * (1 - deep); };
+      const ch = { ...M, f0: M.f0 || M.f, f: (p, q) => lerp3(A.f(p, q), Z.f(p, q), w(p, q)) };
+      out.push({ id: id + s, name: `${name}, ${side}`, chart: ch, grain: 0.5, nu: 44, nv: 72, layer: 0.5, fab, B: lin([0, y0], [1, y0]), T: lin([0, y1], [1, y1]), L: lin([0, y0], [0, y1]), R: lin([1, y0], [1, y1]), segs: { inF: ['L', 0, 1], inB: ['R', 0, 1], foot: ['B', 0, 1], top: ['T', 0, 1] } }); }
+    return out;
+  }
+  // Rings round the forearm that are not sewn to anything: sweatbands, bangles, the cuffs of fingerless gloves. bands: [from, to] in cm above the wrist.
+  function wristRings(body, id, name, bands, fab, off = 0.45, sides = [1, -1]) {
+    const L0 = body.armLen, out = []; bands.forEach(([a, b], i) => { for (const sgn of sides) out.push(cuffRing(body, sgn, id + (bands.length > 1 ? i + 1 : ''), name, L0 - b, L0 - a, t => body.armR(clamp(t, 0, L0)) + off, { fab, nv: Math.max(3, Math.round((b - a) * 2)), small: true })); }); return out;
+  }
+  const ringOp = (name, rings, machine, note) => ({ name, machine, seam: machine ? 'superimposed' : 'button', lay: true, selfEdged: true, bring: rings.map(p => p.id), joins: rings.map(p => J(p.id + '.l', p.id + '.r', 0.3)), note });
+  // A bum bag: a belt of webbing round the waist and a rounded pouch on it in front, standing out from the body
+  function bumBag(body, yC, fab, ease = 1.2) {
+    const sh = SF.makeShell(body, { ease, loose: 0 }), W = 0.36, Hh = 5.2, pouch = (u, v) => { const th = u * W, q = yC - 0.6 + v * Hh, P = sh(th, q), n = outOf(P), k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6)), 0.5) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 2.6)), 0.5), d = 0.5 + 5.2 * k * (1 - 0.25 * v); return [P[0] + n[0] * d, q - 1.2 * k * (1 - v) * 0.5, P[2] + d * (0.55 + 0.45 * n[2])]; };
+    const b0 = yC - 1.6, b1 = yC + 1.6;
+    return [{ id: 'bagBelt', name: 'Belt of the bum bag', chart: torsoChart(sh), grain: PI, nu: 60, nv: 3, layer: 1.2, rot: true, fab: { ...fab, colour: '#1c1c22' }, B: lin([0, b0], [TAU, b0]), T: lin([0, b1], [TAU, b1]), L: lin([0, b0], [0, b1]), R: lin([TAU, b0], [TAU, b1]), segs: { b: ['B', 0, 1], t: ['T', 0, 1], endA: ['L', 0, 1], endB: ['R', 0, 1] } },
+      { id: 'bagPouch', name: 'Pouch of the bum bag', chart: { orient: 1, f: pouch }, grain: 0, nu: 40, nv: 24, layer: 1.4, small: true, fab, B: lin([-1, -1], [1, -1]), T: lin([-1, 1], [1, 1]), L: lin([-1, -1], [-1, 1]), R: lin([1, -1], [1, 1]), segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } }];
+  }
+  const bagOp = () => ({ name: 'Make the bum bag', machine: 'lock', seam: 'topstitch', lay: true, selfEdged: true, bring: ['bagBelt', 'bagPouch'], joins: [J('bagBelt.endA', 'bagBelt.endB', 0.3)], parts: [{ name: 'Back of the pouch', n: 1, w: 26, h: 14 }, { name: 'Zip, 20 cm', n: 1, w: 3, h: 20 }, { name: 'Side-release buckle', n: 1, w: 4, h: 6 }], note: 'A pouch of coated nylon with a zip across its top, sewn to a belt of webbing that closes with a plastic buckle at the back. It is worn in front, over everything else.' });
+
   // Aerobics set: a high-cut tank leotard worn over shiny footed tights, a narrow elastic belt, and knitted leg warmers pushed
   // down round the ankles. Three garments and a belt in one; each keeps its own pieces and its own steps.
   function aerobics(body, fit) {
@@ -45,19 +68,16 @@
     { const bs = SF.makeShell(body, { ease: 0.5, loose: 0 }), b0 = y.waist - 1.3, b1 = y.waist + 1.3;
       pieces.push({ id: 'sash', name: 'Elastic belt', chart: torsoChart(bs), grain: PI, nu: 60, nv: 3, layer: 1.1, rot: true, fab: BELT, B: lin([0, b0], [TAU, b0]), T: lin([0, b1], [TAU, b1]), L: lin([0, b0], [0, b1]), R: lin([TAU, b0], [TAU, b1]), segs: { b: ['B', 0, 1], t: ['T', 0, 1], endA: ['L', 0, 1], endB: ['R', 0, 1] } });
       ops.push({ name: 'Make the belt', machine: 'zigzag', seam: 'elastic', lay: true, bring: ['sash'], joins: [J('sash.endA', 'sash.endB', 0.3)], selfEdged: true, note: 'A length of wide shiny elastic, cut a little shorter than the waist and joined into a ring with a zigzag. Its edges are woven and need no finish. It is worn over the leotard, not sewn to it.' }); }
-    // the leg warmers: tubes of rib, longer than the stretch of leg they cover, so they lie in folds that deepen towards the ankle
-    const shell = SF.makeShell(body, { ease: 1, loose: 0, full: true }), y0 = y.ankle + 0.6, y1 = Math.min(y.knee - 4, y0 + fit.warmer), sect = k => q => { const S = body.legSect(q); return { cx: S.cx, rx: S.rx + k, rz: S.rz + k, cz: S.cz, ease: k, sharp: 3, close: true, bell: 0 }; };
-    for (const sgn of [1, -1]) { const s = sgn > 0 ? 'L' : 'R', side = sgn > 0 ? 'left' : 'right', A = lowerChart(body, shell, sect(0.7), sgn), Z = lowerChart(body, shell, sect(2.7), sgn), M = lowerChart(body, shell, sect(1.5), sgn);
-      const w = (p, q) => { const d = (q - y0) / (y1 - y0), deep = lerp(1, 0.35, smooth(0.1, 0.9, d)) * smooth(0, 0.06, d) * smooth(1, 0.94, d); const u = q - y0, f = 0.5 + 0.5 * Math.sin(1.25 * u + 0.35 * Math.sin(0.5 * u + sgn) + 2.2 * Math.sin(TAU * p + 0.7 * sgn) + 0.8 * Math.sin(2 * TAU * p + 0.3 * u)); return deep * Math.pow(f, 0.8) * (0.75 + 0.25 * Math.sin(3 * TAU * p + 0.9 * u)) + 0.12 * (1 - deep); };
-      const ch = { ...M, f0: M.f0 || M.f, f: (p, q) => lerp3(A.f(p, q), Z.f(p, q), w(p, q)) };
-      pieces.push({ id: 'warmer' + s, name: `Leg warmer, ${side}`, chart: ch, grain: 0.5, nu: 44, nv: 72, layer: 0.5, fab: WARM, B: lin([0, y0], [1, y0]), T: lin([0, y1], [1, y1]), L: lin([0, y0], [0, y1]), R: lin([1, y0], [1, y1]), segs: { inF: ['L', 0, 1], inB: ['R', 0, 1], foot: ['B', 0, 1], top: ['T', 0, 1] } }); }
+    pieces.push(...slouchTubes(body, 'warmer', 'Leg warmer', y.ankle + 0.6, Math.min(y.knee - 4, y.ankle + 0.6 + fit.warmer), WARM));
+    const wb = wristRings(body, 'wrist', 'Wrist sweatband', [[1, 7]], { cloth: 'terry', print: 'solid', colour: '#f2d21f' }, 0.7); pieces.push(...wb);
+    ops.push(ringOp('Make the wrist sweatbands', wb, 'overlock4', 'A tube of stretch terry with elastic thread knitted in, folded double and closed into a ring. It is pulled on over the hand.'));
     ops.push({ name: 'Close the leg warmers', machine: 'overlock4', seam: 'superimposed', bring: ['warmerL', 'warmerR'], joins: ['L', 'R'].map(s => J(`warmer${s}.inF`, `warmer${s}.inB`, 0.3)), selfEdged: true, note: 'Each leg warmer is a straight length of rib, footless, closed into a tube with one stretchy seam; bought ones are knitted as tubes with no seam at all. Its two ends are the knitting\'s own edges. It is cut half as long again as the calf it covers and pushed down, so it lies in folds round the ankle.' });
     return { pieces, trims: [], ops, legs: low.legs };
   }
 
   // Prom dress in shot taffeta: a close bodice to a dropped waist, a wide round neck, sleeves puffed out to the elbow, a puffball
   // skirt (a full skirt whose hem is gathered in again and turned up inside, so it stands out like a bubble), and a big bow in front.
-  function promdress(body, fit) {
+  function promdress(body, fit, o = {}) {   // o.gown (the bridesmaid's): a full skirt that falls to its hem instead of a puffball, a sash, and the bow behind
     const y = body.y, H = PI / 2, yW = y.waist - fit.drop, pieces = [], push = legPush(body);
     const B = softBlock(body, { ease: 0.7, yHem: yW, neck: 6.5, neckB: 3.5, nk: 4.2, legs: true });
     pieces.push(B.cell('bodF', 'Bodice front', { nu: 64, names: { b: 'waist' } }));
@@ -66,20 +86,21 @@
     for (const sgn of [1, -1]) { const sl = fullSleeve(body, B.sleeve(sgn, tC, 0.2), sgn, { wide: 1.9, puff: fit.puff, t1: tC, name: `Puff sleeve, ${sgn > 0 ? 'left' : 'right'}` }); pieces.push({ ...sl, liner: undefined }, cuffRing(body, sgn, 'cuff', 'Sleeve band', tC - 0.3, tE, t => body.armR(clamp(t, 0, body.armLen)) + 0.7, { on: { f: sl.chart.f, t: tC } })); }
     // the skirt: it leaves the dropped waist in gathers, swells, and is drawn in again at the hem
     const hang = SF.makeShell(body, { ease: 0.9, loose: 1, hangTop: yW, full: true }), L = fit.length, out = fit.full;
-    const sk = (th, s) => { const d = L * s, P = hang(th, yW - d), n = outOf(P), bell = Math.pow(Math.sin(PI * Math.pow(s, 0.72)), 0.8), g = 0.5 + 0.5 * Math.sin(26 * th + 1.4 * Math.sin(4 * th) + 0.5 * Math.sin(7 * s)), g2 = Math.sin(47 * th + 2 * Math.sin(3 * th)), r = 0.15 + out * bell * (0.82 + 0.18 * g) + (0.5 * g + 0.2 * g2) * (smooth(0, 0.05, s) * smooth(0.4, 0.05, s) + smooth(0.75, 0.97, s) * smooth(1, 0.97, s)) + 0.35 * smooth(0.9, 1, s); return [P[0] + n[0] * r, yW - d, P[2] + n[2] * r]; };
+    const sk = (th, s) => { const d = L * s, P = hang(th, yW - d), n = outOf(P), bell = o.gown ? Math.pow(s, 0.62) * (1 + 0.25 * s) : Math.pow(Math.sin(PI * Math.pow(s, 0.72)), 0.8), g = 0.5 + 0.5 * Math.sin(26 * th + 1.4 * Math.sin(4 * th) + 0.5 * Math.sin(7 * s)), g2 = Math.sin(47 * th + 2 * Math.sin(3 * th)), r = 0.15 + out * bell * (0.82 + 0.18 * g) + (0.5 * g + 0.2 * g2) * (smooth(0, 0.05, s) * smooth(0.4, 0.05, s) + (o.gown ? 1.6 * smooth(0.3, 1, s) : smooth(0.75, 0.97, s) * smooth(1, 0.97, s))) + (o.gown ? 0 : 0.35 * smooth(0.9, 1, s)); return [P[0] + n[0] * r, yW - d, P[2] + n[2] * r]; };
     const S2 = roundSkirt(pieces, 'skirt', 'Puffball skirt', sk, { parts: 2, nu: 150, nv: 44, full: 1.9, w: Math.round(L * 1.25 + out), push });
     // the bow, in front at the dropped waist: its ends hang down over the skirt
-    const sK = 0.1, K0 = sk(0, sK), kn = [0, K0[1], K0[2] + 0.8], over = Q => { const th = Math.atan2(Q[0], Q[2]), S = Q[1] < yW ? sk(th, clamp((yW - Q[1]) / L, 0, 1)) : B.shell(th, Q[1]), r = Math.hypot(Q[0], Q[2]), r0 = Math.hypot(S[0], S[2]) + 0.6; return r >= r0 ? Q : [Q[0] * r0 / r, Q[1], Q[2] * r0 / r]; };
+    const bz = o.gown ? -1 : 1, sK = o.gown ? 0.03 : 0.1, K0 = sk(o.gown ? PI : 0, sK), kn = [0, K0[1], K0[2] + 0.8 * bz], over = Q => { const th = Math.atan2(Q[0], Q[2]), S = Q[1] < yW ? sk(th, clamp((yW - Q[1]) / L, 0, 1)) : B.shell(th, Q[1]), r = Math.hypot(Q[0], Q[2]), r0 = Math.hypot(S[0], S[2]) + 0.6; return r >= r0 ? Q : [Q[0] * r0 / r, Q[1], Q[2] * r0 / r]; };
     const bow = [], LP = 11.5, TL = Math.min(21, L * (1 - sK) - 3);
     for (const [sgn, s, sn] of [[1, 'L', 'left'], [-1, 'R', 'right']]) {
       /* a loop: a band standing on its edge, out to the side in front and back again behind, wide at its far end and pinched at the knot */
-      const lp = []; for (let i = 0; i <= 24; i++) { const a = TAU * i / 24, d = 0.5 * (1 - Math.cos(a)); lp.push([kn[0] + sgn * (0.6 + LP * d), kn[1] + 2.4 * d, kn[2] + 0.5 + 1.7 * Math.sin(a) - 1.6 * d]); }
-      bow.push({ id: 'bowLoop' + s, name: `Bow, ${sn} loop`, ribbon: true, width: 9, widthAt: v => lerp(3.2, 10.5, Math.pow(Math.sin(PI * v), 0.55)), nv: 40, small: true, push: over, out: P => [sgn * 0.25, 0, 1], path: lp });
-      const tl = []; for (let i = 0; i <= 16; i++) { const t = i / 16; tl.push([kn[0] + sgn * (0.4 + (sgn > 0 ? 6.5 : 5) * Math.pow(t, 0.8)), kn[1] - TL * (sgn > 0 ? 1 : 0.86) * t, kn[2] + 0.3 + 0.5 * Math.sin(5 * t)]); }
-      bow.push({ id: 'bowEnd' + s, name: `Bow, ${sn} end`, ribbon: true, width: 6, widthAt: v => lerp(3, 7.5, smooth(0, 0.7, v)), nv: 30, small: true, push: over, out: () => [0, 0, 1], path: tl });
+      const lp = []; for (let i = 0; i <= 24; i++) { const a = TAU * i / 24, d = 0.5 * (1 - Math.cos(a)); lp.push([kn[0] + sgn * (0.6 + LP * d), kn[1] + 2.4 * d, kn[2] + bz * (0.5 + 1.7 * Math.sin(a) - 1.6 * d)]); }
+      bow.push({ id: 'bowLoop' + s, name: `Bow, ${sn} loop`, ribbon: true, width: 9, widthAt: v => lerp(3.2, 10.5, Math.pow(Math.sin(PI * v), 0.55)), nv: 40, small: true, push: over, out: P => [sgn * 0.25, 0, bz], path: lp });
+      const tl = []; for (let i = 0; i <= 16; i++) { const t = i / 16; tl.push([kn[0] + sgn * (0.4 + (sgn > 0 ? 6.5 : 5) * Math.pow(t, 0.8)), kn[1] - TL * (sgn > 0 ? 1 : 0.86) * t, kn[2] + bz * (0.3 + 0.5 * Math.sin(5 * t))]); }
+      bow.push({ id: 'bowEnd' + s, name: `Bow, ${sn} end`, ribbon: true, width: 6, widthAt: v => lerp(3, 7.5, smooth(0, 0.7, v)), nv: 30, small: true, push: over, out: () => [0, 0, bz], path: tl });
     }
-    bow.push({ id: 'bowKnot', name: 'Bow, knot', ribbon: true, width: 3.6, nv: 8, small: true, out: () => [0, 0, 1], path: [-2.3, -1.2, 0, 1.2, 2.3].map(d => [kn[0], kn[1] + d, kn[2] + 2.5 - 0.22 * d * d]) });
+    bow.push({ id: 'bowKnot', name: 'Bow, knot', ribbon: true, width: 3.6, nv: 8, small: true, out: () => [0, 0, bz], path: [-2.3, -1.2, 0, 1.2, 2.3].map(d => [kn[0], kn[1] + d, kn[2] + bz * (2.5 - 0.22 * d * d)]) });
     pieces.push(...bow);
+    if (o.gown) { const ss = SF.makeShell(body, { ease: 1.3, loose: 0 }), b0 = yW - 0.5, b1 = yW + 6; pieces.push({ id: 'sash', name: 'Sash', chart: torsoChart(ss), grain: PI, nu: 60, nv: 5, layer: 1.1, rot: true, fab: o.sash, B: lin([0, b0], [TAU, b0]), T: lin([0, b1], [TAU, b1]), L: lin([0, b0], [0, b1]), R: lin([TAU, b0], [TAU, b1]), segs: { b: ['B', 0, 1], t: ['T', 0, 1], endA: ['L', 0, 1], endB: ['R', 0, 1] } }); for (const p of bow) p.fab = o.sash; }
     const zp = []; for (let i = 0; i <= 24; i++) { const q = lerp(yW + 0.2, B.ring.at(PI) + 0.2, i / 24), P = B.shell(PI, q); zp.push([0, q, P[2] - 0.35]); } pieces.push({ id: 'zip', name: 'Back zip', kind: 'zip', hidden: true, ribbon: true, width: 1, nv: 50, path: zp, out: () => [0, 0, -1] });
     const ops = [
       { name: 'Shoulder seams', machine: 'lock', seam: 'superimposed', bring: ['bodF', 'bodBL', 'bodBR'], joins: LRs(s => [J(`bodF.sh${s}`, `bodB${s}.sh${s}`, 0.3)]), note: 'Taffeta frays and shows every needle hole, so it is sewn once, with a fine needle, and the seams are neatened at once.' },
@@ -89,9 +110,64 @@
       { name: 'Face the neckline', machine: 'lock', seam: 'superimposed', lay: true, parts: [{ name: 'Neck facing', n: 1, w: 46, h: 30, shaped: true }], stitch: [{ e: 'bodF.neck', in: 0.3 }, { e: 'bodBL.neck', in: 0.3 }, { e: 'bodBR.neck', in: 0.3 }], note: 'The wide neck is finished with a shaped facing, understitched so that it stays inside.' },
       { name: 'Join the skirt', machine: 'lock', seam: 'superimposed', bring: S2, joins: [ringJoins(S2)[1]], note: 'Two straight lengths of taffeta, nearly twice as long as the waist seam; the left side seam is sewn and the right left for now.' },
       { name: 'Gather the skirt on to the bodice', machine: 'lock', seam: 'elastic', joins: [J('bodF.waist', `${S2[0]}.top`, 1), J('bodBL.waist+bodBR.waist', `${S2[1]}.top`, 1), ringJoins(S2)[0]], note: 'Two rows of long stitches are drawn up until the skirt fits the dropped waist, which sits on the hips.' },
-      { name: 'Draw in the hem over the lining', machine: 'lock', seam: 'elastic', parts: [{ name: 'Skirt lining, shorter and narrower than the skirt', n: 2, w: 70, h: Math.round(L * 0.8), cloth: 'lining' }, { name: 'Net underskirt', n: 2, w: 140, h: Math.round(L * 0.7) }], stitch: S2.map(i => ({ e: i + '.hem', in: 0.5 })), note: 'What makes a puffball: the hem of the skirt is gathered again and sewn to the hem of a lining that is shorter and narrower. The taffeta, longer than the lining, has nowhere to go but out, and a layer of net between the two keeps it there.' },
+      o.gown ? { name: 'Hem the skirt', machine: 'lock', seam: 'hem', stitch: S2.map(i => ({ e: i + '.hem', in: 1 })), parts: [{ name: 'Net petticoat, in three tiers', n: 1, w: 140, h: Math.round(L * 0.9) }], note: 'A narrow machine hem. Under the skirt goes a petticoat of stiff net in three gathered tiers, which holds it out.' } : { name: 'Draw in the hem over the lining', machine: 'lock', seam: 'elastic', parts: [{ name: 'Skirt lining, shorter and narrower than the skirt', n: 2, w: 70, h: Math.round(L * 0.8), cloth: 'lining' }, { name: 'Net underskirt', n: 2, w: 140, h: Math.round(L * 0.7) }], stitch: S2.map(i => ({ e: i + '.hem', in: 0.5 })), note: 'What makes a puffball: the hem of the skirt is gathered again and sewn to the hem of a lining that is shorter and narrower. The taffeta, longer than the lining, has nowhere to go but out, and a layer of net between the two keeps it there.' },
       { name: 'Set the back zip', machine: 'lock', seam: 'zip', bring: ['zip'], stitch: [...LRs(s => [{ e: `bodB${s}.cb`, in: 0.35 }])], note: 'A concealed zip down the centre back of the bodice, from the neck to the dropped waist seam on the hips, which is low enough to step into the dress.' },
       { name: 'Make the bow and sew it on', machine: 'lock', seam: 'topstitch', lay: true, bring: bow.map(p => p.id), note: 'A wide strip of the taffeta, sewn into a tube, turned and pressed, is tied in a big bow and tacked to the skirt in front, a little under the waist seam. Its ends are cut on a slant.' },
+      ...(o.gown ? [{ name: 'Sew on the sash', machine: 'lock', seam: 'topstitch', lay: true, bring: ['sash'], joins: [J('sash.endA', 'sash.endB', 0.3)], selfEdged: true, note: 'A wide band of satin, folded double and pressed, goes round the waist over the seam and closes at the back under the bow.' }] : []),
     ];
     return { pieces, trims: [], ops };
   }
+
+  // Shell suit: the windbreaker and the gathered trousers as one outfit in thin crisp nylon, in three loud colours: the body and
+  // legs in one, the yoke across the chest, back and sleeves in a second, the upper part of the sleeves and the chest in a third.
+  function shellsuit(body, fit) {
+    const A = { print: 'solid', colour: '#16b8b0' }, C = { print: 'solid', colour: '#ff3d94' };
+    const top = plumwindbreaker(body, { length: fit.length, ease: fit.ease, point: 10, rise: 2.5, band: 7, hood: 18, sleeve: fit.sleeve }), low = trousers(body, { length: 97, hem: fit.hem, rise: 0, ease: 2.8 }, { knit: true, long: true, high: true, wide: 'balloon', tie: true });
+    for (const p of top.pieces) { if (/^yoke/.test(p.id)) p.fab = A; else if (/^(frontR[LR]|backR[LR])$/.test(p.id)) p.fab = C; else if (/^pocketW/.test(p.id)) p.fab = C; }
+    const ids = new Set([...low.pieces.map(p => p.id), ...(low.trims || []).map(t => t.id)]), nm = id => ids.has(id) && id !== 'band' /* the waistband is known by its name */ ? 'leg' + id[0].toUpperCase() + id.slice(1) : id;
+    const ren = v => typeof v === 'string' ? v.split('+').map(t => { const [id, ...r] = t.split('.'); return [nm(id), ...r].join('.'); }).join('+') : Array.isArray(v) ? v.map(ren) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'note' || k === 'machine' || k === 'seam' || typeof x === 'function' ? x : ren(x)])) : v;
+    low.ops = low.ops.map(ren); for (const t of low.trims || []) { if (t.host) t.host = nm(t.host); t.id = nm(t.id); }
+    for (const p of low.pieces) { p.id = nm(p.id); p.name = 'Trouser ' + p.name.toLowerCase(); }
+    for (const q of low.ops) q.name = q.name + ' (trousers)';
+    return { pieces: [...low.pieces, ...top.pieces], trims: [...(low.trims || []), ...top.trims], ops: [...top.ops, ...low.ops], legs: low.legs };
+  }
+
+  // Two garments worn together as one outfit, where none of their pieces share a name: the under one's pieces take the cloth
+  // `fab` and its steps are marked with `word`.
+  function wornOver(over, under, fab, word) {
+    for (const p of under.pieces) { if (fab && !p.fab) p.fab = fab; p.name = word[0].toUpperCase() + word.slice(1) + ': ' + p.name.toLowerCase(); }
+    for (const q of under.ops) q.name = `${q.name} (${word})`;
+    return { pieces: [...under.pieces, ...over.pieces], trims: [...(under.trims || []), ...(over.trims || [])], ops: [...under.ops, ...over.ops], legs: under.legs };
+  }
+  // Ra-ra skirt: a short skirt of two gathered frills from a band on the hips, as cheerleaders wore, over footless leggings to the calf.
+  function rara(body, fit) {
+    const sk = skirt(body, { length: fit.length, flare: fit.flare, rise: fit.rise }, { tiers: 2, band: 6, shirred: true, waves: 15 });
+    for (const p of sk.pieces) p.layer = (p.layer || 0) + 0.4;
+    const g = wornOver(sk, trousers(body, { length: fit.legs, rise: 1, ease: 0.4 }, { knit: true, high: true, close: true, long: true }), { cloth: 'jersey', print: 'solid', colour: '#17171c' }, 'leggings');
+    const cols = ['#ff3d94', '#16b8b0', '#ffd028', '#17171c', '#ff3d94', '#c8f51e'], bg = cols.flatMap((c, i) => wristRings(body, 'bangle' + (i + 1), 'Rubber bangle', [[1.2 + 1.15 * i, 2.1 + 1.15 * i]], { cloth: 'latex', print: 'solid', colour: c }, 1 + 0.25 * (i % 2), [1])); g.pieces.push(...bg);
+    g.ops.push({ name: 'Put on the bangles', machine: null, seam: 'button', lay: true, selfEdged: true, bring: bg.map(p => p.id), caught: bg.flatMap(p => [p.id + '.l', p.id + '.r']), note: 'Six thin rubber bangles on the left wrist. They are moulded rings, bought, not sewn.' });
+    return g;
+  }
+
+  // Leotard over cycling shorts: a zebra leotard cut high on the hip, worn over close black shorts to the thigh, with white socks
+  // pushed down round the ankles and a neon bum bag.
+  function leotardshorts(body, fit) {
+    const y = body.y, top = swimsuit(body, { leg: fit.leg, neck: fit.neck, back: fit.back, zip: 0 });
+    for (const p of top.pieces) p.layer = (p.layer || 0) + 0.3;
+    const g = wornOver(top, trousers(body, { length: fit.shorts, rise: 1, ease: 0.4 }, { knit: true, high: true, close: true }), { cloth: 'spandex', print: 'solid', colour: '#15151a' }, 'shorts');
+    const socks = slouchTubes(body, 'sock', 'Slouch sock', y.ankle - 1, y.ankle + 15, { cloth: 'ribknit', print: 'solid', colour: '#f3f1ea' }, 2.2); g.pieces.push(...socks);
+    g.ops.push({ name: 'Close the slouch socks', machine: 'overlock4', seam: 'superimposed', bring: socks.map(p => p.id), joins: ['L', 'R'].map(s => J(`sock${s}.inF`, `sock${s}.inB`, 0.3)), selfEdged: true, note: 'Thick ribbed socks, knitted as tubes much longer than the calf and pushed down round the ankle. Only the leg of each is drafted here; the foot is the figure\'s own.' });
+    g.pieces.push(...bumBag(body, y.waist - 1, { cloth: 'nylontaffeta', print: 'solid', colour: '#c8f51e' })); g.ops.push(bagOp());
+    g.legs = undefined;
+    return g;
+  }
+  // Jeans with a zip up the outside of each ankle: so narrow at the hem that the foot only goes through with the zip open
+  function zipjeans(body, fit) {
+    const g = trousers(body, fit, { denim: true, long: true, high: true }), zips = [], ZL = 14;
+    for (const [sgn, s] of [[1, 'L'], [-1, 'R']]) { const f = g.pieces.find(p => p.id === 'front' + s), q0 = g.legs.hem + 0.5, path = []; for (let i = 0; i <= 14; i++) { const P = f.chart.f(0.5, q0 + ZL * i / 14); path.push([P[0] + sgn * 0.25, P[1], P[2]]); }
+      g.pieces.push({ id: 'ankleZip' + s, name: `Ankle zip, ${sgn > 0 ? 'left' : 'right'}`, kind: 'zip', ribbon: true, width: 1.3, nv: 28, small: true, path, out: () => [sgn, 0, 0], fab: { print: 'solid', colour: '#c9a24a' } }); zips.push('ankleZip' + s); }
+    g.ops.push({ name: 'Set the ankle zips', machine: 'lock', seam: 'topstitch', lay: true, bring: zips, parts: [{ name: 'Zip guard', n: 2, w: 5, h: 16 }], note: 'The outside seam of each leg is left open for the last 14 cm and a brass zip is set into it, teeth showing, with a strip of denim behind it to keep them off the skin. With the zip shut the hem is too narrow for the foot.' });
+    return g;
+  }
+  // the prom dress with fingerless lace gloves, and the ra-ra outfit with rubber bangles
+  function promgloves(body, fit) { const g = promdress(body, fit), gl = wristRings(body, 'glove', 'Fingerless lace glove', [[0, 13]], { cloth: 'tulle', print: 'lace', colour: '#16161a' }, 0.3); g.pieces.push(...gl); g.ops.push(ringOp('Close the lace gloves', gl, 'overlock4', 'A tube of stretch lace from the knuckles to the middle of the forearm, closed with one narrow seam; the scalloped edges of the lace are its hems. Only the part above the wrist is drafted here: the hand is the figure\'s own.')); return g; }

@@ -209,8 +209,58 @@
   }
   // smooth value noise on an N × N lattice that wraps round the tile; 0..1
   const vnoise = (x, y, N, k) => { const X = x * N, Y = y * N, i0 = Math.floor(X), j0 = Math.floor(Y), fx = X - i0, fy = Y - j0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = (a, b) => hash2(((a % N) + N) % N, ((b % N) + N) % N, 7, k); return lerp(lerp(w(i0, j0), w(i0 + 1, j0), u), lerp(w(i0, j0 + 1), w(i0 + 1, j0 + 1), u), v); };
+
+  // -------- prints of the 1980s
+  // Memphis: confetti of the Milan design group's shapes on a light ground, each in its own cell of an 8 × 8 lattice (6 cm), turned
+  // its own way: triangles, zigzags, rings, wobbly lines, bars and a scatter of black dots. Its tile is two cloth tiles (48 cm).
+  function memphisAt(x, y, g) {
+    const N = 8, ci = Math.floor(x * N), cj = Math.floor(y * N), INK = [24, 24, 30], COL = [[255, 64, 150], [0, 178, 178], [255, 208, 40], [86, 92, 220], [255, 120, 60]]; let c = g;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = ci + di, b = cj + dj, i = ((a % N) + N) % N, j = ((b % N) + N) % N, h = hash2(i, j, 811), kind = Math.floor(hash2(i, j, 812) * 6), col = COL[Math.floor(hash2(i, j, 813) * 5)], ang = TAU * hash2(i, j, 814);
+      const px = x * N - a - 0.5 - 0.3 * (hash2(i, j, 815) - 0.5), py = y * N - b - 0.5 - 0.3 * (hash2(i, j, 816) - 0.5), ca = Math.cos(ang), sa = Math.sin(ang), u = px * ca + py * sa, v = py * ca - px * sa, e = 0.02;
+      if (h < 0.12) continue;
+      if (kind === 0) { const d = Math.max(-v - 0.2, 0.866 * Math.abs(u) + 0.5 * v - 0.2); c = mix(c, col, smooth(e, 0, d)); }   /* a triangle */
+      else if (kind === 1) { const zz = 0.12 * (2 * Math.abs(2 * (u * 3 - Math.floor(u * 3 + 0.5))) - 1), d = Math.abs(v - zz) - 0.035; if (Math.abs(u) < 0.42) c = mix(c, INK, smooth(e, 0, d)); }   /* a zigzag */
+      else if (kind === 2) { const d = Math.abs(Math.hypot(u, v) - 0.2) - 0.05; c = mix(c, col, smooth(e, 0, d)); }   /* a ring */
+      else if (kind === 3) { const d = Math.abs(v - 0.09 * Math.sin(u * 14)) - 0.04; if (Math.abs(u) < 0.4) c = mix(c, col, smooth(e, 0, d)); }   /* a wobbly line */
+      else if (kind === 4) { const d = Math.max(Math.abs(u) - 0.3, Math.abs(v) - 0.075); c = mix(c, col, smooth(e, 0, d)); if (Math.abs(u) < 0.3 && Math.abs(v) < 0.075 && Math.abs(wrapD(u * 8)) < 0.2) c = mix(c, INK, 0.9); }   /* a striped bar */
+      else { const d = Math.hypot(u, v) - 0.17; c = mix(c, col, smooth(e, 0, d)); c = mix(c, INK, smooth(e, 0, Math.abs(Math.hypot(u - 0.07, v - 0.07) - 0.17) - 0.018)); }   /* a disc and its outline, out of register */
+    }
+    const M = 24, mi = Math.floor(x * M), mj = Math.floor(y * M); if (hash2(mi, mj, 817) < 0.22) { const d = Math.hypot(x * M - mi - 0.3 - 0.4 * hash2(mi, mj, 818), y * M - mj - 0.3 - 0.4 * hash2(mi, mj, 819)); c = mix(c, INK, smooth(0.12, 0.08, d)); }
+    return c;
+  }
+  // Paint splatter: flung paint in five loud colours on the ground. Each splat is a blot with a ragged edge, arms thrown out from it
+  // and drops beyond the arms. Its tile is two cloth tiles (48 cm).
+  function splatterAt(x, y, g) {
+    const N = 5, ci = Math.floor(x * N), cj = Math.floor(y * N), COL = [[255, 40, 140], [60, 230, 60], [255, 225, 30], [30, 190, 255], [255, 110, 20], [245, 245, 245]]; let c = g;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = ci + di, b = cj + dj, i = ((a % N) + N) % N, j = ((b % N) + N) % N; if (hash2(i, j, 831) < 0.15) continue;
+      const col = COL[Math.floor(hash2(i, j, 832) * 6)], px = x * N - a - 0.5 - 0.5 * (hash2(i, j, 833) - 0.5), py = y * N - b - 0.5 - 0.5 * (hash2(i, j, 834) - 0.5), r = Math.hypot(px, py), th = Math.atan2(py, px), R0 = 0.1 + 0.1 * hash2(i, j, 835), ph = TAU * hash2(i, j, 836);
+      const arms = Math.pow(0.5 + 0.5 * Math.sin(7 * th + ph + 2 * Math.sin(3 * th + ph)), 6), edge = R0 * (1 + 0.25 * Math.sin(5 * th + ph) + 0.15 * Math.sin(11 * th + 2 * ph)) + 0.32 * arms * (0.5 + 0.5 * Math.sin(4 * th - ph));
+      c = mix(c, col, smooth(0.012, 0, r - edge));
+      const K = 9, k = Math.floor((th + Math.PI) / TAU * K), hk = hash2(i * 16 + k, j, 837), ta = -Math.PI + (k + 0.3 + 0.4 * hash2(i * 16 + k, j, 838)) * TAU / K, rd = R0 * (1.9 + 1.6 * hk), dd = Math.hypot(px - rd * Math.cos(ta), py - rd * Math.sin(ta)); if (rd < 0.62) c = mix(c, col, smooth(0.012, 0, dd - 0.012 - 0.03 * hash2(i * 16 + k, j, 839)));
+    }
+    const M = 40, mi = Math.floor(x * M), mj = Math.floor(y * M), hm = hash2(mi, mj, 840); if (hm < 0.1) { const d = Math.hypot(x * M - mi - 0.5, y * M - mj - 0.5); c = mix(c, COL[Math.floor(hm * 60)], smooth(0.3, 0.2, d)); }
+    return c;
+  }
+  // Laser grid: thin lines of light every four centimetres on a dark ground, pink where they run across and cyan where they run up,
+  // each with a glow round it, and a white spark where they cross.
+  function lasergridAt(x, y, g) {
+    const n = 6, du = Math.abs(wrapD(x * n + 0.5)), dv = Math.abs(wrapD(y * n + 0.5))   /* the tile's edge falls between the lines */, line = d => smooth(0.035, 0.012, d), glow = d => 0.55 * Math.exp(-d * 14), P = [255, 50, 190], C = [40, 230, 255];
+    let c = mix(g, P, glow(dv)); c = mix(c, C, glow(du)); c = mix(c, P, line(dv)); c = mix(c, C, line(du)); return mix(c, [255, 255, 255], smooth(0.09, 0.0, Math.hypot(du, dv)) * 0.9);
+  }
+  // Ski jumper: knitted bands across, a stitch to every half centimetre: a row of reindeer, zigzags, a row of snowflakes, and
+  // rows of specks between, in white and one dark colour on the ground. One repeat is a cloth tile high.
+  const NORDIC = (() => { const W = 48, rows = [], put = (art, y0, x0, v) => art.forEach((ln, r) => { for (let i = 0; i < ln.length; i++) if (ln[i] !== ' ') rows[y0 + r][x0 + i] = v; }); for (let j = 0; j < 48; j++) rows.push(new Uint8Array(W));
+    const deer = ['  # #       ', '  ###       ', ' # # #      ', '   ##       ', '   ###      ', '   ##       ', '   ########  ', '   ######### ', '   ######### ', '   ##     ## ', '   ##     ## ', '   ##     ## '], flake = ['    #    ', ' #  #  # ', '  # # #  ', '   ###   ', '#########', '   ###   ', '  # # #  ', ' #  #  # ', '    #    '];
+    for (let i = 0; i < W; i++) { rows[1][i] = 2; rows[2][i] = (i & 1) ? 1 : 0; rows[3][i] = 2;   /* the first and last rows are plain, so the tile's edge falls on plain ground */ const z = Math.abs((i % 8) - 4); rows[5 + z][i] = 1; rows[10][i] = 2; rows[25][i] = 2; rows[26][i] = (i & 1) ? 0 : 1; rows[27][i] = 2; rows[29 + (4 - z)][i] = 2; rows[35][i] = 1; rows[46][i] = (i % 4 === 0) ? 1 : 0; }
+    for (let k = 0; k < 3; k++) put(deer, 12, 2 + 16 * k, 1); for (let k = 0; k < 4; k++) put(flake, 37, 1 + 12 * k, 1); for (let k = 0; k < 4; k++) rows[41][7 + 12 * k] = 2;
+    return rows; })();
+  function nordicAt(x, y, g) { const v = NORDIC[Math.floor((((y % 1) + 1) % 1) * 48)][Math.floor((((x * 1) % 1 + 1) % 1) * 48)]; return v === 1 ? [246, 242, 232] : v === 2 ? (lum(g) > 0.2 ? [22, 40, 84] : [226, 60, 60]) : g; }
   function printAt(print, x, y, g) {
     switch (print) {
+      case 'memphis': return memphisAt(x, y, g);
+      case 'splatter': return splatterAt(x, y, g);
+      case 'lasergrid': return lasergridAt(x, y, g);
+      case 'nordic': return nordicAt(x, y, g);
       case 'dragon': return dragonAt(x, y, g);
       case 'boho': return bohoAt(x, y, g);
       case 'zebragrey': return mix(g, [26, 26, 30], zebraAt(x, y));

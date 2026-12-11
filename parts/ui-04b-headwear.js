@@ -158,6 +158,18 @@ const HEADWEAR = {
     const bow = new THREE.Mesh(new THREE.BoxGeometry(c(0.5), c(2.6), c(3)), m.feltBand), bt = PI / 2 + 0.25; bow.position.set((side(bt, 0.1) + c(0.3)) * Math.sin(bt), band(bt) + c(1.6), (side(bt, 0.1) + c(0.3)) * Math.cos(bt)); bow.rotation.y = bt; G.add(bow);   // a flat bow on the left
     G.add(new THREE.Mesh(hwBrim(rim, band, () => c(5.8), (th, t) => c(5.8) * t * (0.3 * Math.pow(Math.max(0, -Math.cos(th)), 1.5) - 0.32 * Math.pow(Math.max(0, Math.cos(th)), 1.5)) + c(0.6) * t * t * Math.pow(Math.sin(th), 2), c(0.35)), m.felt));   // snapped down in front, up behind
   } },
+  sweatband: { name: 'Yellow terry sweatband', band: [0.3, 0.14], build(o) {
+    const { rad, c, G } = o, m = hwMats(), band = hwBand(...this.band), h = c(4.4), off = c(o.hair ? 0.75 : 0.4);
+    // a strip of towelling round the brow, five centimetres deep, a little fuller in the middle of its depth, with loops all over
+    const g = hwTint(gridGeo(200, 10, (u, v) => { const th = -TAU * u, ph = hwPhB(rad, t => band(t) + v * h, th), r = rad(th, ph) + off + c(0.3) * Math.sin(PI * v) + c(0.05) * Math.cos(th * 110) * Math.cos(v * 22), D = hwDir(th, ph); return [r * D[0], r * D[1], r * D[2]]; }, true), '#f2d21f', (u, v) => 0.86 + 0.14 * (0.5 + 0.5 * Math.cos(TAU * u * 110) * Math.cos(v * 22)));
+    G.add(new THREE.Mesh(g, m.knit));
+  } },
+  hairbow: { name: 'Huge pink hair bow', build(o) {
+    const { rad, c, G } = o, bowM = new THREE.MeshStandardMaterial({ color: '#ff3d94', roughness: 0.3, side: THREE.DoubleSide }), y0 = rad(0, 0.12) * Math.cos(0.12) + c(o.hair ? 1.6 : 0.6), L = c(12), W = c(9);
+    // two loops standing on edge, wide at their far ends and pinched at the knot, and a knot between them
+    for (const sgn of [1, -1]) G.add(new THREE.Mesh(gridGeo(32, 6, (u, v) => { const a = TAU * u, d = 0.5 * (1 - Math.cos(a)), w = lerp(c(2.4), W, Math.pow(Math.sin(PI * u), 0.55)) * (v - 0.5); return [sgn * (c(0.8) + L * d), y0 + c(1.8) + 0.22 * L * d + w, c(1.5) * Math.sin(a) - c(1.2) * d]; }), bowM));
+    const kn = new THREE.Mesh(new THREE.SphereGeometry(c(1.9), 20, 14), bowM); kn.scale.set(0.8, 1.15, 0.9); kn.position.set(0, y0 + c(1.8), c(0.3)); G.add(kn);
+  } },
   beret: { name: 'Black wool beret', band: [0.48, 0.24], build(o) {
     const { rad, c, G } = o, m = hwMats(), band = hwBand(...this.band), rim = hwRim(rad, band, c(o.hair ? 0.6 : 0.35)), Ytop = 1.04 + c(o.hair ? 2.4 : 1.8);
     // the profile from the band out to the edge and over the flat top; it is fuller and lower on the right and leans that way
