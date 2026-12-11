@@ -279,12 +279,12 @@ const bdSmoke = (() => {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     uniforms: { uT: { value: 0 }, uAmt: { value: 0 }, uBeam: { value: 0.6 }, uBx: { value: -0.7 }, uCol: { value: new THREE.Color() }, uSeed: { value: 1 } },
-    vertexShader: `varying vec2 vQ; varying float vL;
+    vertexShader: `varying vec2 vQ; varying float vL, vFar;
       void main() { vL = position.z; vec2 d = -cameraPosition.xz; float n = max(length(d), 1.0); d /= n;   // away from the camera, along the floor
         float W = 560.0, H = 470.0, fl = step(2.5, vL), far = mix(70.0 + 65.0 * vL, mix(20.0, 345.0, position.y), fl); vQ = vec2(position.x * W, mix(position.y * H, far, fl));
         vec3 P = vec3(d.x * far - d.y * vQ.x, mix(vQ.y, 1.5, fl), d.y * far + d.x * vQ.x);
-        gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0); }`,
-    fragmentShader: `varying vec2 vQ; varying float vL; uniform float uT, uAmt, uBeam, uBx, uSeed; uniform vec3 uCol;
+        vFar = far; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0); }`,
+    fragmentShader: `varying vec2 vQ; varying float vL, vFar; uniform float uT, uAmt, uBeam, uBx, uSeed; uniform vec3 uCol;
       float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
       float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 5; k++) { s += a * noise(p); p = p * 2.03 + 17.7; a *= 0.5; } return s; }
@@ -295,11 +295,12 @@ const bdSmoke = (() => {
         d += 0.3 * (0.2 + d) * pow(1.0 - abs(2.0 * fbm(p * 2.0 + 2.2 * w - dr) - 1.0), 3.0);   // curling wisps in the body of it
         if (vL > 2.5) {   // the haze on the floor: from just behind the figure to the wall, lit where the shaft comes down
           float f = vQ.y, pool = exp(-(pow(vQ.x - uBx * -40.0, 2.0) + pow(f - 140.0, 2.0)) / 26000.0), lt = 0.4 + 1.5 * uBeam * pool;
-          gl_FragColor = vec4(uCol * min(1.5, 0.5 + 0.6 * lt), clamp(uAmt * 0.75 * (0.35 + 0.65 * d) * smoothstep(20.0, 150.0, f) * smoothstep(345.0, 215.0, f) * smoothstep(560.0, 330.0, abs(vQ.x)) * (0.45 + 0.55 * min(1.0, lt)), 0.0, 0.9));
+          gl_FragColor = vec4(uCol * min(1.5, 0.5 + 0.6 * lt), clamp(uAmt * 0.75 * (0.35 + 0.65 * d) * smoothstep(20.0, 170.0, f) * smoothstep(330.0, 170.0, length(vQ))   /* gone before the cloth begins to curve up into the wall */ * (0.45 + 0.55 * min(1.0, lt)), 0.0, 0.9));
           #include <colorspace_fragment>
           return; }
-        float h = vQ.y, edge = smoothstep(-10.0, 30.0, h) * smoothstep(470.0, 330.0, h) * smoothstep(560.0, 380.0, abs(vQ.x));
-        d *= mix(1.0, 0.5, smoothstep(40.0, 300.0, h));   // it lies thicker near the floor
+        float h = vQ.y, rr = length(vec2(vQ.x, vFar)), cv = max(0.0, min(rr, ${BD_R.toFixed(1)}) - ${(BD_R - BD_CR).toFixed(1)}), yc = ${BD_CR.toFixed(1)} - sqrt(max(0.0, ${(BD_CR * BD_CR).toFixed(1)} - cv * cv));   // yc: how high the backdrop's curve stands here
+        float edge = smoothstep(yc, yc + 150.0, h) * smoothstep(470.0, 300.0, h) * smoothstep(${(BD_R - 15).toFixed(1)}, ${(BD_R - 170).toFixed(1)}, rr);   // it thins out well before the floor, the wall and the top, so no sheet shows an edge
+        d *= mix(1.0, 0.5, smoothstep(120.0, 330.0, h));   // it lies thicker low down
         vec2 o = vec2(uBx * 300.0, 480.0), a = normalize(vec2(uBx * -40.0, 60.0) - o), r = vQ - o; float t = dot(r, a), sd = abs(r.x * a.y - r.y * a.x), wd = 20.0 + 0.34 * max(t, 0.0);
         float ray = 0.82 + 0.18 * sin(atan(r.x, -r.y) * 70.0 + 3.0 * sin(atan(r.x, -r.y) * 23.0));   // the shaft is in streaks
         float beam = exp(-sd * sd / (wd * wd)) * smoothstep(-30.0, 60.0, t) * (0.35 + 0.65 * exp(-max(t, 0.0) / 300.0)) * ray;
