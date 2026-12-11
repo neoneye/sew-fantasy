@@ -204,3 +204,153 @@
     g.ops.push({ name: 'Tie the jumper round the shoulders', machine: null, seam: 'button', lay: true, selfEdged: true, bring: tied, caught: ['tiedBody.b', 'tiedBody.t', 'tiedBody.l', 'tiedBody.r'], note: 'A fine-knit jumper, bought, not made here: it is laid over the back with its body folded in half, and its sleeves are brought forward over the shoulders and tied in one loose knot on the chest. Only the parts that show are drawn.' });
     return g;
   }
+
+  // -------- clothes that are not the same on both sides
+
+  // a knot with two hanging ends, on the surface `at(th, q, d)` at the bearing th and the height q
+  function hipKnot(id, name, at, th, q, fab, len = 16, w = 5) {
+    const K = at(th, q, 1.6), out = P => [P[0], 0, P[2]], side = Math.cos(th) >= 0 ? 1 : -1, ps = [{ id: id + 'Knot', name: `${name}, knot`, ribbon: true, width: w * 0.9, nv: 8, small: true, fab, out, path: [-2, -1, 0, 1, 2].map(d => at(th, q + d, 1.9 - 0.15 * d * d)) }];
+    for (const k of [1, -1]) { const path = []; for (let i = 0; i <= 12; i++) { const t = i / 12; path.push(at(th + k * side * 0.05 * (1 + 3 * t), q - 0.8 - len * (k > 0 ? 1 : 0.8) * t, 1.2 + 0.4 * Math.sin(4 * t))); } ps.push({ id: id + 'End' + (k > 0 ? 'A' : 'B'), name: `${name}, end`, ribbon: true, width: w, widthAt: v => lerp(w * 0.6, w * 1.25, v), nv: 24, small: true, fab, out, path }); }
+    void K; return ps;
+  }
+  const knotOp = (name, ps, note) => ({ name, machine: null, seam: 'button', lay: true, selfEdged: true, bring: ps.map(p => p.id), note });
+  // Sarong: a rectangle of printed cloth wrapped once round the hips and knotted on the left one, where its edges part over the thigh
+  function sarong(body, fit) {
+    const H = PI / 2, g = skirt(body, { length: fit.length, flare: 6, rise: fit.rise, ease: 0.8 }, { band: 3, waves: 9, amp: 1.2, maxi: true, slit: { at: H, len: fit.length * 0.78, gap: 0.2 }, hemUp: th => 7 * Math.pow(0.5 + 0.5 * Math.cos(th - H), 3) }), y = body.y, sh = SF.makeShell(body, { ease: 1.2, loose: 0, full: true }), at = (th, q, d) => { const P = sh(th, q), n = outOf(P); return [P[0] + n[0] * d, q, P[2] + n[2] * d]; };
+    const kn = hipKnot('wrap', 'Knot of the sarong', (th, q, d) => at(th, q, d + 1.2 + 0.09 * Math.max(0, y.waist + fit.rise - q)), H * 0.8, y.waist + fit.rise - 1.5, undefined, 15, 6); g.pieces.push(...kn); g.ops.push(knotOp('Wrap and knot the sarong', kn, 'A sarong is not sewn to shape: it is a hemmed rectangle, here drawn as it lies when worn. It goes once round the hips, and its two top corners are tied in a knot on the left hip; below the knot the edges overlap a little and then part over the thigh.'));
+    for (const q of g.ops) if (q.name === 'Side seams of the skirt') q.note = 'Drawn as two halves so that it can be laid flat; on the real thing the right side is a fold, and the left is the two free edges of the rectangle, which only overlap.';
+    return g;
+  }
+
+  // A strip of cloth laid over the torso along a path: K = [[bearing, height, half its width in cm], ...]. Its edges keep the same
+  // distance from the path on the cloth, so it turns over the shoulder as a real strip would.
+  function drape(body, id, name, K, o = {}) {
+    const sh = SF.makeShell(body, { ease: o.ease ?? 2.4, loose: 0, soft: true, full: true, hangTop: body.y.hip + 4 }), C = [],   /* below the hip it hangs, and does not follow a leg */ cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+    for (let i = 0; i < K.length - 1; i++) for (let j = 0; j < (i === K.length - 2 ? 13 : 12); j++) { const k = m => K[clamp(i + m, 0, K.length - 1)]; C.push([0, 1, 2].map(c => cr(k(-1)[c], k(0)[c], k(1)[c], k(2)[c], j / 12))); }
+    const E = C.map((c, i) => { const a = C[Math.max(0, i - 1)], b = C[Math.min(C.length - 1, i + 1)], P = sh(c[0], c[1]), r = Math.max(5, Math.hypot(P[0], P[2])), d = norm([r * (b[0] - a[0]), b[1] - a[1], 0]); return [[c[0] + d[1] * c[2] / r, c[1] - d[0] * c[2]], [c[0] - d[1] * c[2] / r, c[1] + d[0] * c[2]]]; });
+    const at = k => t => { const x = clamp(t, 0, 1) * (E.length - 1), i = Math.min(E.length - 2, Math.floor(x)), f = x - i; return [lerp(E[i][k][0], E[i + 1][k][0], f), lerp(E[i][k][1], E[i + 1][k][1], f)]; }, B = at(0), T = at(1), off = o.off || 0, fold = o.fold || 0;
+    const chart = { orient: 1, f: (th, q) => { const P = sh(th, q), n = outOf(P), d = off + fold * (0.5 + 0.5 * Math.sin(0.9 * q + 2.6 * th)) + (o.hang ? o.hang[1] * Math.max(0, o.hang[0] - q) : 0); return [P[0] + n[0] * d, P[1], P[2] + n[2] * d]; } };   /* o.hang: [from this height down, so many cm out per cm], to clear a skirt that flares */
+    if (o.along) return { id, name, chart, grain: 0, nu: o.nu || 96, nv: 14, layer: o.layer ?? 1.6, fab: o.fab, B, T, L: lin(B(0), T(0)), R: lin(B(1), T(1)), segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } };   /* o.along: a narrow band, meshed along its length */
+    return { id, name, chart, grain: 0, nu: 14, nv: o.nu || 96, layer: o.layer ?? 1.6, fab: o.fab, B: lin(T(0), B(0)), T: lin(T(1), B(1)), L: T, R: B, segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } };   /* the rows of the mesh go across the strip */
+  }
+  const drapeOp = (name, ids, note, o = {}) => ({ name, machine: o.machine === undefined ? 'lock' : o.machine, seam: o.seam || 'hem', lay: true, selfEdged: true, bring: ids, caught: ids.flatMap(i => ['b', 't', 'l', 'r'].map(e => `${i}.${e}`)), note });
+  // a band right round the body between two heights, in a front and a back half
+  function ringBand(body, id, name, y0, y1, o = {}) {
+    const H = PI / 2, sh = SF.makeShell(body, { ease: o.ease ?? 1, loose: 0, soft: true, full: true }), tc = torsoChart(sh);
+    return [['F', 'front', -H, H, 0], ['B', 'back', H, 3 * H, PI]].map(([s, sn, a, b, gr]) => ({ id: id + s, name: `${name}, ${sn}`, chart: tc, grain: gr, nu: 30, nv: o.nv || 10, layer: o.layer, fab: o.fab, B: lin([a, y0], [b, y0]), T: lin([a, y1], [b, y1]), L: lin([a, y0], [a, y1]), R: lin([b, y0], [b, y1]), segs: { [s === 'F' ? 'sideR' : 'sideL']: ['L', 0, 1], [s === 'F' ? 'sideL' : 'sideR']: ['R', 0, 1], bot: ['B', 0, 1], top: ['T', 0, 1] } }));
+  }
+  const ringOps = (id, what, machine, note) => [{ name: `Side seams of the ${what}`, machine, seam: 'superimposed', joins: [J(id + 'F.sideL', id + 'B.sideL', 0.1), J(id + 'F.sideR', id + 'B.sideR', 0.1)], bring: [id + 'F', id + 'B'], note }, { name: `Finish the edges of the ${what}`, machine: 'lock', seam: 'hem', stitch: ['F.top', 'B.top', 'F.bot', 'B.bot'].map(e => ({ e: id + e, in: 0.6 })), note: 'Both edges are turned in and stitched.' }];
+  const surf = (body, ease) => { const sh = SF.makeShell(body, { ease, loose: 0, soft: true, full: true }); return (th, q, d = 0) => { const P = sh(th, q), n = outOf(P); return [P[0] + n[0] * d, q, P[2] + n[2] * d]; }; };
+  const brooch = (id, name, at, th, q, fab) => ({ id, name, ribbon: true, width: 3.4, widthAt: v => 3.4 * Math.sqrt(Math.max(0.06, 1 - Math.pow(2 * v - 1, 2))), nv: 12, small: true, fab, out: P => [P[0], 0.4, P[2]], path: [-1.7, -0.85, 0, 0.85, 1.7].map(d => at(th, q + d, 1.1)) });
+
+  // Wrap dress: a bodice whose right front crosses over the left, and a skirt that wraps the same way, its edge curving away to
+  // the hem over the left thigh. A long tie holds it at the left side of the waist.
+  function wrapdress(body, fit) {
+    const y = body.y, H = PI / 2, L = fit.length, top = wraptee(body, { crop: 0.5, cross: fit.cross, sleeve: fit.sleeve, yoke: 2 }), sk = skirt(body, { length: L, flare: fit.flare, rise: 0.5 }, { band: 4, waves: 9, amp: 1.6, maxi: true, hemUp: th => 0.42 * L * Math.pow(smooth(-1.1, 0.72, th), 2.2) * smooth(0.98, 0.76, th) });
+    for (const p of sk.pieces) { p.layer = (p.layer || 0) + 0.4; if (/^yoke/.test(p.id)) p.name = p.name.replace('Yoke', 'Waistband,'); }
+    const kn = hipKnot('tie', 'Tie', surf(body, 1.6), H * 0.78, y.waist - 1.6, undefined, 24, 4.2);
+    return { pieces: [...top.pieces, ...sk.pieces, ...kn], trims: [...(top.trims || []), ...(sk.trims || [])], ops: [...top.ops, ...sk.ops, knotOp('Tie the dress at the side', kn, 'The dress is one garment: the bodice is sewn to the skirt at the waist, and the whole opens down the front like a coat. One tie passes through a slot in the right side seam, goes round the back and meets the other at the left side, where they are knotted. Here the bodice and the skirt are drawn as two parts that meet at the waistband.')] };
+  }
+
+  // Kimono: a straight robe to the ankle with wide sleeves, lapped left over right under a broad collar band, and held by a wide
+  // stiff sash, the obi, with a flat drum knot behind.
+  function kimono(body, fit) {
+    const y = body.y, H = PI / 2, yS = y.shoulder, g = qipao(body, { length: fit.length, sleeve: fit.sleeve, neck: 13, ease: fit.ease }, { v: true, noZip: true, bell: fit.bell });
+    const BAND = { cloth: 'satin', print: 'solid', colour: '#f3efe6' }, OBI = { cloth: 'satin', print: 'solid', colour: '#b3202c' }, e = fit.ease + 0.5;
+    const over = drape(body, 'collarL', 'Collar band, left (on top)', [[1.25, yS + 0.5, 2.6], [0.62, yS - 7, 2.6], [0.12, y.bust - 2, 2.6], [-0.5, y.waist + 4, 2.6], [-0.85, y.waist - 3, 2.6]], { ease: e, off: 0.5, fab: BAND, nu: 60, layer: 2, along: true });
+    const under = drape(body, 'collarR', 'Collar band, right (beneath)', [[-0.2, y.bust - 3, 2.6], [-0.62, yS - 7, 2.6], [-1.25, yS + 0.5, 2.6]], { ease: e, off: 0.15, fab: BAND, nu: 40, layer: 1.8, along: true });
+    const obi = ringBand(body, 'obi', 'Obi', y.waist - 6, y.waist + 9, { ease: fit.ease + 1.3, fab: OBI, layer: 2.4 }), at = surf(body, fit.ease + 1.3);
+    const drum = { id: 'obiKnot', name: 'Drum knot of the obi', ribbon: true, width: 17, nv: 14, small: true, fab: OBI, out: () => [0, 0, -1], path: [0, 0.25, 0.5, 0.75, 1].map(t => at(PI, lerp(y.waist + 11, y.waist - 8, t), 2.2 + 1.6 * Math.sin(PI * t))) };
+    const cord = { id: 'obiCord', name: 'Cord over the obi', ribbon: true, width: 0.9, nv: 80, small: true, fab: { cloth: 'satin', print: 'solid', colour: '#e8c860' }, path: Array.from({ length: 49 }, (_, i) => at(-PI + i * TAU / 48, y.waist + 1.5, 0.5)) };
+    g.pieces.push(over, under, ...obi, drum, cord);
+    g.ops.push(drapeOp('Sew on the collar band', ['collarL', 'collarR'], 'One long straight band runs up one front edge, round the back of the neck and down the other. It is always worn left side over right.'), ...ringOps('obi', 'obi', 'lock', 'The obi is a long stiff sash wound twice round the waist; here it is drawn as one band.'), { name: 'Tie the obi', machine: null, seam: 'button', lay: true, selfEdged: true, bring: ['obiKnot', 'obiCord'], note: 'Behind, the obi is folded into a flat drum knot, and a cord tied over it holds the knot in place.' });
+    return g;
+  }
+
+  // Chef's jacket: white drill, double-breasted so that either front can be buttoned on top, with a stand collar and two rows of buttons.
+  function chefjacket(body, fit) {
+    const y = body.y, g = qipao(body, { length: fit.length, sleeve: fit.sleeve, ease: fit.ease, flare: 0 }, { uni: { front: 'buttons', buttons: { n: 5, cols: 2, q0: y.bust + 6, q1: y.waist - 0.55 * fit.length, r: 0.85, gap: 6 }, closed: true, flare: 0 } });
+    const at = surf(body, fit.ease + 0.25), edge = []; for (let i = 0; i <= 30; i++) { const t = i / 30, q = lerp(y.shoulder - 2.5, y.waist - fit.length + 0.4, t); edge.push(at(lerp(-0.78, -0.5, smooth(0, 0.3, t)), q, 0.25)); }
+    g.pieces.push({ id: 'lapEdge', name: 'Edge of the front that laps over', ribbon: true, width: 0.5, nv: 60, small: true, fab: { cloth: 'chino', print: 'solid', colour: '#c9cdd3' }, path: edge });
+    g.ops.push({ name: 'Topstitch the lapping edge', machine: 'lock', seam: 'topstitch', lay: true, selfEdged: true, bring: ['lapEdge'], note: 'The left front laps right across the chest and its edge runs down the wearer’s right side, well off the centre. Both fronts are cut alike, so a cook can swap which one is on top when the outer one is stained.' });
+    return g;
+  }
+
+  // Sari: one length of cloth, about five metres. It is wound round the waist over a petticoat, pleated in front, and its free end,
+  // the pallu, is carried across the chest and thrown over the left shoulder to hang down the back. Under it, a short fitted blouse.
+  function sari(body, fit) {
+    const y = body.y, H = PI / 2, yS = y.shoulder, yW = y.waist + fit.rise, CHOLI = { cloth: 'silksatin', print: 'solid', colour: '#c9971c' };
+    const top = qipao(body, { length: -fit.crop, sleeve: fit.sleeve, neck: 2, ease: 0.5 }, { v: true, boat: true, noZip: true });
+    for (const p of top.pieces) p.fab = CHOLI;
+    const sk = skirt(body, { length: fit.length, flare: 9, rise: fit.rise, ease: 0.8 }, { band: 3, waves: 16, amp: 1.5, maxi: true });
+    for (const p of sk.pieces) { p.layer = (p.layer || 0) + 0.4; p.name = 'Sari: ' + p.name.toLowerCase(); }
+    for (const q of sk.ops) q.name += ' (sari)';
+    const pallu = drape(body, 'pallu', 'Pallu', [[-1.25, yW - 9, 12], [-0.55, yW + 3, 12], [0.3, y.bust + 1, 10], [0.98, yS - 3.5, 6.5], [H, yS + 1.7, 4.6], [PI - 0.98, yS - 4, 6.5], [PI - 0.62, y.waist + 2, 10], [PI - 0.5, y.hip - fit.pallu, 12]], { ease: 2.6, fold: 0.7, nu: 120, hang: [yW, 0.05] });
+    return { pieces: [...top.pieces, ...sk.pieces, pallu], trims: [], ops: [...top.ops.map(q => ({ ...q, name: q.name + ' (blouse)' })), ...sk.ops, drapeOp('Drape the pallu', ['pallu'], 'A sari is not cut or sewn to shape; only its ends are hemmed. The part round the legs is drawn here as a skirt. The free end is pleated lengthwise, brought up across the chest from the right hip and laid over the left shoulder, from where it hangs down the back.')] };
+  }
+
+  // Chiton: a tube of fine cloth pinned on one shoulder only, the other left bare, girdled at the waist and falling to the feet.
+  function chiton(body, fit) {
+    const y = body.y, H = PI / 2, yS = y.shoulder, GOLD = { cloth: 'lame', print: 'solid', colour: '#c9a544' }, at = surf(body, 2.6);
+    const tube = ringBand(body, 'bodice', 'Bodice', y.waist - 1, y.bust + fit.top, { ease: 1.4, nv: 16 }), sk = skirt(body, { length: fit.length, flare: 10, rise: 0, ease: 0.9 }, { band: 3.5, waves: 14, amp: 1.7, maxi: true });
+    for (const p of sk.pieces) { p.layer = (p.layer || 0) + 0.5; if (/^yoke/.test(p.id)) { p.fab = GOLD; p.name = p.name.replace('Yoke', 'Girdle,'); } }
+    const fall = drape(body, 'fall', 'Shoulder drape', [[-0.75, y.waist + 2, 9], [-0.1, y.bust - 1, 9.5], [0.55, y.bust + 6, 8.5], [1.0, yS - 3.5, 6], [H, yS + 1.7, 4.4], [PI - 1.0, yS - 4, 6], [PI - 0.62, y.waist + 4, 9], [PI - 0.5, y.hip - fit.fall, 10]], { ease: 2.4, fold: 0.8, nu: 120, hang: [y.waist, 0.05] });
+    const pin = brooch('fibula', 'Shoulder pin', at, 0.98, yS - 4, GOLD);
+    return { pieces: [...tube, ...sk.pieces, fall, pin], trims: [], ops: [...ringOps('bodice', 'bodice', 'lock', 'The upper part is a plain tube that stands just above the bust.'), ...sk.ops, drapeOp('Drape and pin the shoulder', ['fall', 'fibula'], 'A length of the same cloth comes up from the right side of the waist, across the chest and over the left shoulder, where a pin holds it, and falls down the back. The right shoulder is bare.')] };
+  }
+
+  // A white shirt, a kilt, and a plaid: a length of the kilt's tartan worn across the chest and over the left shoulder, pinned there with a brooch.
+  function flyplaid(body, fit) {
+    const y = body.y, H = PI / 2, yS = y.shoulder, TAR = { cloth: 'gabardine', print: 'tartan', colour: '#a3192b' }, g = shirt(body, { ...fit, length: Math.min(fit.length ?? 0, -6) }), k = skirt(body, { length: 48, flare: 22, rise: 2, ease: (fit.ease ?? 2.6) + 3.6 }, { pleats: 40, band: 6 });   /* the kilt goes on over the shirt */
+    for (const p of k.pieces) { p.fab = TAR; p.layer = (p.layer || 0) + 0.8; p.name = 'Kilt: ' + p.name.toLowerCase(); } for (const q of k.ops) q.name += ' (kilt)';
+    const pl = drape(body, 'plaid', 'Plaid', [[-1.15, y.waist + 3, 5.5], [-0.4, y.waist + 9, 6], [0.4, y.bust + 4, 6.5], [1.0, yS - 3.5, 6], [H, yS + 1.9, 4.6], [PI - 1.0, yS - 4, 6.5], [PI - 0.62, y.waist + 2, 10], [PI - 0.5, y.hip - 2, 11]], { ease: 4.6, fold: 0.6, fab: TAR, nu: 120, layer: 2.4, hang: [y.waist + 4, 0.2] });
+    const pin = brooch('plaidPin', 'Plaid brooch', surf(body, 4.8), 0.98, yS - 5, { cloth: 'lame', print: 'solid', colour: '#c8ccd2' });
+    g.pieces.push(...k.pieces, pl, pin); g.ops.push(...k.ops, drapeOp('Fringe and pin the plaid', ['plaid', 'plaidPin'], 'The plaid is a straight length of the kilt’s tartan with fringed ends. It is worn across the chest and over the left shoulder, pinned there with a brooch, and hangs down the back to the seat.'));
+    return g;
+  }
+
+  // The slouchy sweatshirt with its wide cut neck slipped off the right shoulder
+  function offshoulder(body, fit) {
+    const g = mohairsweater(body, fit, { neck: 9, neckB: 3.4, nk: 10.5, raw: true, hemRib: 6, cuff: 6, close: true, ribAs: { cloth: 'ribknit', print: 'melange' } }), yS = body.y.shoulder, D = 7.5;
+    for (const p of g.pieces) { if (/^(dropR|capR)$/.test(p.id) && p.chart) { const c = p.chart, sl = t => t + 0.8 * D * (1 - smooth(14, 50, t)); p.chart = { ...c, f: (a, t) => c.f(a, sl(t)), f0: c.f0 ? (a, t) => c.f0(a, t) : undefined }; continue; }   /* the sleeve slides down the arm with it */
+      if (!/^(front|back)$/.test(p.id) || !p.chart) continue; const c = p.chart, w = (th, q) => D * smooth(yS - 9, yS + 6, q) * smooth(0.05, -0.75, Math.sin(th)), f = (th, q) => c.f(th, q - w(th, q)); p.chart = { ...c, yq: false, f, f0: c.f0 ? (th, q) => c.f0(th, q) : undefined }; }
+    for (const q of g.ops) if (q.name === 'Continue the body over the shoulder') q.note = 'The shoulder is dropped well down the arm and the neck is cut very wide, so the whole top slides to one side and hangs off the right shoulder.';
+    return g;
+  }
+
+  // The overalls with one strap undone: it hangs down the back and that corner of the bib is held by the other strap alone
+  function onestrap(body, fit) {
+    const g = overalls(body, fit), p = g.pieces.find(q => q.id === 'strapR');
+    if (p) { const n = p.path.length, A = p.path[n - 1]; let len = 0; for (let i = 1; i < n; i++) len += Math.hypot(p.path[i][0] - p.path[i - 1][0], p.path[i][1] - p.path[i - 1][1], p.path[i][2] - p.path[i - 1][2]);
+      p.path = Array.from({ length: 21 }, (_, i) => { const t = 1 - i / 20, d = t * len; return [A[0] - 9 * Math.sin(1.2 * t), A[1] - d * Math.cos(0.45 * t) + 1.2 * smooth(0, 4, d), A[2] - 2 * smooth(0, 5, d) - 3.5 * t * t]; }); p.out = () => [0, 0, -1]; p.name = 'Shoulder strap, right (undone)'; }
+    for (const q of g.ops) if (q.name === 'Thread the buckles') q.note += ' Here the right strap is worn undone and hangs down the back.';
+    return g;
+  }
+
+  // Mi-parti: a close tunic and hose divided down the middle in two colours, the legs the other way round from the body
+  function miparti(body, fit) {
+    const A = { print: 'solid', colour: fit.second || '#e2b21c' }, top = qipao(body, { length: fit.length, sleeve: fit.sleeve, neck: 2, ease: fit.ease }, { v: true, boat: true, noZip: true, outSeams: true }), hose = trousers(body, { length: 98, rise: 1, ease: 0.4 }, { knit: true, high: true, close: true, long: true });
+    for (const p of top.pieces) { if (/^(front|back)R|^sleeveR/.test(p.id)) p.fab = A; p.layer = (p.layer || 0) + 0.3; }
+    for (const p of hose.pieces) if (/L$/.test(p.id)) p.fab = A;
+    return wornOver(top, hose, null, 'hose');
+  }
+
+  // cut one leg of a pair of close trousers short: s = 'L' or 'R', qH = the new hem's height
+  function cutLeg(g, s, qH) {
+    for (const p of g.pieces) { if (p.id !== 'front' + s && p.id !== 'back' + s) continue;
+      const cut = E => { let lo = 0, hi = 1; for (let i = 0; i < 32; i++) { const m = (lo + hi) / 2; if (E(m)[1] < qH) lo = m; else hi = m; } return (lo + hi) / 2; }, sL = cut(p.L), sR = cut(p.R), L0 = p.L, R0 = p.R;
+      p.L = t => L0(sL + (1 - sL) * t); p.R = t => R0(sR + (1 - sR) * t); p.B = lin(p.L(0), p.R(0)); p.segs = { ...p.segs };
+      for (const k in p.segs) { const [e, a, b] = p.segs[k], c = e === 'L' ? sL : e === 'R' ? sR : null; if (c !== null) p.segs[k] = [e, Math.max(0, (a - c) / (1 - c)), Math.max(0, (b - c) / (1 - c))]; }
+    }
+    return g;
+  }
+  // Catsuit with one leg: the right leg stops high on the thigh
+  function onelegsuit(body, fit) { return cutLeg(catsuit(body, { length: fit.length, sleeve: fit.sleeve, zip: fit.zip }), 'R', body.y.crotch - fit.cut); }
+
+  // A close top with one long sleeve and one bare shoulder, tucked into leggings
+  function onesleeve(body, fit) {
+    const top = rashsuit(body, { leg: 4, neck: fit.neck, sleeve: fit.sleeve, zip: 0 }, { plain: true, one: true }), low = trousers(body, { length: 98, rise: 1, ease: 0.4 }, { knit: true, high: true, close: true, long: true });
+    for (const p of low.pieces) p.layer = (p.layer || 0) + 0.9;
+    for (const p of top.pieces) if (p.id === 'gusset') p.layer = -1.2;
+    const g = wornOver(low, top, { cloth: 'jersey', print: 'solid', colour: '#e23b6d' }, 'top'); g.legs = low.legs; return g;
+  }

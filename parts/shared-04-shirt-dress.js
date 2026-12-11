@@ -331,8 +331,10 @@
   // or is gathered into two tiers of ruffle (o.tiers). o.vband: the yoke dips to a V at the centre front.
   // o.chain: no yoke at all; a straight panel of metal mesh hung low on the hips from a chain.
   function skirt(body, fit, o = {}) {
-    const y = body.y, H = PI / 2, e = fit.ease ?? 0.5, band = o.chain ? 0 : (o.band ?? 8), yTop = y.waist + (fit.rise ?? 0), yY = yTop - band, L = fit.length, yHem = Math.max(y.knee + 2, yY - L);
+    const y = body.y, H = PI / 2, e = fit.ease ?? 0.5, band = o.chain ? 0 : (o.band ?? 8), yTop = y.waist + (fit.rise ?? 0), yY = yTop - band, L = fit.length, yHem = Math.max(o.maxi ? y.ankle + 2 : y.knee + 2, yY - L);   /* o.maxi: it may go on to the ankle */
     const shell = SF.makeShell(body, { ease: e, loose: 1, hangTop: yY, full: true }), tc = torsoChart(shell), k = (fit.flare ?? 0) / 100;
+    // o.hemUp(th): how far the hem is cut up at each bearing (a slanting or pointed hem). o.slit: { at: bearing of a seam left open, len: so far up from the hem, gap: how far it stands open, in radians }
+    const hemAt = th => yHem + (o.hemUp ? o.hemUp(th) : 0), wrapA = t => ((t + PI) % TAU + TAU) % TAU - PI, slitCh = (ch, back) => !o.slit ? ch : { ...ch, f: (th, q) => { const d = Math.abs(wrapA(th - o.slit.at)); return ch.f(d > 1.1 ? th : th + (back ? 1 : -1) * Math.sign(Math.sin(o.slit.at) || 1) * o.slit.gap * smooth(yHem + o.slit.len, yHem + 0.25 * o.slit.len, q) * smooth(1.1, 0, d), q); } };   /* each half draws back from the open seam, its own way */
     const vF = th => o.vband ? o.vband * Math.exp(-Math.pow(th / 0.55, 2)) : 0, topF = th => yTop - vF(th), botF = th => yY - 0.8 * vF(th), CA = 0.95, dipB = th => { if (!o.chain) return 0; let t = ((th + PI) % TAU + TAU) % TAU - PI; t = Math.abs(t); return t <= CA ? 1.6 * (1 - Math.pow(t / CA, 2)) : 7 * Math.sin(PI * (t - CA) / (PI - CA)); };   /* o.chain: the top edge is highest where the chains hold it (the two front corners and the centre back) and sags between */
     const tri = t => 2 * Math.abs(t - Math.floor(t + 0.5));   // 0..1 triangle wave of period 1
     // the flared surface: out from the hanging shell by the flare, plus the folds the extra cloth falls into
@@ -344,8 +346,8 @@
     const nP = o.pleats || 0, pleat = (th, d) => (0.35 + 0.045 * d) * tri(nP * th / TAU);   // knife pleats: a sawtooth that opens towards the hem
     const gather = amp => (th, d) => amp * (0.35 + 0.65 * Math.min(1, d / 6)) * (0.5 + 0.5 * Math.sin(nW * 2 * th + 1.3 * Math.sin(5 * th)));   // gathers start full at the seam
     const pieces = [], trims = [], ops = [], nu = nP ? 110 : 56;
-    const half = (id, name, chart, back, q0f, q1, extra = {}) => { const a = back ? H : -H, b = back ? 3 * H : H, top = typeof q0f === 'function' ? fnp(a, b, q0f) : lin([a, q0f], [b, q0f]), tL = typeof q0f === 'function' ? q0f(a) : q0f, tR = typeof q0f === 'function' ? q0f(b) : q0f;
-      pieces.push({ id, name, chart, grain: back ? PI : 0, nu, nv: 16, B: lin([a, q1], [b, q1]), T: top, L: lin([a, q1], [a, tL]), R: lin([b, q1], [b, tR]), segs: { [back ? 'sideL' : 'sideR']: ['L', 0, 1], [back ? 'sideR' : 'sideL']: ['R', 0, 1], hem: ['B', 0, 1], top: ['T', 0, 1] }, ...extra }); };
+    const half = (id, name, chart, back, q0f, q1, extra = {}) => { const a = back ? H : -H, b = back ? 3 * H : H, top = typeof q0f === 'function' ? fnp(a, b, q0f) : lin([a, q0f], [b, q0f]), tL = typeof q0f === 'function' ? q0f(a) : q0f, tR = typeof q0f === 'function' ? q0f(b) : q0f, hf = o.hemUp && q1 === yHem ? hemAt : null, hA = hf ? hf(a) : q1, hB = hf ? hf(b) : q1;
+      pieces.push({ id, name, chart: slitCh(chart, back), grain: back ? PI : 0, nu, nv: o.maxi ? 40 : 16, B: hf ? fnp(a, b, hf) : lin([a, q1], [b, q1]), T: top, L: lin([a, hA], [a, tL]), R: lin([b, hB], [b, tR]), segs: { [back ? 'sideL' : 'sideR']: ['L', 0, 1], [back ? 'sideR' : 'sideL']: ['R', 0, 1], hem: ['B', 0, 1], top: ['T', 0, 1] }, ...extra }); };
     if (band) {
       const yk = (id, name, back) => { const a = back ? H : -H, b = back ? 3 * H : H, tf = back ? () => yTop : topF, bf = back ? () => yY : botF;
         pieces.push({ id, name, chart: tc, grain: back ? PI : 0, nu: 30, nv: 6, B: fnp(a, b, bf), T: fnp(a, b, tf), L: lin([a, yY], [a, yTop]), R: lin([b, yY], [b, yTop]), segs: { [back ? 'sideL' : 'sideR']: ['L', 0, 1], [back ? 'sideR' : 'sideL']: ['R', 0, 1], bot: ['B', 0, 1], top: ['T', 0, 1] } }); };
