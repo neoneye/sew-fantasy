@@ -14,10 +14,10 @@
     ['Dresses', 'plaidshirtdress cordshirtdress damaskqipao pindress pleatsdress delphosgown crystalgown chiffondress featherdress discdress silkgown velvetdress velvetgown gothdress cabledress lacezip barebackknit floralsundress bluevinyldress dragonqipao goldslip pinkslip glossdress sidedress colourblockmaxi bardotdress tierdress sheerhalter halterdress crossdress plungedress drapehalter keyholemini oringcutoutdress cutdress skaterred pinkvinyl sequindress chaindress harlequindress knitdress thedress stripedress uniformbelt uniformcoat'],
     ['Skirts', 'taffetaskirt bouclesuit kilt cordskirt pleatedtennisskirt dotskirt leatherskirt pinkskirt silverskirt holoskirt chainskirt tutu'],
     ['Shorts', 'boxers chinoshorts cuffeddenimshorts denimhearts jerseyhotshorts leopardbikeshorts blueshorts tiedyeshorts silverfoilshorts goldfoilshorts holoshorts leathershorts creamshorts laceupshorts suedeshorts zipshorts knitshorts meshbrief'],
-    ['Trousers', 'camocargo canvasoveralls seersuckersuit tonicsuit hikepants pontepants cordpants quiltpants straightlegjeans cargopants paisleyflares widesweats harempants leatherpants riderpants crocsuit crewgrey patrol convictstripe tickstripesuit costumepants leathercostume'],
+    ['Trousers', 'camocargo canvasoveralls seersuckersuit tonicsuit hikepants pontepants cordpants quiltpants straightlegjeans acidwashjeans cargopants paisleyflares widesweats harempants leatherpants riderpants crocsuit crewgrey patrol convictstripe tickstripesuit costumepants leathercostume'],
     ['Leggings', 'velvetleggings heatherleggings scrunchleggings shinyleggings silverleggings hololeggings meshleggings zebraleggings snakeleggings'],
     ['Tights and stockings', 'lurextights fishnets lacestockings'],
-    ['Jackets', 'navyworkvest plumwindbreaker redanorak tweedjacket greytrackjacket fleecehoodie ripstopanorak smokingjacket bouclesuit flyingjacket waxjacket hivisjacket seersuckersuit tonicsuit beltedjacket wooljacket bandjacket furjacket hoodie blackleatherjacket bikerjacket riderjacket zipjacket snakejacket crocjacket crocsuit greypufferjacket bomber vesttop crewgrey convictstripe tickstripesuit costumejacket leathercostume goldlame'],
+    ['Jackets', 'acidwashjacket navyworkvest plumwindbreaker redanorak tweedjacket greytrackjacket fleecehoodie ripstopanorak smokingjacket bouclesuit flyingjacket waxjacket hivisjacket seersuckersuit tonicsuit beltedjacket wooljacket bandjacket furjacket hoodie blackleatherjacket bikerjacket riderjacket zipjacket snakejacket crocjacket crocsuit greypufferjacket bomber vesttop crewgrey convictstripe tickstripesuit costumejacket leathercostume goldlame'],
     ['Coats', 'houndstoothcoat ripstopanorak mylarcoat trenchcoat furcollarcoat minkcoat redpuffercoat coatvinyl coatbutton coatdouble raincoat uniformcoat'],
     ['Uniforms and workwear', 'navyworkvest canvasoveralls chambrayshirt hivisjacket patrol uniformbelt uniformcoat crewnavy crewgrey prisonorange convictstripe tickstripesuit stripedress hazmat'],
     ['Two-piece sets', 'bouclesuit seersuckersuit tonicsuit neckset heartset crocsuit crewgrey patrol convictstripe tickstripesuit leathercostume'],
@@ -54,7 +54,7 @@
     TEX('Flowers and fruit', '', 'floral embroidery mintfront mintback mintdense mintspray floralnet rosenet finelace whitework guipure cherries darkcherries lasercut hibiscus'),
     TEX('Stripes and checks', '', 'stripes goldbraid bandstripe tickstripe pastel gingham greycheck windowplaid plaid70 crochetstripe hourglass slantbands yokeblock tartan seerstripe hivistape houndstooth buffalo breton argyle'),
     TEX('Dots and diamonds', '', 'dots harlequin holodots flockdots'),
-    TEX('Tie-dye, paisley and heather', '', 'rainbow tiedye mottle boho melange heather oilbloom camo'),
+    TEX('Tie-dye, paisley and heather', '', 'rainbow tiedye acidwash mottle boho melange heather oilbloom camo'),
     TEX('Pictures', '', 'vestsuit yincats yincats2 dragon'),
   ];
   // The cloths and prints of every garment that has pieces of more than its own one: a list of cloth/print, as drafted at the usual

@@ -111,6 +111,18 @@
     const pale = smooth(0.49, 0.83, t), deep = smooth(0.45, 0.12, t) * 0.7, haze = 0.18 * smooth(0.2, 0.9, 0.5 + 0.5 * n[1]);   // broad bleached patches with soft edges, a faint haze between them
     return mix(mix(g, [g[0] * 0.9, g[1] * 0.78, g[2] * 0.8], 0.4 * deep), [251, 243, 241], clamp(0.92 * pale + haze * (1 - pale), 0, 1));
   }
+  // Acid wash: denim tumbled dry with pumice stones soaked in bleach. Where the stones struck, the indigo is taken off to a
+  // near white; in the creases of the crumpled cloth, where they could not reach, it stays dark. So it is a pale marble with
+  // dark veins a centimetre or two apart, finer veins inside the pale, and a grain of bleached specks. Its tile is two cloth
+  // tiles (48 cm) on a side.
+  const awA = waves(311, 3, 9, 14), awB = waves(323, 9, 22, 14), awC = waves(337, 24, 60, 16);
+  function acidwashAt(x, y, g) {
+    const a = awA(x, y), b = awB(x, y), c = awC(x, y), t = Math.abs(a[0] + 0.6 * b[0] + 0.2 * c[0]), cloud = 0.5 + 0.34 * a[1] + 0.2 * b[1] + 0.12 * c[1];
+    const i = Math.floor(x * 1024), j = Math.floor(y * 1024), speck = hash2(i >> 1, j >> 1, 41), white = [228, 235, 244];
+    // the veins have no hard edge: the bleach thins out towards a crease, and a soft cloud of more and less bleached cloth lies over it all
+    const k = clamp(0.62 * smooth(-0.15, 1.15, t) + 0.5 * cloud + 0.1 * (speck - 0.5), 0, 1);
+    return mix(g, white, 0.2 + 0.72 * smooth(0.1, 0.95, k));
+  }
   // Mottled dye: a deep ground dyed unevenly, as on a stretch jersey that was dipped or space-dyed, so it is broken up into soft patches a
   // few centimetres across, some lighter and some darker than the ground, and a finer grain of the same over them. The lighter patches are
   // a paler shade of the ground, never white. Its tile is two cloth tiles (48 cm) on a side.
@@ -205,6 +217,7 @@
       case 'rainbow': return rainbowAt(x, y, g);
       case 'tiedye': return tiedyeAt(x, y, g);
       case 'mottle': return mottleAt(x, y, g);
+      case 'acidwash': return acidwashAt(x, y, g);
       // heather yarn: fibres of two shades spun together, which shows as short flecks along the courses
       case 'crochetstripe': { const [k, d, t, u] = SF.shellAt(x, y), C = [[92, 28, 50], [212, 150, 48], g, [160, 137, 124]][k % 4], i = Math.floor(x * 512), j = Math.floor(y * 512), n = hash2(i >> 1, j >> 1, 5), yarn = 0.5 + 0.5 * Math.cos(TAU * (3 * u + (u % 1 < 0.5 ? 1 : -1) * t * 1.2)); return mix(mix(C, [20, 10, 8], 0.34 * (1 - smooth(0, 0.26, d)) + 0.08 * yarn), [245, 235, 220], 0.16 * n * n); }
       case 'greycheck': { const yarn = t => { const s0 = t * 17 + 0.85, u = s0 - Math.floor(s0); return u < 0.22 ? [58, 54, 62] : u > 0.34 && u < 0.4 ? [66, 62, 70] : u > 0.52 && u < 0.68 ? [232, 230, 228] : g; }, A = yarn(x), B = yarn(y), w = ((Math.floor(x * 512) + Math.floor(y * 512)) & 1) ? 0.56 : 0.44; return mix(A, B, w); }   // a small plaid: dark, pale and middle yarns both ways

@@ -7,6 +7,13 @@
     straightlegjeans: { name: 'Mid-blue straight-leg jeans', cloth: 'denim', print: 'solid', colour: '#3a5378', thread: '#c98a2b', stretch: [1, 1], usual: ['denim', 'stretchdenim', 'chino'],
       fit: [{ key: 'length', label: 'Leg length', min: 60, max: 100, def: 100, step: 1, unit: '%' }, { key: 'hem', label: 'Leg opening', min: 26, max: 62, def: 40, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.6, max: 4, def: 1.4, step: 0.1, unit: 'cm' }],
       build: (b, f) => trousers(b, f, { denim: true, long: true }) },
+    // Acid-wash denim of the 1980s: jeans cut high on the waist, roomy over the hip and tapering to a narrow ankle, and a trucker jacket.
+    acidwashjeans: { name: 'Acid-wash high-waisted tapered jeans', cloth: 'denim', print: 'acidwash', colour: '#3b5a8c', thread: '#c98a2b', stretch: [1, 1], usual: ['denim', 'stretchdenim', 'chino'],
+      fit: [{ key: 'length', label: 'Leg length', min: 60, max: 100, def: 97, step: 1, unit: '%' }, { key: 'hem', label: 'Leg opening', min: 24, max: 50, def: 31, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.6, max: 4, def: 2, step: 0.1, unit: 'cm' }],
+      build: (b, f) => { const g = trousers(b, f, { denim: true, long: true, high: true }); g.ops.push({ name: 'Wash with bleached stones', machine: null, seam: 'edge', note: 'The finished jeans are tumbled dry with pumice stones that were soaked in bleach. Where the stones strike, the indigo is taken off; in the creases it stays, which leaves the marbled look. No two pairs come out alike, and the pattern runs over the seams, since it is made after sewing.' }); return g; } },
+    acidwashjacket: { name: 'Acid-wash denim trucker jacket', cloth: 'denim', print: 'acidwash', colour: '#3b5a8c', thread: '#c98a2b', stretch: [1, 1], usual: ['denim', 'stretchdenim', 'canvas', 'corduroy'],
+      fit: [{ key: 'length', label: 'Length below the crotch line', min: -24, max: -4, def: -15, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 16, max: 70, def: 70, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 2, max: 7, def: 3.6, step: 0.1, unit: 'cm' }],
+      build: trucker },
     chinoshorts: { name: 'Khaki chino shorts', cloth: 'chino', print: 'solid', colour: '#b9a276', thread: '#a08c60', stretch: [1, 1], usual: ['chino', 'denim', 'linen', 'poplin'],
       fit: [{ key: 'length', label: 'Inside leg of the shorts', min: 5, max: 32, def: 16, step: 1, unit: 'cm' }, { key: 'flare', label: 'Leg flare', min: 0, max: 100, def: 30, step: 1, unit: '%' }, { key: 'ease', label: 'Ease', min: 1, max: 5, def: 1.8, step: 0.1, unit: 'cm' }],
       build: (b, f) => trousers(b, f) },
