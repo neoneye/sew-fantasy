@@ -94,6 +94,8 @@ const BACKDROPS = {
   medallion: { name: 'Medallion wallpaper', a: '#cdb5ab', b: '#d9c4ba', g: '#ead9cf', mottle: 20, size: 140, print: 'medallions', p: '#7b5b4b', q: '#7b5b4b', ps: 75, glow: 25, gsize: 300, gy: 170, vig: 40, crease: 0, floor: -20 },
   bouquet: { name: 'Bouquet wallpaper', a: '#a5a993', b: '#b3b7a2', g: '#d2d5c3', mottle: 15, size: 140, print: 'bouquets', p: '#3f6b52', q: '#e08a96', ps: 70, glow: 30, gsize: 300, gy: 170, vig: 40, crease: 0, floor: -20 },
   regency: { name: 'Striped wallpaper', a: '#c9ae7d', b: '#d8c193', g: '#eadcbc', mottle: 35, size: 120, print: 'sprigs', p: '#7fae96', q: '#c4473d', ps: 70, speck: 8, glow: 25, gsize: 300, gy: 170, vig: 45, crease: 0, floor: -20 },
+  stage: { name: 'Smoke on a dark stage', a: '#07090d', b: '#151b26', g: '#3c4a60', s: '#c4d2ea', mottle: 40, size: 200, glow: 15, gsize: 260, gy: 150, vig: 55, crease: 0, floor: 8, smoke: 75, beam: 75, beamx: -75 },
+  haze: { name: 'Blue haze, light from above', a: '#0a0d14', b: '#1b2433', g: '#4d6180', s: '#b9cbea', mottle: 50, size: 180, glow: 30, gsize: 220, gy: 200, vig: 50, crease: 0, floor: 10, smoke: 90, beam: 60, beamx: 0 },
 };
 // The prints a backdrop can carry on its wall, by number for the shader; 'none' is the plain painted cloth.
 const BD_PRINTS = { none: 'No print', stripes: 'Stripes', sprigs: 'Striped sprigs', medallions: 'Medallions', bouquets: 'Bouquets' };
@@ -104,11 +106,13 @@ const BD_SLIDERS = [
   { key: 'crease', group: 'Cloth', label: 'Creases', min: 0, max: 100, step: 1, unit: '%' }, { key: 'floor', group: 'Cloth', label: 'Floor, darker to lighter', min: -40, max: 40, step: 1, unit: '%' },
   { key: 'ps', group: 'Print', label: 'Print repeat', min: 30, max: 160, step: 1 },
   { key: 'glow', group: 'Light', label: 'Light pool', min: 0, max: 100, step: 1, unit: '%' }, { key: 'gsize', group: 'Light', label: 'Light pool size', min: 60, max: 450, step: 5 }, { key: 'gy', group: 'Light', label: 'Light pool height', min: 0, max: 320, step: 5 },
+  { key: 'smoke', group: 'Smoke', label: 'Smoke behind the figure', min: 0, max: 100, step: 1, unit: '%' }, { key: 'beam', group: 'Smoke', label: 'Shaft of light', min: 0, max: 100, step: 1, unit: '%' },
+  { key: 'beamx', group: 'Smoke', label: 'Light from the left or the right', min: -100, max: 100, step: 5, unit: '%' }, { key: 'drift', group: 'Smoke', label: 'Drift', min: 0, max: 100, step: 1, unit: '%' },
   { key: 'vig', group: 'Vignette', label: 'Vignette', min: 0, max: 100, step: 1, unit: '%' }, { key: 'vsize', group: 'Vignette', label: 'Vignette reach', min: 0, max: 100, step: 1, unit: '%' },
   { key: 'vsoft', group: 'Vignette', label: 'Vignette softness', min: 0, max: 100, step: 1, unit: '%' }, { key: 'vround', group: 'Vignette', label: 'Vignette, oval to round', min: 0, max: 100, step: 1, unit: '%' },
 ];
-const BD_COLOURS = ['a', 'b', 'g', 'p', 'q'];
-const backdropOf = id => ({ style: id, a: '#5c5c5c', b: '#c2c2c2', g: '#d0d0d0', mottle: 50, size: 130, edge: 0, speck: 0, folds: 0, fw: 45, print: 'none', p: '#6b4f3f', q: '#c9706a', ps: 70, glow: 30, gsize: 230, gy: 160, vig: 40, vsize: 50, vsoft: 50, vround: 0, crease: 0, floor: 0, seed: 1, ...BACKDROPS[id], name: undefined });
+const BD_COLOURS = ['a', 'b', 'g', 'p', 'q', 's'];
+const backdropOf = id => ({ style: id, a: '#5c5c5c', b: '#c2c2c2', g: '#d0d0d0', mottle: 50, size: 130, edge: 0, speck: 0, folds: 0, fw: 45, print: 'none', p: '#6b4f3f', q: '#c9706a', ps: 70, glow: 30, gsize: 230, gy: 160, vig: 40, vsize: 50, vsoft: 50, vround: 0, crease: 0, floor: 0, smoke: 0, beam: 60, beamx: -70, drift: 30, s: '#c9d6ea', seed: 1, ...BACKDROPS[id], name: undefined });
 S.backdrop = backdropOf(BACKDROPS[Q.get('backdrop')] ? Q.get('backdrop') : 'none');
 if (!STILL) try { const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'), bd = o && o.backdrop; if (bd && !Q.has('backdrop') && BACKDROPS[bd.style]) { const h = backdropOf(bd.style); for (const d of BD_SLIDERS) if (typeof bd[d.key] === 'number' && bd[d.key] >= d.min && bd[d.key] <= d.max) h[d.key] = bd[d.key]; for (const k of BD_COLOURS) if (/^#[0-9a-f]{6}$/i.test(bd[k] || '')) h[k] = bd[k]; if (BD_PRINTS[bd.print]) h.print = bd.print; if (typeof bd.seed === 'number') h.seed = bd.seed; S.backdrop = h; } } catch (e) { /* no storage */ }
 // The mottling is the costly part (some two hundred noise samples a point), so it is painted once into a picture of the
@@ -266,11 +270,55 @@ const backdrop = (() => {
   m.onBeforeRender = (r, sc, cam) => { const u = mat.uniforms; r.getCurrentViewport(vp); u.uOrg.value.set(vp.x, vp.y); u.uRes.value.set(vp.z, vp.w); const az = Math.atan2(cam.position.x, cam.position.z) + PI; u.uC.value.set(BD_R * Math.sin(az), u.uGy.value, BD_R * Math.cos(az)); };   // the light pool sits on the wall straight behind the figure
   scene.add(m); return m;
 })();
+// Smoke, and a shaft of light through it, behind the figure and never in front of it: three upright sheets that stand 70, 130 and
+// 200 cm beyond the figure as the camera sees it and turn to face the camera as it goes round. They are drawn with the backdrop
+// and only with it. The smoke is thicker low down; the light falls from above, from the left, the middle or the right.
+const bdSmoke = (() => {
+  const N = 4, pos = [], idx = []; for (let l = 0; l < N; l++) {   /* the fourth lies on the floor behind the figure */ for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) pos.push(x, y, l); idx.push(4 * l, 4 * l + 1, 4 * l + 2, 4 * l, 4 * l + 2, 4 * l + 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    uniforms: { uT: { value: 0 }, uAmt: { value: 0 }, uBeam: { value: 0.6 }, uBx: { value: -0.7 }, uCol: { value: new THREE.Color() }, uSeed: { value: 1 } },
+    vertexShader: `varying vec2 vQ; varying float vL;
+      void main() { vL = position.z; vec2 d = -cameraPosition.xz; float n = max(length(d), 1.0); d /= n;   // away from the camera, along the floor
+        float W = 560.0, H = 470.0, fl = step(2.5, vL), far = mix(70.0 + 65.0 * vL, mix(20.0, 345.0, position.y), fl); vQ = vec2(position.x * W, mix(position.y * H, far, fl));
+        vec3 P = vec3(d.x * far - d.y * vQ.x, mix(vQ.y, 1.5, fl), d.y * far + d.x * vQ.x);
+        gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0); }`,
+    fragmentShader: `varying vec2 vQ; varying float vL; uniform float uT, uAmt, uBeam, uBx, uSeed; uniform vec3 uCol;
+      float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 5; k++) { s += a * noise(p); p = p * 2.03 + 17.7; a *= 0.5; } return s; }
+      void main() {
+        vec2 p = vQ / 120.0 + vec2(vL * 7.3 + uSeed * 0.37, vL * 3.1), dr = vec2(uT * 0.035, uT * 0.012) * (1.0 + 0.4 * vL);
+        vec2 w = vec2(fbm(p * 1.3 + dr), fbm(p * 1.3 + 5.2 - dr.yx));
+        float d = smoothstep(0.3, 0.95, fbm(p + 1.7 * w + dr));
+        d += 0.3 * (0.2 + d) * pow(1.0 - abs(2.0 * fbm(p * 2.0 + 2.2 * w - dr) - 1.0), 3.0);   // curling wisps in the body of it
+        if (vL > 2.5) {   // the haze on the floor: from just behind the figure to the wall, lit where the shaft comes down
+          float f = vQ.y, pool = exp(-(pow(vQ.x - uBx * -40.0, 2.0) + pow(f - 140.0, 2.0)) / 26000.0), lt = 0.4 + 1.5 * uBeam * pool;
+          gl_FragColor = vec4(uCol * min(1.5, 0.5 + 0.6 * lt), clamp(uAmt * 0.75 * (0.35 + 0.65 * d) * smoothstep(20.0, 150.0, f) * smoothstep(345.0, 215.0, f) * smoothstep(560.0, 330.0, abs(vQ.x)) * (0.45 + 0.55 * min(1.0, lt)), 0.0, 0.9));
+          #include <colorspace_fragment>
+          return; }
+        float h = vQ.y, edge = smoothstep(-10.0, 30.0, h) * smoothstep(470.0, 330.0, h) * smoothstep(560.0, 380.0, abs(vQ.x));
+        d *= mix(1.0, 0.5, smoothstep(40.0, 300.0, h));   // it lies thicker near the floor
+        vec2 o = vec2(uBx * 300.0, 480.0), a = normalize(vec2(uBx * -40.0, 60.0) - o), r = vQ - o; float t = dot(r, a), sd = abs(r.x * a.y - r.y * a.x), wd = 20.0 + 0.34 * max(t, 0.0);
+        float ray = 0.82 + 0.18 * sin(atan(r.x, -r.y) * 70.0 + 3.0 * sin(atan(r.x, -r.y) * 23.0));   // the shaft is in streaks
+        float beam = exp(-sd * sd / (wd * wd)) * smoothstep(-30.0, 60.0, t) * (0.35 + 0.65 * exp(-max(t, 0.0) / 300.0)) * ray;
+        float light = 0.3 + 3.2 * uBeam * beam, lw = 1.0 - 0.22 * vL;
+        float al = uAmt * edge * lw * (0.8 * d * (0.3 + 0.7 * min(1.0, light)) + 0.9 * uBeam * beam * (0.45 + 0.55 * d));
+        gl_FragColor = vec4(uCol * min(2.0, 0.5 + 0.55 * light), clamp(al, 0.0, 0.96));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = -5; m.visible = false; m.raycast = () => {};
+  const t0 = performance.now(); m.onBeforeRender = () => { mat.uniforms.uT.value = STILL ? 0 : (performance.now() - t0) / 1000 * mat.userData.drift; };
+  mat.userData.drift = 0.3; backdrop.add(m); return m;
+})();
 function applyBackdrop() {
   const B = S.backdrop, u = backdrop.material.uniforms, k = bdBake.mat.uniforms;
   k.uA.value.set(B.a); k.uB.value.set(B.b); k.uMot.value = B.mottle / 100; k.uScale.value = B.size; k.uCrease.value = B.crease / 100; k.uSeed.value = B.seed; bdBake.dirty = true;
   k.uEdge.value = 0.2 - 0.192 * B.edge / 100; k.uFold.value = B.folds / 100; k.uFn.value = Math.max(3, Math.round(2 * PI * BD_R / B.fw));
   u.uG.value.set(B.g); u.uGlow.value = B.glow / 100; u.uGsize.value = B.gsize; u.uGy.value = B.gy; u.uFloor.value = B.floor / 100; u.uSpeck.value = B.speck / 100;
+  { const q = bdSmoke.material.uniforms; bdSmoke.visible = B.smoke > 0; q.uAmt.value = B.smoke / 100 * 1.25; q.uBeam.value = B.beam / 100; q.uBx.value = B.beamx / 100; q.uCol.value.set(B.s); q.uSeed.value = B.seed % 97; bdSmoke.material.userData.drift = B.drift / 30; }
   u.uVig.value = B.vig / 100; u.uVsize.value = B.vsize / 100; u.uVsoft.value = B.vsoft / 100; u.uVround.value = B.vround / 100;
   u.uPrint.value = Object.keys(BD_PRINTS).indexOf(B.print); u.uP.value.set(B.p); u.uQ.value.set(B.q); u.uPn.value = Math.max(4, Math.round(2 * PI * BD_R / B.ps));   // a whole number of repeats round the wall
   const ca = new THREE.Color(B.a), cb = new THREE.Color(B.b), lum = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; u.uBase.value = Math.max(0.02, lum(ca.lerp(cb, 0.5 * B.mottle / 100)));

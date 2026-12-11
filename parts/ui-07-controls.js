@@ -371,7 +371,7 @@ function initUI() {
       P.appendChild(row);
     };
     colours([['a', 'Cloth'], ['b', 'Mottle'], ['g', 'Light']]);
-    for (const grp of ['Paint', 'Cloth', 'Print', 'Light', 'Vignette']) {
+    for (const grp of ['Paint', 'Cloth', 'Print', 'Light', 'Smoke', 'Vignette']) {
       const h = document.createElement('div'); h.className = 'bdHead'; h.textContent = grp; P.appendChild(h);
       if (grp === 'Print') {
         const seg = document.createElement('div'); seg.className = 'seg';
@@ -380,6 +380,7 @@ function initUI() {
         if (B.print === 'none') continue;
         colours([['p', 'Print'], ['q', B.print === 'stripes' ? 'Stripe' : 'Flowers']]);
       }
+      if (grp === 'Smoke') colours([['s', 'Smoke']]);
       for (const d of BD_SLIDERS) if (d.group === grp) slider(P, d, () => B[d.key], v => { B[d.key] = v; set(); });
     }
     const r2 = document.createElement('div'); r2.className = 'row'; r2.style.marginTop = '10px'; const nb = document.createElement('button'); nb.textContent = 'New pattern'; nb.title = 'Another mottling of the same kind'; nb.onclick = () => { S.backdrop.seed = 1 + Math.floor(Math.random() * 9999); applyBackdrop(); saveSettings(); }; r2.appendChild(nb); P.appendChild(r2);
@@ -396,6 +397,7 @@ function initUI() {
     for (const d of BD_SLIDERS) B[d.key] = Math.min(d.max, Math.max(d.min, Math.round((B[d.key] + (2 * r() - 1) * 0.25 * (d.max - d.min)) / d.step) * d.step));
     if (B.print === 'none' && r() < 0.25) { const ps = Object.keys(BD_PRINTS).slice(1); B.print = ps[Math.floor(r() * ps.length)]; B.p = turn(B.a, 0); B.q = turn(B.a, 0.45); const c = new THREE.Color(B.p); c.multiplyScalar(0.55); B.p = '#' + c.getHexString(THREE.SRGBColorSpace); }
     if (!B.folds && r() < 0.2) B.folds = 40 + Math.round(60 * r());
+    if (!BACKDROPS[B.style].smoke) B.smoke = r() < 0.12 ? 30 + Math.round(50 * r()) : 0;   // smoke only now and then on a backdrop that has none of its own
     B.seed = 1 + Math.floor(r() * 9999); S.backdrop = B; saveSettings(); uiBackdrop();
   };
   // On the Studio page the left and right arrow keys step through the backdrops, wrapping round at the ends.
