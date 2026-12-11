@@ -124,6 +124,7 @@
     splatter: { name: 'Paint splatter', ground: '#16161c', span: 2 },
     lasergrid: { name: 'Laser grid', ground: '#120a2a' },
     nordic: { name: 'Ski jumper bands', ground: '#b3202c' },
+    pianokeys: { name: 'Piano keys', ground: '#f6f4ee' },
     zebragrey: { name: 'Zebra, grey', ground: '#b4b7be' },
     boho: { name: 'Paisley stripes' },
     dragon: { name: 'Red dragon brocade' },

@@ -842,7 +842,8 @@
         fit: [{ key: 'leg', label: 'Leg cut height', min: 4, max: 18, def: 15, step: 0.5, unit: 'cm' }, { key: 'neck', label: 'Neckline depth', min: 8, max: 24, def: 15, step: 0.5, unit: 'cm' }, { key: 'back', label: 'Back depth', min: 8, max: 34, def: 24, step: 0.5, unit: 'cm' }, { key: 'shorts', label: 'Shorts: leg length below the crotch', min: 8, max: 30, def: 20, step: 1, unit: 'cm' }],
         build: leotardshorts },
       zipjeans: like('acidwashjeans', { name: 'Stonewashed ankle-zip jeans', print: 'solid', colour: '#6f8fb8', thread: '#c98a3a', defs: { hem: 26 }, build: zipjeans }),
-      linensuit: like('seersuckersuit', { name: 'Pale aqua linen suit', cloth: 'linen', print: 'solid', colour: '#a9dcd6', thread: '#9acfc8', usual: ['linen', 'seersucker', 'crepe', 'poplin'], defs: { jacket: 8, button: -12, lapel: 8.5, hem: 42 }, build: (b, f) => loungesuit(b, f, { buttons: 2, button: '#e6dfcf' }) }),
+      pianotie: like('stripedshirt', { name: 'Black shirt with a piano-key tie', print: 'solid', colour: '#15151a', thread: '#15151a', build: pianotie }),
+      linensuit: like('seersuckersuit', { name: 'Pale aqua linen suit, sleeves pushed up, jumper round the shoulders', cloth: 'linen', print: 'solid', colour: '#a9dcd6', thread: '#9acfc8', usual: ['linen', 'seersucker', 'crepe', 'poplin'], defs: { jacket: 8, button: -12, lapel: 8.5, hem: 42 }, build: miamisuit }),
       shellpants: like('harempants', { name: 'Plum shell-suit trousers', cloth: 'nylontaffeta', print: 'solid', colour: '#3b2433', thread: '#2e1b28', stretch: [1, 1], usual: ['nylontaffeta', 'ripstop', 'satin'], defs: { hem: 60, ease: 2.8 }, build: (b, f) => trousers(b, f, { knit: true, long: true, high: true, wide: 'balloon', tie: true }) }),
       damaskqipao: like('dragonqipao', { name: 'Teal damask qipao', cloth: 'satin', print: 'damask', colour: '#1f6b6e', thread: '#1a5a5c', usual: ['satin', 'silksatin', 'taffeta'] }),
     });

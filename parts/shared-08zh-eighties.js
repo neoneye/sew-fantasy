@@ -171,3 +171,36 @@
   }
   // the prom dress with fingerless lace gloves, and the ra-ra outfit with rubber bangles
   function promgloves(body, fit) { const g = promdress(body, fit), gl = wristRings(body, 'glove', 'Fingerless lace glove', [[0, 13]], { cloth: 'tulle', print: 'lace', colour: '#16161a' }, 0.3); g.pieces.push(...gl); g.ops.push(ringOp('Close the lace gloves', gl, 'overlock4', 'A tube of stretch lace from the knuckles to the middle of the forearm, closed with one narrow seam; the scalloped edges of the lace are its hems. Only the part above the wrist is drafted here: the hand is the figure\'s own.')); return g; }
+
+  // A shirt worn with a narrow tie printed as a piano keyboard. The tie is made, not drafted on the body: a blade that widens
+  // to its point, and a knot under the collar.
+  function pianotie(body, fit) {
+    const g = shirt(body, fit), y = body.y, sh = SF.makeShell(body, { ease: fit.ease + 0.5, loose: 0 }), TIE = { cloth: 'satin', print: 'pianokeys', colour: '#f6f4ee' }, q0 = y.neck - 1.2, q1 = y.waist - 5, at = (q, d) => { const P = sh(0, q); return [0, q, P[2] + d]; };
+    const path = []; for (let i = 0; i <= 30; i++) { const t = i / 30; path.push(at(lerp(q0 - 1.5, q1, t), 0.9 + 0.5 * Math.sin(PI * t))); }
+    g.pieces.push({ id: 'tieBlade', name: 'Tie', ribbon: true, width: 7, widthAt: v => v > 0.93 ? lerp(7.2, 0.3, (v - 0.93) / 0.07) : lerp(3.2, 7.2, Math.pow(v / 0.93, 0.8)), nv: 60, small: true, fab: TIE, out: () => [0, 0, 1], path });
+    g.pieces.push({ id: 'tieKnot', name: 'Knot of the tie', ribbon: true, width: 4, widthAt: v => lerp(4.4, 3, v), nv: 8, small: true, fab: { ...TIE, print: 'solid' }, out: () => [0, 0, 1], path: [0, 1, 2, 3].map(i => at(q0 + 0.9 - i, 1.7 + 0.3 * Math.sin(PI * i / 3))) });
+    g.ops.push({ name: 'Make the tie', machine: 'lock', seam: 'superimposed', lay: true, selfEdged: true, bring: ['tieBlade', 'tieKnot'], parts: [{ name: 'Neck band of the tie', n: 1, w: 4, h: 60 }, { name: 'Interlining of the tie', n: 1, w: 7, h: 50 }], note: 'The keyboard is printed on satin along the length of the tie, so the keys run across it. The blade is cut on the straight grain to keep them square, folded round a wool interlining and slip-stitched up the back by hand. It is narrow and square-ended, as ties were then, here with the end cut to a point.' });
+    return g;
+  }
+
+  // The linen suit as it was worn: the jacket's sleeves pushed up the forearm, where they sit in folds, and a jumper tied round
+  // the shoulders: its body hangs down the back and its sleeves come forward over the shoulders and are knotted on the chest.
+  function miamisuit(body, fit) {
+    const UP = 16, g = loungesuit(body, { ...fit, sleeve: fit.sleeve - UP }, { buttons: 2, button: '#e6dfcf' }), y = body.y, L0 = body.armLen, t1 = fit.sleeve - UP;
+    for (const p of g.pieces) { const m = /^(cap|under)([LR])$/.exec(p.id); if (!m) continue; const sgn = m[2] === 'L' ? 1 : -1, c = p.chart, f = (a, t) => { const P = c.f(a, t), d = t1 - t; if (d > 13 || d < -1) return P; const w = smooth(13, 9, d) * smooth(-0.5, 1.2, d), r = w * (0.35 + 1.05 * Math.pow(0.5 + 0.5 * Math.sin(1.5 * d + 0.9 * Math.sin(a + sgn)), 1.4)), n = norm(sub(P, body.armPoint(sgn, a, clamp(t, 0, L0), 0))); return [P[0] + n[0] * r, P[1] + n[1] * r, P[2] + n[2] * r]; }; p.chart = { ...c, f, f0: c.f0 || c.f }; }
+    for (const q of g.ops) if (/sleeve/i.test(q.name) && /hem|cuff/i.test(q.name)) q.note = (q.note || '') + ' The sleeves are cut to the wrist as on any jacket; here they are worn pushed up the forearm.';
+    const KNIT = { cloth: 'fineknit', print: 'solid', colour: '#f4a7c0' }, sh = SF.makeShell(body, { ease: 2.2, loose: 0, soft: true }), on = (th, q, d) => { const P = sh(th, q), n = outOf(P); return [P[0] + n[0] * d, q + 0.25 * d, P[2] + n[2] * d]; }, yS = y.shoulder, yK = y.bust + 5, cr = (A, B, C, D, t) => A.map((_, i) => 0.5 * (2 * B[i] + (C[i] - A[i]) * t + (2 * A[i] - 5 * B[i] + 4 * C[i] - D[i]) * t * t + (3 * B[i] - A[i] - 3 * C[i] + D[i]) * t * t * t));
+    const kn = on(0, yK, 3.4), tied = [];
+    for (const [sgn, s, sn] of [[1, 'L', 'left'], [-1, 'R', 'right']]) {
+      const K = [[2.55, yS - 9, 2.3], [2.25, yS - 3, 2.5], [PI / 2, yS + 1.2, 2.6], [1.0, yS - 0.5, 3], [0.55, yS - 6, 3.2], [0.22, yK + 5, 3.3], [0.05, yK + 0.6, 3.4]], pts = K.map(([th, q, d]) => on(sgn * th, q, d)), path = [];
+      for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < 8; j++) path.push(cr(pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)], j / 8)); path.push(pts[pts.length - 1]);
+      g.pieces.push({ id: 'tiedSleeve' + s, name: `Sleeve of the tied jumper, ${sn}`, ribbon: true, width: 9, widthAt: v => lerp(8.5, 6.5, smooth(0.2, 1, v)), nv: 60, small: true, fab: KNIT, out: P => { const h = Math.hypot(P[0], P[2]) || 1, w = 0.9 * smooth(yS - 1.2, yS + 1.4, P[1]); return [P[0] / h * (1 - w), w, P[2] / h * (1 - w)]; } /* over the shoulder the cloth lies flat on top of it */, path }); tied.push('tiedSleeve' + s);
+      const end = []; for (let i = 0; i <= 10; i++) { const t = i / 10, Q = on(sgn * (0.06 + 0.2 * t), yK - 1 - 11 * t, 3.3); end.push(Q); }
+      g.pieces.push({ id: 'tiedEnd' + s, name: `Cuff end of the tied jumper, ${sn}`, ribbon: true, width: 6.5, widthAt: v => lerp(5, 7, v), nv: 20, small: true, fab: KNIT, out: P => [P[0], 0, P[2]], path: end }); tied.push('tiedEnd' + s);
+    }
+    g.pieces.push({ id: 'tiedKnot', name: 'Knot of the tied jumper', ribbon: true, width: 5.5, nv: 8, small: true, fab: KNIT, out: () => [0, 0, 1], path: [-2.2, -1, 0, 1, 2.2].map(d => [kn[0], kn[1] + d, kn[2] + 1.6 - 0.2 * d * d]) }); tied.push('tiedKnot');
+    const a0 = PI - 0.95, a1 = PI + 0.95, b0 = yS - 21, b1 = yS - 2.5, bk = SF.makeShell(body, { ease: 3.6, loose: 0, soft: true });
+    g.pieces.push({ id: 'tiedBody', name: 'Body of the tied jumper', chart: torsoChart(bk), grain: PI, nu: 40, nv: 20, layer: 1.6, fab: KNIT, B: lin([a0, b0], [a1, b0]), T: lin([a0, b1], [a1, b1]), L: lin([a0, b0], [a0, b1]), R: lin([a1, b0], [a1, b1]), segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } }); tied.push('tiedBody');
+    g.ops.push({ name: 'Tie the jumper round the shoulders', machine: null, seam: 'button', lay: true, selfEdged: true, bring: tied, caught: ['tiedBody.b', 'tiedBody.t', 'tiedBody.l', 'tiedBody.r'], note: 'A fine-knit jumper, bought, not made here: it is laid over the back with its body folded in half, and its sleeves are brought forward over the shoulders and tied in one loose knot on the chest. Only the parts that show are drawn.' });
+    return g;
+  }

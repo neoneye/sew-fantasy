@@ -255,8 +255,12 @@
     for (let k = 0; k < 3; k++) put(deer, 12, 2 + 16 * k, 1); for (let k = 0; k < 4; k++) put(flake, 37, 1 + 12 * k, 1); for (let k = 0; k < 4; k++) rows[41][7 + 12 * k] = 2;
     return rows; })();
   function nordicAt(x, y, g) { const v = NORDIC[Math.floor((((y % 1) + 1) % 1) * 48)][Math.floor((((x * 1) % 1 + 1) % 1) * 48)]; return v === 1 ? [246, 242, 232] : v === 2 ? (lum(g) > 0.2 ? [22, 40, 84] : [226, 60, 60]) : g; }
+  // Piano keys: seven white keys to a cloth tile, running across, with the five black keys of an octave over the gaps between
+  // them, to one side. Made for a narrow tie, where the black keys fall on its right half.
+  function pianoAt(x, y, g) { const v = (((y % 1) + 1) % 1) * 7 + 0.5, k = Math.floor(v), f = v - k, line = Math.min(f, 1 - f) < 0.035, bk = [1, 2, 4, 5, 6].includes(((Math.round(v) % 7) + 7) % 7) && Math.abs(v - Math.round(v)) < 0.3 && x > 0.04 && x < 0.21; return bk ? [18, 18, 22] : line ? [70, 70, 76] : g; }
   function printAt(print, x, y, g) {
     switch (print) {
+      case 'pianokeys': return pianoAt(x, y, g);
       case 'memphis': return memphisAt(x, y, g);
       case 'splatter': return splatterAt(x, y, g);
       case 'lasergrid': return lasergridAt(x, y, g);
