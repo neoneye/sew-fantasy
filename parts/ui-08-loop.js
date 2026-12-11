@@ -68,8 +68,11 @@ function render() {
 const clock = new THREE.Clock();
 // The picture is only drawn while it can be changing: for a few seconds after anything is touched, and for as long as
 // something moves by itself (a rebuild, a pose or camera move, the turntable, the sewing line and its machine). At rest
-// nothing is drawn at all, so an open page that nobody is using leaves the graphics card alone.
+// nothing is drawn at all, so an open page that nobody is using leaves the graphics card alone. (Smoke that drifts keeps
+// the page drawing for as long as it is on screen; with Drift at 0 it rests like any other backdrop.)
 let awakeUntil = 0, drawn = 0;
+// drifting smoke is something that moves by itself: wherever the backdrop is shown, with smoke on it and Drift above 0
+const smokeDrifts = () => !STILL && (S.stage === 9 || S.stage === 7 || S.stage < 5) && S.backdrop.style !== 'none' && S.backdrop.smoke > 0 && S.backdrop.drift > 0;
 const wake = (ms = 2500) => { awakeUntil = Math.max(awakeUntil, performance.now() + ms); };
 for (const ev of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'keyup', 'input', 'change', 'click', 'touchstart', 'touchmove', 'touchend']) addEventListener(ev, () => wake(), { capture: true, passive: true });
 addEventListener('pointermove', e => wake(e.buttons ? 2500 : 300), { capture: true, passive: true });   // a mouse merely passing over the page is not a reason to draw for long
@@ -78,7 +81,7 @@ document.addEventListener('visibilitychange', () => wake());
 function frame() {
   requestAnimationFrame(frame);
   if (holding) return;   // long work in steps is under way (busy): the page is between one garment and the next
-  if (STILL || needBody || needGarment || poseAnim || tween || S.stage === 6 || (S.turn && (S.stage === 7 || S.stage === 9 || S.stage < 5))) wake(1500);
+  if (STILL || needBody || needGarment || poseAnim || tween || S.stage === 6 || (S.turn && (S.stage === 7 || S.stage === 9 || S.stage < 5)) || smokeDrifts()) wake(1500);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (performance.now() > awakeUntil) return;
   resize(); tick(dt); render(); drawn++;
