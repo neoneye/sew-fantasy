@@ -170,6 +170,32 @@ const HEADWEAR = {
     for (const sgn of [1, -1]) G.add(new THREE.Mesh(gridGeo(32, 6, (u, v) => { const a = TAU * u, d = 0.5 * (1 - Math.cos(a)), w = lerp(c(2.4), W, Math.pow(Math.sin(PI * u), 0.55)) * (v - 0.5); return [sgn * (c(0.8) + L * d), y0 + c(1.8) + 0.22 * L * d + w, c(1.5) * Math.sin(a) - c(1.2) * d]; }), bowM));
     const kn = new THREE.Mesh(new THREE.SphereGeometry(c(1.9), 20, 14), bowM); kn.scale.set(0.8, 1.15, 0.9); kn.position.set(0, y0 + c(1.8), c(0.3)); G.add(kn);
   } },
+  snapback: { name: 'Teal snapback cap, flat pink bill', band: [0.46, 0.12], build(o) {
+    const { rad, c, G } = o, m = hwMats(), band = hwBand(...this.band), pink = new THREE.MeshStandardMaterial({ color: '#ff3d94', roughness: 0.8, side: THREE.DoubleSide }), d = (th, v) => c(o.hair ? 0.75 : 0.45) + c(1.7) * Math.pow(Math.max(0, Math.cos(th)), 2) * Math.sin(v * PI) * (1 - 0.5 * v);   // the two front panels are stiffened and stand up high and square off the forehead
+    const crown = hwTint(hwSnug(rad, band, d, 240, 60), '#16b8b0', (u, v) => { const a = ((u * 6) % 1 + 1) % 1, s = Math.min(a, 1 - a) * TAU / 6; return 1 - 0.4 * Math.exp(-Math.pow(s / 0.022, 2)) - 0.2 * hwSm(0.94, 1, v); });
+    G.add(new THREE.Mesh(crown, m.navy));
+    const tp = rad(0, 0) + d(0, 0), btn = new THREE.Mesh(new THREE.SphereGeometry(c(0.8), 16, 10), pink); btn.scale.set(1, 0.45, 1); btn.position.set(0, tp, 0); G.add(btn);
+    // the bill: wide, long and quite flat, as it came from the shop
+    const A = 1.3, pb = th => hwPhB(rad, band, th);
+    G.add(new THREE.Mesh(gridGeo(80, 20, (u, a0) => { const th = lerp(-A, A, u), a = TAU * a0, t = (1 - Math.cos(a)) / 2, ph = pb(th), r = rad(th, ph) + d(th, 1) - c(0.5) * (1 - t), D = hwDir(th, ph), L = c(7.8) * Math.pow(Math.max(0, 1 - Math.pow(th / A, 2)), 0.42) + c(0.5), nx = 0.5 * Math.sin(th), nz = Math.cos(th) + 0.5, nl = Math.hypot(nx, nz);
+      return [r * D[0] + nx / nl * L * t, r * D[1] + c(0.25) * (1 - t) - L * t * 0.08 - c(0.25) * Math.pow(Math.sin(th), 2) * t + c(0.18) * Math.sin(a), r * D[2] + nz / nl * L * t]; }), pink));
+  } },
+  bandana: { name: 'Red spotted bandana, tied round the head', band: [0.34, 0.2], build(o) {
+    const { rad, c, G } = o, m = hwMats(), band = hwBand(...this.band), h = c(3.6), off = c(o.hair ? 0.7 : 0.35), dot = (u, v) => { const a = u * 44, b = v * 3 + 0.5 * (Math.floor(a) & 1), fx = a - Math.floor(a) - 0.5, fy = b - Math.floor(b) - 0.5; return Math.hypot(fx, fy) < 0.2 ? 1.9 : 0.92 + 0.08 * Math.sin(v * 40 + 9 * Math.sin(u * 30)); };
+    // a square of cotton folded to a strip, with creases along it, knotted at the back with its two corners hanging down
+    G.add(new THREE.Mesh(hwTint(gridGeo(200, 10, (u, v) => { const th = -TAU * u, ph = hwPhB(rad, t => band(t) + v * h, th), r = rad(th, ph) + off + c(0.12) * Math.sin(PI * v) + c(0.06) * Math.sin(v * 16 + 5 * Math.sin(th * 3)), D = hwDir(th, ph); return [r * D[0], r * D[1], r * D[2]]; }, true), '#c21f2b', dot), m.knit));
+    const ph = hwPhB(rad, t => band(t) + h / 2, PI), r = rad(PI, ph) + off + c(0.7), K = hwDir(PI, ph).map(x => x * r), kn = new THREE.Mesh(hwTint(new THREE.SphereGeometry(c(1.5), 16, 12), '#c21f2b', () => 0.9), m.knit); kn.scale.set(1.2, 0.9, 0.8); kn.position.set(K[0], K[1], K[2]); G.add(kn);
+    for (const sgn of [1, -1]) G.add(new THREE.Mesh(hwTint(gridGeo(12, 6, (u, v) => [K[0] + sgn * (c(0.4) + c(2.6) * u) + c(0.5 + 3 * u) * (v - 0.5) * (1 - 0.9 * u * u), K[1] - c(8) * u + c(0.6) * Math.sin(3 * u) * (v - 0.5), K[2] - c(0.6) - c(1.4) * Math.sin(PI * u * 0.8)]), '#c21f2b', (u, v) => dot(u * 0.2, v) * (0.85 + 0.15 * v)), m.knit));
+  } },
+  headphones: { name: 'Orange foam headphones on a steel band', build(o) {
+    const { rad, c, G, hq } = o, M = p => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...p }), steel = M({ color: '#c9ccd2', roughness: 0.25, metalness: 0.95, envMap: metalEnv() }), foam = M({ color: '#f07a1c', roughness: 1 }), black = M({ color: '#141416', roughness: 0.5 });
+    const xe = 0.75 * hq.hW + c(o.hair ? 1.4 : 0.9), ye = -0.02, ze = -0.06 * hq.hD, lift = c(o.hair ? 2.6 : 0.7);
+    // two thin steel wires over the top of the head from ear to ear, a hand's breadth apart at most, held clear of the hair
+    for (const dz of [-0.9, 0.9]) { const pts = []; for (let k = -14; k <= 14; k++) { const a = k / 14 * PI * 0.5, D = [Math.sin(a), Math.cos(a), 0], th = Math.atan2(D[0], 0.0001 + ze), R = rad(k < 0 ? -PI / 2 : PI / 2, Math.abs(a)) + lift, t = Math.pow(Math.abs(k) / 14, 3); pts.push([lerp(R * D[0], Math.sign(k) * xe, t), lerp(R * D[1], ye + c(2.2), t), ze + c(dz) * (1 - 0.6 * t)]); } G.add(new THREE.Mesh(hwCord(pts, c(0.13)), steel)); }
+    for (const sx of [1, -1]) { const pad = new THREE.Mesh(new THREE.SphereGeometry(c(2.7), 24, 16), foam); pad.scale.set(0.42, 1, 1); pad.position.set(sx * xe, ye, ze); G.add(pad);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(c(1.9), c(2.1), c(0.9), 24), black); cup.rotation.z = PI / 2; cup.position.set(sx * (xe + c(1.1)), ye, ze); G.add(cup);
+      const yoke = new THREE.Mesh(new THREE.BoxGeometry(c(0.5), c(2.4), c(2.4)), black); yoke.position.set(sx * (xe + c(0.9)), ye + c(1.9), ze); G.add(yoke); }
+  } },
   beret: { name: 'Black wool beret', band: [0.48, 0.24], build(o) {
     const { rad, c, G } = o, m = hwMats(), band = hwBand(...this.band), rim = hwRim(rad, band, c(o.hair ? 0.6 : 0.35)), Ytop = 1.04 + c(o.hair ? 2.4 : 1.8);
     // the profile from the band out to the edge and over the flat top; it is fuller and lower on the right and leans that way
@@ -272,6 +298,8 @@ function glMats() {
     brown: M({ color: '#2e1a12', roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.86, envMap: metalEnv(), envMapIntensity: 1.6 }),
     mirror: M({ color: '#d7dbe2', roughness: 0.03, metalness: 1, envMap: metalEnv(), envMapIntensity: 2 }),
     redlens: M({ color: '#ff2a1a', roughness: 0.1, emissive: '#ff1a0a', emissiveIntensity: 0.9, transparent: true, opacity: 0.92 }),
+    neonpink: M({ color: '#ff2f92', roughness: 0.25, envMap: metalEnv(), envMapIntensity: 0.6 }), white: M({ color: '#f4f4f1', roughness: 0.3, envMap: metalEnv(), envMapIntensity: 0.5 }),
+    rose: M({ color: '#f29ab4', roughness: 0.03, transparent: true, opacity: 0.32, envMap: metalEnv(), envMapIntensity: 1.4, depthWrite: false }),
     clear: M({ color: '#ffffff', roughness: 0.02, transparent: true, opacity: 0.1, envMap: metalEnv(), envMapIntensity: 1.4, depthWrite: false }),
   });
 }
@@ -292,6 +320,9 @@ const GLASSES = {
   rectblack: { name: 'Black rectangular glasses', cx: 0.29, cy: 0.07, rim: 0.22, frame: 'black', lens: 'clear', arm: 0.17, shape: glSuper(0.25, 0.15, 5) },
   mirrorshades: { name: 'Mirrored wraparound shades', sun: true, cx: 0.3, cy: 0.06, rim: 0.2, frame: 'black', lens: 'mirror', arm: 0.2, shape: f => { const [x, y] = glSuper(0.29, 0.13, 6)(f); return [x, y * (1 - 0.25 * Math.max(0, -Math.cos(f)))]; } },   // long narrow lenses that all but meet over the nose, lower towards it
   redvisor: { name: 'Slit glasses with glowing red lenses', sun: true, cx: 0.3, cy: 0.06, rim: 0.34, frame: 'black', lens: 'redlens', arm: 0.24, shape: glSuper(0.29, 0.045, 8) },   // two thin lit slots in a black frame
+  neonshades: { name: 'Neon pink sunglasses, thick trapezoid frame', sun: true, cx: 0.3, cy: 0.07, rim: 0.34, frame: 'neonpink', lens: 'smoke', arm: 0.24, shape: f => { const [x, y] = glSuper(0.25, 0.185, 4.5)(f), up = Math.max(0, Math.sin(f)); return [x * (1 + 0.17 * up) + 0.03 * up * Math.max(0, Math.cos(f)), y]; } },   // wider along the brow than below, the outer top corners standing out
+  shutters: { name: 'White shutter shades', sun: true, cx: 0.3, cy: 0.06, rim: 0.32, frame: 'white', slats: 5, arm: 0.24, shape: glSuper(0.27, 0.17, 5) },   // bars across where the lenses would be
+  oversized: { name: 'Oversized tortoiseshell glasses, rose-tinted', cx: 0.32, cy: 0.02, rim: 0.2, frame: 'tortoise', lens: 'rose', arm: 0.16, shape: f => { const [x, y] = glSuper(0.3, 0.27, 2.7)(f); return [x, y - 0.03 * Math.max(0, -Math.sin(f)) * Math.max(0, Math.cos(f))]; } },   // lenses from above the brow to the cheekbone
   browline: { name: 'Tortoiseshell browline glasses', cx: 0.29, cy: 0.07, rim: 0.06, frame: 'gold', lens: 'clear', pads: true, arm: 0.17, armMat: 'tortoise', brow: [0.15, PI - 0.25], browMat: 'tortoise',
     shape: f => { const [x, y] = glSuper(0.24, 0.18, 3)(f); return [x, Math.sin(f) > 0 ? y * 0.8 : y]; } },   // a heavy top along the brows over thin gold rims
 };
@@ -306,7 +337,9 @@ function buildGlasses(id, o) {
   const P3 = (x, y, dz = 0) => [x, y, zf(x) + dz];
   for (const sx of [1, -1]) {
     // the lens, bulging a little, and the rim round it
-    G.add(new THREE.Mesh(gridGeo(64, 6, (u, v) => { const [x, y] = at(sx, sx * TAU * u, v); return [x, y, zf(x) + c(0.15) * (1 - v * v)]; }, true), m[it.lens]));
+if (it.slats) { const P = []; for (let i = 0; i <= 96; i++) P.push(at(sx, TAU * i / 96)); const ys = P.map(q => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);   // shutter shades: bars from rim to rim and no lens
+      for (let k = 0; k < it.slats; k++) { const yy = lerp(y0, y1, (k + 0.5) / it.slats), xs = []; for (let i = 0; i < 96; i++) { const A = P[i], B = P[i + 1]; if ((A[1] - yy) * (B[1] - yy) <= 0 && A[1] !== B[1]) xs.push(lerp(A[0], B[0], (yy - A[1]) / (B[1] - A[1]))); } if (xs.length < 2) continue; const xa = Math.min(...xs), xb = Math.max(...xs), bar = []; for (let i = 0; i <= 6; i++) { const x = lerp(xa, xb, i / 6); bar.push(P3(x, yy, c(0.05))); } const sl = new THREE.Mesh(hwCord(bar, c(0.2)), m[it.frame]); G.add(sl); } }
+    else     G.add(new THREE.Mesh(gridGeo(64, 6, (u, v) => { const [x, y] = at(sx, sx * TAU * u, v); return [x, y, zf(x) + c(0.15) * (1 - v * v)]; }, true), m[it.lens]));
     const ring = []; for (let i = 0; i < 64; i++) { const [x, y] = at(sx, TAU * i / 64); ring.push(P3(x, y, c(0.05))); }
     G.add(new THREE.Mesh(hwCord(ring, rimR, true), m[it.frame]));
     if (it.brow) { const br = []; for (let i = 0; i <= 24; i++) { const f = lerp(it.brow[0], it.brow[1], i / 24), [x, y] = at(sx, f); br.push(P3(x, y + c(0.12), c(0.1))); } G.add(new THREE.Mesh(hwCord(br, c(0.26)), m[it.browMat])); }
