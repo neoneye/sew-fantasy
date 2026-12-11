@@ -47,7 +47,7 @@ function furry(o) {
     const g = o.mesh.geometry, p = o.p, N = (p.nu + 1) * (p.nv + 1), side = new Float32Array(N), W = p.nu + 1;
     for (let k = 0; k < N; k++) { const i = Math.min(p.nu - 1, k % W), j = Math.min(p.nv - 1, Math.floor(k / W)), a = j * W + i, P = n => [p.pos[3 * n], p.pos[3 * n + 1], p.pos[3 * n + 2]], A = P(a), B = P(a + 1), C = P(a + W), n = SF.vec.norm(SF.vec.cross(SF.vec.sub(B, A), SF.vec.sub(C, A))), d = n[0] * p.nor[3 * k] + n[1] * p.nor[3 * k + 1] + n[2] * p.nor[3 * k + 2]; side[k] = Math.sign(d) * Math.min(1, Math.max(0.02, 2.5 * Math.abs(d) - 0.6)); }   // which face of the geometry is the outside of the cloth; where that is in doubt, in a fold, the hairs are short
     g.setAttribute('aOut', new THREE.BufferAttribute(side, 1));
-    const m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), u = { uLen: { value: 1 }, uDen: { value: 180 }, uComb: { value: 0.4 }, uShade: { value: new THREE.Vector4() }, uFrost: { value: 0 } };
+    const m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), u = { uLen: { value: 1 }, uDen: { value: 180 }, uComb: { value: 0.4 }, uShade: { value: new THREE.Vector4() }, uFrost: { value: 0 }, uGlint: { value: 0 } };
     m.userData.u = u; m.customProgramCacheKey = () => 'fur';
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
@@ -60,7 +60,7 @@ vec3 transformed = position + uLen * abs(aOut) * (fn * vT * (1.0 - 0.25 * uComb 
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(normalize(vNormal) * sign(vOut) + 0.6 * normalize(vViewPosition));   /* a hair is lit the same from both sides, and light gets in between the hairs */')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += 0.1 * diffuseColor.rgb;')
         .replace('#include <common>', `#include <common>
-varying float vT; varying float vOut; varying vec2 vF; uniform float uDen, uFrost; uniform vec4 uShade;
+varying float vT; varying float vOut; varying vec2 vF; uniform float uDen, uFrost, uGlint; uniform vec4 uShade;
 float fh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
 vec2 gp = vF * uDen, cg = gp / 5.5 + 0.35 * vec2(sin(gp.y * 0.11), cos(gp.x * 0.1)), ci = floor(cg), cc = ci + 0.5 + 0.6 * (vec2(fh(ci), fh(ci + 7.3)) - 0.5);
@@ -70,13 +70,14 @@ float lk = fh(ci + 3.3), hr = mix(0.62, 1.0, fh(ip)) * mix(0.82, 1.0, mix(lk, 0.
 if (vT > 0.07 && (vT > hr || dot(fp, fp) > rr * rr)) discard;
 float tp = vT / hr;
 diffuseColor.rgb *= mix(uShade.x, uShade.y, smoothstep(0.0, 0.9, vT)) * mix(0.9 + 0.16 * lk, 1.0, uShade.w) * (0.94 + 0.12 * fh(ip + 9.2));
+diffuseColor.rgb *= mix(1.0, 0.3 + 1.5 * step(0.55, fh(ip + 2.4)) + 1.2 * step(0.93, fh(ip + 6.6 + floor(vT * 6.0))), uGlint);   // glint: strands of foil, some dark, some bright, a few flashing along their length
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.5)) + 0.1) * vec3(1.0, 0.86, 0.92), uFrost * smoothstep(0.45, 1.0, tp) * (0.35 + 0.65 * lk) * (0.45 + 0.9 * smoothstep(-0.5, 0.6, sin(vF.x * 8.0 + 2.2 * sin(vF.y * 4.0)) * sin(vF.y * 5.0 + 1.6 * sin(vF.x * 3.0)))));`);
     };
     const im = new THREE.InstancedMesh(g, m, FUR_N), I = new THREE.Matrix4(); for (let k = 0; k < FUR_N; k++) im.setMatrixAt(k, I);
     im.frustumCulled = false; im.raycast = () => {}; o.mesh.add(im); o.fur = im;
   }
   const u = o.fur.material.userData.u; o.fur.visible = true; o.fur.material.map = fabTex(f); o.fur.material.needsUpdate = true;
-  u.uLen.value = F.len; u.uDen.value = F.den; u.uComb.value = F.comb; u.uShade.value.set(F.root, F.tip, F.clump, F.even || 0); u.uFrost.value = F.frost || 0;
+  u.uLen.value = F.len; u.uDen.value = F.den; u.uComb.value = F.comb; u.uShade.value.set(F.root, F.tip, F.clump, F.even || 0); u.uFrost.value = F.frost || 0; u.uGlint.value = F.glint || 0;
 }
 let sockMat = null;
 let stirrupMats = null;   // the strap under the foot of stirrup pants

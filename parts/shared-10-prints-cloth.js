@@ -258,9 +258,97 @@
   // Piano keys: seven white keys to a cloth tile, running across, with the five black keys of an octave over the gaps between
   // them, to one side. Made for a narrow tie, where the black keys fall on its right half.
   function pianoAt(x, y, g) { const v = (((y % 1) + 1) % 1) * 7 + 0.5, k = Math.floor(v), f = v - k, line = Math.min(f, 1 - f) < 0.035, bk = [1, 2, 4, 5, 6].includes(((Math.round(v) % 7) + 7) % 7) && Math.abs(v - Math.round(v)) < 0.3 && x > 0.04 && x < 0.21; return bk ? [18, 18, 22] : line ? [70, 70, 76] : g; }
+
+  // -------- prints made to surprise
+  const fbm = (x, y, N, k) => 0.5 * vnoise(x, y, N, k) + 0.3 * vnoise(x, y, 2 * N, k + 1) + 0.2 * vnoise(x, y, 4 * N, k + 2), PK = (c, col, d, e = 0.02) => mix(c, col, smooth(e, 0, d)), inkOn = g => lum(g) > 0.3 ? [26, 23, 24] : [240, 236, 228], fr = v => v - Math.floor(v);
+  // the nearest and the next nearest of the points strewn one to a cell of an N × N lattice, and the nearest one's random number
+  const voro = (x, y, N, k) => { const X = x * N, Y = y * N, ci = Math.floor(X), cj = Math.floor(Y); let a = 9, b = 9, id = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const i = ((ci + di) % N + N) % N, j = ((cj + dj) % N + N) % N, d = Math.hypot(ci + di + 0.15 + 0.7 * hash2(i, j, k) - X, cj + dj + 0.15 + 0.7 * hash2(i, j, k + 1) - Y); if (d < a) { b = a; a = d; id = hash2(i, j, k + 2); } else if (d < b) b = d; } return [a, b, id]; };
+  // one thing to each cell of an N × N lattice, a little out of place and turned by up to `turn`: fn gets the place in the thing's own frame, where its cell is 1 wide
+  const strew = (x, y, N, k, turn, fn) => { const ci = Math.floor(x * N), cj = Math.floor(y * N); for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = ci + di, b = cj + dj, i = ((a % N) + N) % N, j = ((b % N) + N) % N, px = x * N - a - 0.5 - 0.3 * (hash2(i, j, k) - 0.5), py = y * N - b - 0.5 - 0.3 * (hash2(i, j, k + 1) - 0.5), ang = turn * (2 * hash2(i, j, k + 2) - 1), ca = Math.cos(ang), sa = Math.sin(ang); fn(px * ca + py * sa, py * ca - px * sa, i, j); } };
+  // Cow: big ragged blotches. Giraffe: brown patches with a pale net between them. Tiger: broken black stripes across. Dalmatian: small black spots.
+  function cowAt(x, y, g) { return mix(g, inkOn(g), smooth(0.515, 0.535, fbm(x, y, 3, 901))); }
+  function giraffeAt(x, y, g) { const [a, b, id] = voro(x, y, 5, 911), col = mix(mix([124, 72, 28], [178, 114, 50], id), [92, 52, 20], 0.4 * smooth(0.35, 0, a)); return mix(g, col, smooth(0.07, 0.11, b - a)); }
+  function tigerAt(x, y, g) { const w = 0.5 + 0.5 * Math.sin(TAU * (y * 8 + 1.5 * (fbm(x, y, 3, 921) - 0.5))), thr = 0.6 + 0.35 * (vnoise(x, y, 5, 925) - 0.5); return mix(g, [20, 16, 14], smooth(thr, thr + 0.07, w) * smooth(0.22, 0.36, vnoise(x, y, 4, 927))); }
+  function dalmatianAt(x, y, g) { const [a, , id] = voro(x, y, 8, 931), r = 0.1 + 0.26 * id; return id > 0.3 ? mix(g, inkOn(g), smooth(r, r - 0.04, a * (1 + 0.25 * Math.sin(40 * x + 9 * id) * Math.sin(40 * y)))) : g; }
+  // Flames: six tongues of fire to a tile, red outside, orange and yellow within, each swaying its own way, as painted on a hot rod.
+  function flamesAt(x, y, g) { const h = 1 - fr(y); let c = g;
+    for (const [col, k0, kv] of [[[214, 30, 24], 1, 1], [[250, 130, 20], 0.62, 0.82], [[255, 226, 70], 0.3, 0.56]]) for (let k = 0; k < 6; k++) { const H = 0.5 + 0.34 * hash2(k, 2, 941), w = 0.082, v = (h - 0.07) / (H * kv); if (v <= 0 || v >= 1) continue; const cx = (k + 0.5) / 6 + 0.04 * (hash2(k, 1, 941) - 0.5), u = wrapD(x - cx - 0.05 * Math.sin(TAU * 1.5 * h + k) * (h - 0.07) / H) / w, prof = k0 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.45)), 0.9) * (1 - 0.15 * v); c = PK(c, col, (Math.abs(u) - prof) * w, 0.006); }
+    return c; }
+  function lightningAt(x, y, g) { let c = g; strew(x, y, 4, 951, 0.5, (u, v) => { const d1 = Math.max(Math.abs(u - 0.10 + 0.45 * (v + 0.42)) - 0.1, -(v + 0.42), v - 0.04), d2 = Math.max(Math.abs(u - 0.107 + 0.45 * (v + 0.04)) - 0.1 * (1 - (v + 0.04) / 0.46), -(v + 0.04), v - 0.42); c = PK(c, [255, 222, 40], Math.min(d1, d2), 0.02); }); return c; }
+  function eyeballsAt(x, y, g) { let c = g; strew(x, y, 4, 955, 0, (u, v, i, j) => { const r = Math.hypot(u, v), lx = 0.12 * (hash2(i, j, 956) - 0.5), ly = 0.12 * (hash2(i, j, 957) - 0.5), ri = Math.hypot(u - lx, v - ly), IR = [[60, 140, 220], [70, 160, 80], [130, 84, 40], [150, 60, 170]][Math.floor(hash2(i, j, 958) * 4)];
+    c = PK(c, [24, 20, 22], r - 0.36); c = PK(c, [248, 246, 240], r - 0.33); if (r < 0.33) { c = mix(c, [220, 60, 60], 0.5 * smooth(0.02, 0, Math.abs(wrapD(Math.atan2(v, u) * 7 / TAU + 0.3 * Math.sin(r * 30))) * r) * smooth(0.2, 0.3, r)); c = PK(c, IR, ri - 0.16); c = PK(c, [16, 14, 16], ri - 0.075); c = PK(c, [255, 255, 255], Math.hypot(u - lx + 0.05, v - ly + 0.05) - 0.03, 0.01); } }); return c; }
+  function ducksAt(x, y, g) { let c = g; strew(x, y, 4, 961, 0.25, (u0, v, i, j) => { const u = hash2(i, j, 962) < 0.5 ? -u0 : u0, Y = [255, 212, 40], body = Math.min(Math.hypot(u / 0.3, (v - 0.1) / 0.2) - 1, Math.hypot((u + 0.26) / 0.1, (v - 0.0) / 0.09) - 1), head = Math.hypot(u - 0.17, v + 0.15) - 0.15;
+    c = PK(c, [236, 120, 30], (Math.hypot((u - 0.34) / 0.09, (v + 0.13) / 0.045) - 1) * 0.05); c = PK(c, Y, Math.min(body * 0.2, head)); c = PK(c, [232, 176, 20], Math.abs(Math.hypot((u + 0.04) / 0.15, (v - 0.1) / 0.09) - 1) * 0.1 - 0.012, 0.01); c = PK(c, [20, 18, 18], Math.hypot(u - 0.2, v + 0.19) - 0.026, 0.01); }); return c; }
+  function bananasAt(x, y, g) { let c = g; strew(x, y, 4, 965, Math.PI, (u, v) => { const d = Math.max(Math.hypot(u, v + 0.25) - 0.42, 0.46 - Math.hypot(u, v + 0.42)); c = PK(c, Math.abs(u) > 0.27 ? [112, 78, 30] : mix([255, 222, 60], [226, 180, 30], smooth(-0.02, -0.06, d)), d, 0.015); }); return c; }
+  function pizzaAt(x, y, g) { let c = g; strew(x, y, 3, 969, Math.PI, (u, v) => { const dy = 0.36 - v, r = Math.hypot(u, dy), th = Math.atan2(u, dy), d = Math.max((Math.abs(th) - 0.36) * r, r - 0.72); if (d > 0.03) return; c = PK(c, r > 0.63 ? [208, 152, 84] : [250, 196, 76], d);
+    for (const [pr, pt] of [[0.5, 0.15], [0.45, -0.18], [0.27, 0.03]]) c = PK(c, [184, 46, 38], Math.hypot(u - pr * Math.sin(pt), dy - pr * Math.cos(pt)) - 0.055, 0.012); }); return c; }
+  function banknotesAt(x, y, g) { let c = g; strew(x, y, 3, 973, 0.7, (u, v) => { const d = Math.max(Math.abs(u) - 0.4, Math.abs(v) - 0.2); if (d > 0.03) return; const D = [44, 92, 60]; c = PK(c, mix([150, 186, 140], D, 0.14 * (Math.sin(u * 150 + 6 * Math.sin(v * 40)) > 0.5)), d); c = PK(c, D, Math.abs(d + 0.028) - 0.007, 0.008);
+    const o = Math.hypot(u / 0.11, v / 0.14) - 1; c = PK(c, [196, 220, 186], o * 0.1); c = PK(c, D, Math.abs(o * 0.1) - 0.007, 0.008); c = PK(c, D, Math.max(Math.abs(Math.abs(u) - 0.31) - 0.04, Math.abs(Math.abs(v) - 0.12) - 0.035), 0.008); }); return c; }
+  function smileyAt(x, y, g) { let c = g; strew(x, y, 3, 977, 0.3, (u, v) => { const r = Math.hypot(u, v), K = [24, 20, 20]; c = PK(c, K, r - 0.385); c = PK(c, [255, 214, 40], r - 0.36); c = PK(c, K, (Math.hypot((Math.abs(u) - 0.12) / 0.036, (v + 0.1) / 0.062) - 1) * 0.04, 0.01); if (v > 0.05) c = PK(c, K, Math.abs(r - 0.23) - 0.022, 0.012); }); return c; }
+  // Brick wall: courses three centimetres high, every other one shifted by half a brick, in a pale mortar
+  function brickAt(x, y, g) { const Y = y * 8 + 0.5, row = Math.floor(Y), X = x * 3 + (row & 1) * 0.5 + 0.25, bi = Math.floor(X), fx = X - bi, fy = Y - row, k = hash2(((bi % 3) + 3) % 3 + 5 * (row & 1), ((row % 8) + 8) % 8, 981);
+    if (fx < 0.035 || fx > 0.965 || fy < 0.09 || fy > 0.91) return [202, 198, 188]; return mix(mix(g, k < 0.5 ? [70, 30, 24] : [222, 150, 110], 0.32 * Math.abs(k - 0.5) * 2), [0, 0, 0], 0.12 * hash2(Math.floor(x * 256), Math.floor(y * 256), 982)); }
+  function woodAt(x, y, g) { const s = x * 8 + 1.6 * vnoise(x, y, 2, 985) + 0.5 * vnoise(x, y, 6, 986), f = fr(s); return mix(g, mix(g, [58, 32, 14], 0.75), 0.6 * Math.pow(f, 3) + 0.16 * hash2(Math.floor(x * 256), 0, 987) + 0.1 * smooth(0.06, 0, f)); }
+  function marbleAt(x, y, g) { const n = fbm(x, y, 3, 991), v = Math.abs(Math.sin(Math.PI * (2 * x + y + 2.4 * n))), v2 = Math.abs(Math.sin(Math.PI * (x - 3 * y + 3 * fbm(x, y, 4, 995)))); let c = mix(g, [196, 198, 204], 0.3 * fbm(x, y, 2, 997)); c = mix(c, [104, 108, 118], 0.8 * Math.pow(smooth(0.14, 0, v), 1.5)); return mix(c, [150, 152, 160], 0.5 * smooth(0.05, 0, v2)); }
+  function skyAt(x, y, g) { const n = fbm(x, y, 3, 1001), cl = smooth(0.5, 0.66, n); return mix(mix(g, [255, 255, 255], cl), [190, 202, 224], 0.4 * cl * smooth(0.62, 0.5, fbm(x, y + 0.06, 3, 1001))); }
+  function galaxyAt(x, y, g) { const a = fbm(x, y, 3, 1005), b = fbm(x, y, 3, 1009); let c = mix(g, [150, 40, 176], 0.8 * smooth(0.42, 0.78, a)); c = mix(c, [40, 112, 224], 0.7 * smooth(0.5, 0.82, b)); c = mix(c, [255, 170, 210], 0.6 * smooth(0.3, 0.46, a * b));
+    const M = 48, mi = Math.floor(x * M), mj = Math.floor(y * M), h = hash2(mi, mj, 1013); if (h < 0.14) { const z = 0.05 + 0.5 * h, d = Math.hypot(x * M - mi - 0.2 - 0.6 * hash2(mi, mj, 1014), y * M - mj - 0.2 - 0.6 * hash2(mi, mj, 1015)); c = mix(c, [255, 255, 255], smooth(z, z * 0.4, d)); } return c; }
+  // Circuit board: gold tracks in runs along a lattice of 2 cm, with a soldered pad wherever two cross
+  function circuitAt(x, y, g) { const N = 12, X = x * N + 0.5, Y = y * N + 0.5, ci = ((Math.floor(X) % N) + N) % N, cj = ((Math.floor(Y) % N) + N) % N, fx = X - Math.floor(X) - 0.5, fy = Y - Math.floor(Y) - 0.5, H = hash2(Math.floor(ci / 3), cj, 1021) < 0.45, V = hash2(ci, Math.floor(cj / 3), 1022) < 0.4, T = [226, 196, 92]; let c = g;
+    if (H) c = PK(c, T, Math.abs(fy) - 0.07, 0.03); if (V) c = PK(c, T, Math.abs(fx) - 0.07, 0.03); if (H && V) { const r = Math.hypot(fx, fy); c = PK(c, T, r - 0.27, 0.03); c = PK(c, [20, 30, 24], r - 0.11, 0.03); }
+    if (!H && !V && hash2(ci, cj, 1023) < 0.12) c = PK(c, [22, 26, 28], Math.max(Math.abs(fx) - 0.36, Math.abs(fy) - 0.28), 0.03); return c; }
+  function hazardAt(x, y, g) { const f = fr((x + y) * 4 + 0.25); return mix(g, [22, 22, 24], smooth(0.49, 0.51, f) * smooth(1, 0.98, f) + smooth(0.02, 0, f)); }
+  function barcodeAt(x, y, g) { const K = inkOn(g), Y = y * 3 + 0.5, row = ((Math.floor(Y) % 3) + 3) % 3, fy = Y - Math.floor(Y), X = x * 2 + 0.5, blk = ((Math.floor(X) % 2) + 2) % 2, fx = X - Math.floor(X); if (fx < 0.1 || fx > 0.9) return g; const b = Math.floor((fx - 0.1) / 0.8 * 60);
+    if (fy > 0.15 && fy < 0.7) return hash2(b, row * 2 + blk, 1031) < 0.5 || b < 2 || b > 57 || b === 29 || b === 30 ? K : g; if (fy > 0.74 && fy < 0.82) { const t = (fx - 0.1) / 0.8 * 26; return fr(t) < 0.6 && hash2(Math.floor(t), row * 2 + blk, 1033) < 0.7 ? K : g; } return g; }
+  function crosswordAt(x, y, g) { const N = 12, X = x * N + 0.5, Y = y * N + 0.5, ci = ((Math.floor(X) % N) + N) % N, cj = ((Math.floor(Y) % N) + N) % N, fx = fr(X), fy = fr(Y), K = inkOn(g); return hash2(ci, cj, 1041) < 0.2 ? K : fx < 0.05 || fx > 0.95 || fy < 0.05 || fy > 0.95 ? mix(g, K, 0.75) : g; }
+  // Colour bars: the seven bars of a television test signal, a reversed strip and a grey scale under them
+  function colourbarsAt(x, y) { const X = fr(x + 0.5 / 7), Y = fr(y + 0.1), b = Math.min(6, Math.floor(X * 7)), C = [[235, 235, 235], [235, 235, 16], [16, 235, 235], [16, 235, 16], [235, 16, 235], [235, 16, 16], [16, 16, 235]]; return Y < 0.67 ? C[b] : Y < 0.75 ? (b & 1 ? [16, 16, 16] : C[6 - b]) : [0, 1, 2].map(() => 16 + Math.round(b * 36.5)); }
+  // Op art: a chequerboard that swells into a dome in the middle of every tile
+  function opartAt(x, y, g) { const du = wrapD(x - 0.5), dv = wrapD(y - 0.5), r = Math.hypot(du, dv), R = 0.44, k = r < R && r > 1e-6 ? R * Math.pow(r / R, 1.7) / r : 1, N = 12; return ((Math.floor((0.5 + du * k) * N + 0.5) + Math.floor((0.5 + dv * k) * N + 0.5)) & 1) ? inkOn(g) : g; }
+  // Newspaper: three columns of grey text to a tile, with a headline or a halftone picture now and then
+  function newsprintAt(x, y, g) { const X = x * 3 + 0.5, col = ((Math.floor(X) % 3) + 3) % 3, fx = fr(X); if (fx < 0.06 || fx > 0.94) return g; const Yl = y * 60, li = ((Math.floor(Yl) % 60) + 60) % 60, fy = fr(Yl), blk = Math.floor(li / 12), m = li % 12, hb = hash2(col, blk, 1051), K = [42, 42, 46];
+    if (hb < 0.2) return m === 0 || m === 11 ? g : mix(g, K, 0.75 * (0.5 + 0.5 * Math.sin(TAU * 96 * x) * Math.sin(TAU * 96 * y) > 0.35 + 0.5 * vnoise(x, y, 6, 1053) ? 1 : 0));
+    if (hb > 0.55 && m < 2) return (m === 0 ? fy > 0.3 : fy < 0.6) && hash2(Math.floor(fx * 12), blk + col * 7, 1055) < 0.82 ? K : g;
+    return m !== 11 && fy > 0.22 && fy < 0.72 && hash2(Math.floor(fx * 56), li + col * 100, 1057) < 0.72 ? mix(g, K, 0.85) : g; }
+  // Granny squares: crocheted squares of 8 cm, each of four rounds in colours that clash, joined in black
+  function grannyAt(x, y) { const N = 3, X = x * N + 0.5, Y = y * N + 0.5, ci = ((Math.floor(X) % N) + N) % N, cj = ((Math.floor(Y) % N) + N) % N, u = fr(X) - 0.5, v = fr(Y) - 0.5, m = Math.max(Math.abs(u), Math.abs(v)) * 2, ring = Math.min(4, Math.floor(m * 5)), t = Math.abs(u) > Math.abs(v) ? v : u;
+    const PAL = [[236, 64, 122], [255, 193, 7], [38, 166, 154], [126, 87, 194], [239, 108, 0], [102, 187, 106], [41, 121, 255], [244, 240, 228], [216, 27, 36]], base = ring === 4 ? [26, 24, 28] : PAL[Math.floor(hash2(ci * 7 + ring, cj, 1061) * PAL.length)];
+    return mix(base, [0, 0, 0], (Math.hypot(u, v) < 0.035 ? 0.7 : 0) + 0.3 * smooth(0.1, 0, fr(m * 5)) + (Math.sin(TAU * t * 18) > 0 ? 0.1 : 0)); }
+  // Patchwork: squares of 6 cm in unrelated cloths, plain, dotted, striped, checked and sprigged, with a line of pale stitching round each
+  function patchAt(x, y, g) { const N = 4, X = x * N + 0.5, Y = y * N + 0.5, ci = ((Math.floor(X) % N) + N) % N, cj = ((Math.floor(Y) % N) + N) % N, fx = fr(X), fy = fr(Y), h = hash2(ci, cj, 1071), kind = Math.floor(hash2(ci, cj, 1072) * 5), W = [246, 242, 230];
+    const PAL = [g, [200, 60, 70], [60, 110, 170], [236, 190, 70], [90, 150, 100], [232, 140, 170], [120, 80, 150], [240, 236, 224]], base = PAL[Math.floor(h * PAL.length)]; let c = base;
+    if (kind === 1) c = PK(c, lum(base) > 0.6 ? [200, 60, 70] : W, Math.hypot(fr(fx * 5) - 0.5, fr(fy * 5) - 0.5) - 0.22, 0.06); else if (kind === 2) c = mix(base, lum(base) > 0.6 ? [60, 110, 170] : W, fr((fx + (h < 0.5 ? fy : -fy)) * 6) < 0.5 ? 0.6 : 0); else if (kind === 3) c = mix(base, W, 0.3 * ((Math.floor(fx * 8) & 1) + (Math.floor(fy * 8) & 1)));
+    else if (kind === 4) { const a = fr(fx * 4) - 0.5, b = fr(fy * 4) - 0.5, r = Math.hypot(a, b); c = PK(c, lum(base) > 0.6 ? [232, 140, 170] : W, r - 0.2 - 0.09 * Math.cos(5 * Math.atan2(b, a)), 0.05); c = PK(c, [236, 190, 70], r - 0.08, 0.04); }
+    const e = Math.min(fx, 1 - fx, fy, 1 - fy), al = Math.min(fx, 1 - fx) < Math.min(fy, 1 - fy) ? fy : fx; if (Math.abs(e - 0.06) < 0.012 && fr(al * 14) < 0.6) c = W; return mix(c, [0, 0, 0], 0.35 * smooth(0.012, 0, e)); }
   function printAt(print, x, y, g) {
     switch (print) {
       case 'pianokeys': return pianoAt(x, y, g);
+      case 'cow': return cowAt(x, y, g);
+      case 'giraffe': return giraffeAt(x, y, g);
+      case 'tiger': return tigerAt(x, y, g);
+      case 'dalmatian': return dalmatianAt(x, y, g);
+      case 'flames': return flamesAt(x, y, g);
+      case 'lightning': return lightningAt(x, y, g);
+      case 'eyeballs': return eyeballsAt(x, y, g);
+      case 'ducks': return ducksAt(x, y, g);
+      case 'bananas': return bananasAt(x, y, g);
+      case 'pizza': return pizzaAt(x, y, g);
+      case 'banknotes': return banknotesAt(x, y, g);
+      case 'smiley': return smileyAt(x, y, g);
+      case 'brick': return brickAt(x, y, g);
+      case 'woodgrain': return woodAt(x, y, g);
+      case 'marble': return marbleAt(x, y, g);
+      case 'sky': return skyAt(x, y, g);
+      case 'galaxy': return galaxyAt(x, y, g);
+      case 'circuit': return circuitAt(x, y, g);
+      case 'hazard': return hazardAt(x, y, g);
+      case 'barcode': return barcodeAt(x, y, g);
+      case 'crossword': return crosswordAt(x, y, g);
+      case 'colourbars': return colourbarsAt(x, y, g);
+      case 'opart': return opartAt(x, y, g);
+      case 'newsprint': return newsprintAt(x, y, g);
+      case 'grannysquare': return grannyAt(x, y, g);
+      case 'patchwork': return patchAt(x, y, g);
       case 'memphis': return memphisAt(x, y, g);
       case 'splatter': return splatterAt(x, y, g);
       case 'lasergrid': return lasergridAt(x, y, g);
@@ -664,6 +752,11 @@
       case 'discs': { const N = 7, v = j * N / S, r = Math.floor(v), u = i * N / S + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy); if (d < 0.44) return 1.08 - 0.1 * d; const ring = Math.abs(Math.hypot(Math.abs(fx) - 0.5, fy) - 0.1); return ring < 0.03 ? 0.95 : 0.3; }   /* round plates with a wire ring between each pair, dark in the gaps */
       case 'boucle': { const N = 64, x = i * N / S, y = j * N / S, cx = Math.floor(x), cy = Math.floor(y); let m = 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const gx = cx + a, gy = cy + c, wx = ((gx % N) + N) % N, wy = ((gy % N) + N) % N, r = Math.hypot(gx + h(wx, wy, 84) - x, (gy + h(wx, wy, 85) - y) * 1.2); m = Math.max(m, Math.exp(-(((r - 0.32 - 0.15 * h(wx, wy, 86)) / 0.11) ** 2))); } return 0.74 + 0.36 * m; }   /* little loops of yarn, jumbled */
       case 'terry': { const N = 160, x = i * N / S, y = j * N / S, cx = Math.floor(x), cy = Math.floor(y); let m = 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const gx = cx + a, gy = cy + c, wx = ((gx % N) + N) % N, wy = ((gy % N) + N) % N, r = Math.hypot(gx + h(wx, wy, 84) - x, gy + h(wx, wy, 85) - y); m = Math.max(m, Math.exp(-((r / 0.42) ** 2))); } return 0.78 + 0.3 * m; }   /* close little loops */
+      case 'bubbles': { const N = 16, v = j * N / S, r = Math.floor(v), u = i * N / S + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5, d = Math.hypot(fx, fy); return d < 0.42 ? 1 + 0.3 * smooth(0.22, 0.04, Math.hypot(fx + 0.13, fy + 0.13)) - 0.16 * smooth(0.28, 0.42, d) : 0.88; }   /* domes of air 1.5 cm across, in rows that fit between each other, each with a glint */
+      case 'cardboard': { const u = (i * 48 / S) % 1; return 0.975 + 0.035 * Math.sin(Math.PI * u) + 0.05 * (h(i >> 1, j >> 6, 21) - 0.5) + 0.04 * (h(i >> 6, j >> 2, 25) - 0.5); }   /* the flutes show through the liner as faint lines 5 mm apart */
+      case 'ducttape': { const v = j * 4 / S, f = v - Math.floor(v); return (f < 0.012 || f > 0.988 ? 0.68 : 1) * ((i & 7) === 0 || (j & 7) === 0 ? 0.95 : 1) * (0.96 + 0.07 * h(i >> 5, Math.floor(v), 22)); }   /* strips 6 cm wide laid edge to edge, the scrim showing as a fine grid */
+      case 'hessian': return ((((i >> 3) ^ (j >> 3)) & 1) ? 1.16 : 0.86) * ((i & 7) > 5 && (j & 7) > 5 ? 0.4 : 1) * (0.88 + 0.24 * h(i >> 3, j >> 6, 23)) * (0.88 + 0.24 * h(i >> 6, j >> 3, 24));   /* thick uneven jute yarns, with a hole at every crossing */
+      case 'flipsequin': { const N = 40, r = j * N / S, row = Math.floor(r), c = i * N / S + (row & 1) * 0.5, cx = Math.floor(c), d = Math.hypot(c - cx - 0.5, r - row - 0.5) * 2, up = vnoise(((cx % N) + 0.5) / N, (row + 0.5) / N, 2, 77) > 0.46; return d < 0.94 ? (up ? 1.15 + 0.35 * h(cx % N, row, 9) : 0.34 + 0.2 * h(cx % N, row, 9)) : 0.3; }   /* sequins brushed up show their bright face, brushed down their dark one, in patches */
       case 'ripstop': return (((i & 7) < 1 || (j & 7) < 1) ? 1.1 : 1) * ((i ^ j) & 1 ? 1.02 : 0.98);   /* a thicker thread every four millimetres both ways */
       case 'canvas': return (((i >> 1) ^ (j >> 1)) & 1 ? 1.08 : 0.92) * (0.95 + 0.1 * h(i >> 1, j >> 6, 3)) * (0.96 + 0.08 * h(i >> 6, j >> 1, 4));   /* a coarse plain weave of uneven yarns */
       case 'crushed': { const x = i / S, y = j / S, n = vnoise(x, y, 10, 61) * 0.65 + vnoise(x, y, 23, 62) * 0.35; return 0.84 + 0.32 * smooth(0.2, 0.8, n) + 0.05 * h(i, j); }   /* patches of pile lying this way and that */
