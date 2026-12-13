@@ -264,12 +264,17 @@ function initUI() {
   for (const [id, g] of Object.entries(GLASSES)) { const b = document.createElement('button'); b.textContent = g.name; b.dataset.gl = id; b.onclick = () => { S.glasses = id; needBody = true; paintGlasses(); uiMeasures(); }; $('glasses').appendChild(b); }
   if (!GLASSES[S.glasses]) S.glasses = 'none'; paintGlasses();
   $('rndGlasses').onclick = () => { const b = $('glasses').querySelector(`[data-gl="${deal('glasses', Object.keys(GLASSES), id => id !== S.glasses)}"]`); if (b) b.click(); };
-  // lipstick: a row of lipsticks and the shade, which starts as the lipstick's own colour and is put back when another is chosen
-  const paintLips = () => { for (const c of $('lips').querySelectorAll('button')) c.className = c.dataset.lp === S.lips ? 'on' : ''; const it = LIPSTICKS[S.lips]; $('lipShadeRow').style.display = it && it.c ? '' : 'none'; if (it && it.c) $('lipShade').value = S.lipC || it.c; };
-  for (const [id, l] of Object.entries(LIPSTICKS)) { const b = document.createElement('button'); b.textContent = l.name; b.dataset.lp = id; b.onclick = () => { S.lips = id; S.lipC = ''; needBody = true; paintLips(); uiMeasures(); }; $('lips').appendChild(b); }
-  if (!LIPSTICKS[S.lips]) S.lips = 'none'; paintLips();
-  $('lipShade').oninput = e => { S.lipC = e.target.value; lipShade(S.lips, S.lipC); wake(400); saveSettings(); };   /* only a uniform changes: nothing is rebuilt */
-  $('rndLips').onclick = () => { const b = $('lips').querySelector(`[data-lp="${deal('lips', Object.keys(LIPSTICKS), id => id !== S.lips)}"]`); if (b) b.click(); };
+  // The face: eyes, eyebrows, eyeshadow, eyeliner and lipstick. Each is a row of looks with a Randomize button, and a colour
+  // that starts as the look's own and is put back when another look is chosen. The colour is only a setting of the look's
+  // material, so changing it rebuilds nothing.
+  for (const [key, ck, T, apply] of [['eyes', 'eyeC', EYES, eyeApply], ['brows', 'browC', EYEBROWS, browApply], ['shadow', 'shadowC', EYESHADOWS, () => eyeMakeupApply()], ['liner', 'linerC', EYELINERS, () => eyeMakeupApply()], ['lips', 'lipC', LIPSTICKS, () => lipShade(S.lips, S.lipC)]]) {
+    const box = $('lk-' + key), inp = $('lk-' + key + '-c'), own = it => it && (it.c || it.iris);
+    const paint = () => { for (const c of box.querySelectorAll('button')) c.className = c.dataset.lk === S[key] ? 'on' : ''; const it = T[S[key]]; $('lk-' + key + '-row').style.display = own(it) ? '' : 'none'; if (own(it)) inp.value = S[ck] || own(it); };
+    for (const [id, it] of Object.entries(T)) { const b = document.createElement('button'); b.textContent = it.name; b.dataset.lk = id; b.onclick = () => { S[key] = id; S[ck] = ''; needBody = true; paint(); uiMeasures(); }; box.appendChild(b); }
+    if (!T[S[key]]) S[key] = 'none'; paint();
+    inp.oninput = e => { S[ck] = e.target.value; apply(); wake(400); saveSettings(); };
+    $('lk-' + key + '-rnd').onclick = () => { const b = box.querySelector(`[data-lk="${deal(key, Object.keys(T), id => id !== S[key])}"]`); if (b) b.click(); };
+  }
   // On the Accessories tab the left and right arrow keys step through the shoes, wrapping round at the ends.
   window.addEventListener('keydown', e => {
     if (S.stage !== 3 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;

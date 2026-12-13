@@ -3,10 +3,14 @@ const MERGED = { coatgoth: 'coatvinyl', jeans: 'straightlegjeans', shirt: 'strip
 const SERVER = !!document.querySelector('meta[name="sew-server"]');   // served by server/app.py, which puts that mark in; on a static site there is none, and nothing is asked of a server
 const S = {
   stage: (p => p === 'finished' ? (Q.get('tab') === 'sew' ? 6 : Q.get('tab') === 'export' ? 8 : Q.get('tab') === 'picture' && SERVER ? 10 : 7) : p === 'cloth' ? (Q.get('tab') === 'customize' ? 5 : 4) : ({ model: 1, pose: 2, accessories: 3 })[p] || 9)(Q.get('stage')), /* The link's &stage= names the page: studio, model, pose, accessories, cloth or finished; without one, or with any other, the page opens on Home. Inside, the stages keep their own numbers: Studio 9, Model 1, Pose 2, Accessories 3; Cloth has Type (4) and Customize (5); Finished has the finished view (7), Sew (6) and Export (8). Home is the Studio's scene with its own panel (S.home). */
-  home: !['studio', 'model', 'pose', 'accessories', 'cloth', 'finished'].includes(Q.get('stage')), form: ({ w3: 'wl', m3: 'ml', ag: 'w', ab: 'm' })[Q.get('form')] || (SF.FORMS[Q.get('form')] ? Q.get('form') : 'w'), mode: Q.get('mode') === 'stand' ? 'stand' : 'figure', xray: Q.has('xray'), xrayKind: Q.get('xray') === 'robot' ? 'robot' : 'bones', shoe: Q.get('shoe') || 'none', hat: Q.get('hat') || 'none', glasses: Q.get('glasses') || 'none', lips: Q.get('lips') || 'none', lipC: /^[0-9a-f]{6}$/i.test(Q.get('lipc') || '') ? '#' + Q.get('lipc') : '', headTurn: +(Q.get('headTurn') || 0), headNod: +(Q.get('headNod') || 0), M: null, garment: SF.GARMENTS[MERGED[Q.get('g')] || Q.get('g')] ? MERGED[Q.get('g')] || Q.get('g') : 'straightlegjeans', fit: {}, fabric: null, over: {}, thread: '#c98a2b',
+  home: !['studio', 'model', 'pose', 'accessories', 'cloth', 'finished'].includes(Q.get('stage')), form: ({ w3: 'wl', m3: 'ml', ag: 'w', ab: 'm' })[Q.get('form')] || (SF.FORMS[Q.get('form')] ? Q.get('form') : 'w'), mode: Q.get('mode') === 'stand' ? 'stand' : 'figure', xray: Q.has('xray'), xrayKind: Q.get('xray') === 'robot' ? 'robot' : 'bones', shoe: Q.get('shoe') || 'none', hat: Q.get('hat') || 'none', glasses: Q.get('glasses') || 'none', headTurn: +(Q.get('headTurn') || 0), headNod: +(Q.get('headNod') || 0), M: null, garment: SF.GARMENTS[MERGED[Q.get('g')] || Q.get('g')] ? MERGED[Q.get('g')] || Q.get('g') : 'straightlegjeans', fit: {}, fabric: null, over: {}, thread: '#c98a2b',
   dress: Q.get('dress') !== '0', animPose: false, handles: true, lab: { temp: 0.5, changes: 20, fabrics: 9, misfit: 1 }, sel: null, op: +(Q.get('op') || 0), opT: +(Q.get('t') || 0), playing: false, lineSpeed: 1, turn: false, wait: 0,
 };
 S.M = { ...SF.FORMS[S.form] };
+// The face: eyes, eyebrows and makeup. Each is a look picked from a list and a colour, empty for the look's own; in a link
+// as &eyes=doll&eyec=3c7fbf (six hex digits, no #).
+const LOOK_KEYS = [['lips', 'lipC', 'lipc'], ['eyes', 'eyeC', 'eyec'], ['brows', 'browC', 'browc'], ['shadow', 'shadowC', 'shadowc'], ['liner', 'linerC', 'linerc']];
+for (const [k, c, q] of LOOK_KEYS) { S[k] = Q.get(k) || 'none'; S[c] = /^[0-9a-f]{6}$/i.test(Q.get(q) || '') ? '#' + Q.get(q) : ''; }
 const hairOf = id => ({ style: id, cut: 'loose', len: 38, curl: 0, vol: 30, c1: '#4b2a17', c2: '#ead6a8', mix: 'one', ...SF.HAIR_STYLES[id] });
 S.hair = hairOf(SF.HAIR_STYLES[Q.get('hair')] ? Q.get('hair') : 'none');
 const STILL = Q.has('still');
@@ -20,7 +24,7 @@ const LS_KEY = 'sew-fantasy:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.B
 if (!STILL) try { const old = localStorage.getItem('sewing-factory:measure:v1'); if (old !== null && localStorage.getItem(LS_KEY) === null) localStorage.setItem(LS_KEY, old); } catch (e) { /* storage blocked */ }
 function saveSettings() {
   if (STILL) return;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, lips: S.lips, lipC: S.lipC, garment: S.garment, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), garment: S.garment, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
 }
 if (!STILL) try {
   const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'), ok = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
@@ -28,7 +32,7 @@ if (!STILL) try {
   if (o && !Q.has('shoe') && typeof o.shoe === 'string') S.shoe = o.shoe;
   if (o && !Q.has('hat') && typeof o.hat === 'string') S.hat = o.hat;
   if (o && !Q.has('glasses') && typeof o.glasses === 'string') S.glasses = o.glasses;
-  if (o && !Q.has('lips') && typeof o.lips === 'string') { S.lips = o.lips; if (typeof o.lipC === 'string' && /^#[0-9a-f]{6}$/i.test(o.lipC)) S.lipC = o.lipC; }
+  if (o) for (const [k, c] of LOOK_KEYS) if (!Q.has(k) && typeof o[k] === 'string') { S[k] = o[k]; if (typeof o[c] === 'string' && /^#[0-9a-f]{6}$/i.test(o[c])) S[c] = o[c]; }
   if (o && o.animPose === true) S.animPose = true;
   if (o && o.handles === false) S.handles = false;
   if (o && !Q.has('hair') && o.hair && SF.HAIR_STYLES[o.hair.style]) {

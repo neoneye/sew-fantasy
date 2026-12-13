@@ -386,13 +386,15 @@ function buildFigure() {
     }
     const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.userData.head = true; head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
     const hq = Object.fromEntries(SF.HEAD.map(d => [d.key, (b.M[d.key] ?? d.def) / (d.unit === '%' ? 100 : 1)]));
+    if (EYES[S.eyes] && S.eyes !== 'none') hq.hSock *= EYE_SOCKET;   // eyes sit in shallower sockets
     const neck = { r: b.neckR * 0.84 * 0.95 / (hr * hq.head), p: [0, -hy / hr, (-0.3 / hq.head - 0.5) / hr], nod: S.headNod }, hm = headMesh(hr, hy, neck, hq); head.add(hm);
     // headwear: a hat is left off under a hood worn up, a face cover is not
     const hooded = S.dress && garment && Object.keys(garment.byId || {}).some(id => /^hood/i.test(id));   // under a hood worn up the hair is tucked away: only the hairline shows
-    const hw = HEADWEAR[S.hat] && !(hooded && !HEADWEAR[S.hat].cover) ? buildHeadwear(S.hat, { hr, hy, hq, neck, hair: S.hair.style !== 'none' }) : null;
+    const hw = HEADWEAR[S.hat] && !(hooded && !HEADWEAR[S.hat].cover) ? buildHeadwear(S.hat, { hr, hy, hq, neck, hair: S.hair.style !== 'none', eyes: S.eyes !== 'none' && !!EYES[S.eyes] }) : null;
     if (hw) { head.add(hw.G); if (hw.hideEars) for (const e of hm.children) e.visible = false; }
     if (!(hw && HEADWEAR[S.hat].noGlasses)) { const gl = buildGlasses(S.glasses, { hr, hy, hq, under: hw ? HEADWEAR[S.hat].under : 0 }); if (gl) head.add(gl.G); }   // glasses: left off under the full-face helmet
     { const lp = buildLipstick(S.lips, { hr, hy, hq, shade: S.lipC }); if (lp) head.add(lp); }   // lipstick, on the head's own lips (under a mask or helmet it is simply hidden)
+    { const ey = buildEyes({ hr, hy, hq }); if (ey) head.add(ey); }   // eyes, eyebrows, eyeshadow and eyeliner
     const skel = (S.xrayKind === 'robot' ? buildRobot : buildSkeleton)(b, head, hr, hy, footAt); skel.userData.bone = true; figure.add(skel);
     head.rotation.set(-S.headNod * PI / 180, S.headTurn * PI / 180, 0, 'YXZ'); head.scale.setScalar((b.M.head ?? 100) / 100); figure.add(head);
     if (S.hair.style !== 'none' && HEAD_BASE && !(hw && hw.hideHair)) {

@@ -232,7 +232,8 @@ const HEADWEAR = {
   } },
   surgical: { name: 'Blue surgical face mask', cover: true, under: 0.9, build(o) {
     const { c, G, hq } = o, m = hwMats(), face = hwFace(), W = 0.66;
-    const yT = x => 0.03 + 0.07 * Math.cos(x / W * PI / 2), yB = x => -1.0 + 0.24 * Math.pow(x / W, 2);   // over the bridge of the nose to under the chin
+    // over the bridge of the nose to under the chin; with eyes in the head, lower, under the lower lids
+    const yT = o.eyes ? x => -0.1 + 0.07 * Math.pow(Math.cos(x / W * PI / 2), 4) : x => 0.03 + 0.07 * Math.cos(x / W * PI / 2), yB = x => -1.0 + 0.24 * Math.pow(x / W, 2);
     const fold = v => { const f = (v * 3.2 + 0.4) % 1; return v > 0.18 && v < 0.84 ? f : 0; };   // three pleats, folded down
     // The cloth is taut: straight across from cheek to cheek over the nose and lips, and from the nose down to the chin. Its
     // height is the face's upper envelope taken along each row of the mask's own grid, then along each column, then smoothed.
