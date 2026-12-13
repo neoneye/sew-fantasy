@@ -297,6 +297,7 @@ function buildFigure() {
       }
       for (const [k, sgn, q, e] of seen) { const h = joint.shade(sgn, q), w = h.w * e, g = h.n, x = lerp(N.getX(k), g[0], w), yy = lerp(N.getY(k), g[1], w), z = lerp(N.getZ(k), g[2], w), l = Math.hypot(x, yy, z) || 1; N.setXYZ(k, x / l, yy / l, z / l); } }
     figure.add(new THREE.Mesh(tg, skin));
+    { const nk = buildNecklace(vt, y); if (nk) figure.add(nk); }   // a necklace, lying on the neck and chest
     for (const sgn of [1, -1]) {
       const legLow = SHOES[S.shoe] && SHOES[S.shoe].hideToes ? -1.6 /* a boot that hides the whole foot: the leg stops inside its shaft, or with the leg swung out its bare end showed between shaft and foot */ : SHOES[S.shoe] && SHOES[S.shoe].heel > 0 ? 2.5 : 1.3;   // the foot is drawn up round the ankle and hides the leg's end there, so the leg stops just under the ankle (further down it showed through the heel). On a raised heel the foot tips away from the leg, and the leg runs on down into it as before
       const yv = v => v < 0.42 ? lerp(y.ankle - legLow, y.crotch - 9, v / 0.42) : lerp(y.crotch - 9, yJ, (v - 0.42) / 0.58);   // most of the rows go where the shape turns quickly, round the crotch
@@ -398,7 +399,9 @@ function buildFigure() {
     if (!(hw && HEADWEAR[S.hat].noGlasses)) { const gl = buildGlasses(S.glasses, { hr, hy, hq, under: hw ? HEADWEAR[S.hat].under : 0 }); if (gl) head.add(gl.G); }   // glasses: left off under the full-face helmet
     { const lp = buildLipstick(S.lips, { hr, hy, hq, shade: S.lipC }); if (lp) head.add(lp); }   // lipstick, on the head's own lips (under a mask or helmet it is simply hidden)
     { const ey = buildEyes({ hr, hy, hq }); if (ey) head.add(ey); }   // eyes, eyebrows, eyeshadow and eyeliner
-    { const fc = buildFace({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (fc) head.add(fc); }   // blush and contour, face details, facial hair
+    { const fc = buildFace({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (fc) head.add(fc); }
+    addEarrings(hm, hr, hq.hEar);   // on the ears, so hidden with them
+    { const pc = buildPiercings({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (pc) head.add(pc); }   // blush and contour, face details, facial hair
     const skel = (S.xrayKind === 'robot' ? buildRobot : buildSkeleton)(b, head, hr, hy, footAt); skel.userData.bone = true; figure.add(skel);
     head.rotation.set(-S.headNod * PI / 180, S.headTurn * PI / 180, 0, 'YXZ'); head.scale.setScalar((b.M.head ?? 100) / 100); figure.add(head);
     if (S.hair.style !== 'none' && HEAD_BASE && !(hw && hw.hideHair)) {

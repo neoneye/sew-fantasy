@@ -1,0 +1,156 @@
+// -------- jewellery: earrings, piercings, necklaces
+// Earrings hang from the lobes of the head's own ears (they go with the ears' size and angle and with the head); piercings
+// sit on the face, placed from where the nose, the mouth and the brows are; necklaces lie on the neck and the chest, worked
+// out from the body's own surface. Each card's Colour changes its metal (or its pearls, or its band) without rebuilding.
+// They are built in cm and scaled to where they go. The x-ray leaves them off (userData.xrayHide).
+
+// mat: the main material, which the Colour changes: 'metal', 'pearl' or 'velvet'.
+const EARRINGS = {
+  none: { name: 'None' },
+  goldstuds: { name: 'Gold ball studs', c: '#e0b85c', mat: 'metal' },
+  pearlstuds: { name: 'Pearl studs', c: '#f3ede2', mat: 'pearl' },
+  smallhoops: { name: 'Small gold hoops', c: '#e0b85c', mat: 'metal' },
+  bighoops: { name: 'Large silver hoops', c: '#dfe2e8', mat: 'metal' },
+  drops: { name: 'Long gold drops', c: '#e0b85c', mat: 'metal' },
+  diamond: { name: 'Diamond drops', c: '#e8ebf0', mat: 'metal' },
+  cuffs: { name: 'Gold ear cuffs', c: '#e0b85c', mat: 'metal' },
+  mismatch: { name: 'Mismatched: a gold hoop and a pearl drop', c: '#e0b85c', mat: 'metal' },
+};
+const PIERCINGS = {
+  none: { name: 'None' },
+  nosestud: { name: 'Nose stud', c: '#dfe2e8', mat: 'metal' },
+  nosering: { name: 'Nose ring', c: '#dfe2e8', mat: 'metal' },
+  septum: { name: 'Septum ring', c: '#dfe2e8', mat: 'metal' },
+  lipring: { name: 'Lip ring', c: '#dfe2e8', mat: 'metal' },
+  labret: { name: 'Labret stud under the lip', c: '#dfe2e8', mat: 'metal' },
+  brow: { name: 'Eyebrow bar', c: '#dfe2e8', mat: 'metal' },
+  bridge: { name: 'Bridge bar', c: '#dfe2e8', mat: 'metal' },
+  several: { name: 'Nose stud, eyebrow bar and lip ring', c: '#dfe2e8', mat: 'metal' },
+};
+const NECKLACES = {
+  none: { name: 'None' },
+  choker: { name: 'Black velvet choker', c: '#141216', mat: 'velvet' },
+  pearlchoker: { name: 'Pearl choker', c: '#f3ede2', mat: 'pearl' },
+  chain: { name: 'Fine gold chain', c: '#e0b85c', mat: 'metal' },
+  pendant: { name: 'Gold chain with a pendant', c: '#e0b85c', mat: 'metal' },
+  pearls: { name: 'Long string of pearls', c: '#f3ede2', mat: 'pearl' },
+  layered: { name: 'Layered gold chains', c: '#e0b85c', mat: 'metal' },
+  collar: { name: 'Silver collar', c: '#dfe2e8', mat: 'metal' },
+};
+
+// Each card's materials: its main one (which the Colour changes), and a gem and a gold for the stones and settings.
+const _jwMats = {};
+function jwMats(card) {
+  if (_jwMats[card]) return _jwMats[card];
+  const env = metalEnv(), M = {
+    metal: new THREE.MeshPhysicalMaterial({ color: '#e0b85c', roughness: 0.2, metalness: 1, envMap: env, envMapIntensity: 1.4 }),
+    pearl: new THREE.MeshPhysicalMaterial({ color: '#f3ede2', roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.15, sheen: 1, sheenColor: new THREE.Color('#ffd9e6'), iridescence: 0.35, iridescenceIOR: 1.5, envMap: env, envMapIntensity: 0.9 }),
+    velvet: new THREE.MeshPhysicalMaterial({ color: '#141216', roughness: 0.92, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color('#5a5560') }),
+    gem: faceGemMats()[0], gold: faceGemMats()[1],
+  };
+  for (const m of Object.values(M)) m.userData.shared = true;
+  return (_jwMats[card] = M);
+}
+// the cards' colours, on their main materials (nothing is rebuilt)
+function jewelApply() {
+  for (const [card, T, key, ck] of [['ear', EARRINGS, 'earrings', 'earringC'], ['pierce', PIERCINGS, 'piercings', 'piercingC'], ['neck', NECKLACES, 'necklace', 'necklaceC']]) {
+    const it = T[S[key]]; if (it && it.c) jwMats(card)[it.mat].color.set(S[ck] || it.c);
+  }
+}
+const jwV = (...a) => new THREE.Vector3(...a);
+// a ring of wire: radius R, wire radius r, in the plane at right angles to `axis`, centred at c; arc < 2 PI leaves it open
+function jwRing(mat, R, r, c, axis, arc = TAU, spin = 0) {
+  const g = new THREE.TorusGeometry(R, r, 10, Math.max(24, Math.round(48 * arc / TAU)), arc); g.rotateZ(spin);
+  const m = new THREE.Mesh(g, mat); m.position.copy(c); m.quaternion.setFromUnitVectors(jwV(0, 0, 1), axis.clone().normalize()); return m;
+}
+function jwBall(mat, r, c) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat); m.position.copy(c); return m; }
+function jwRod(mat, r, a, b) { const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8, 1), mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(jwV(0, 1, 0), d.normalize()); return m; }
+// a teardrop, point up, hanging from c
+function jwDrop(mat, h, w, c) { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, rr = w * Math.sin(PI * t) * Math.pow(t, 0.6); pts.push(new THREE.Vector2(rr, -h * t)); } const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), mat); m.position.copy(c); return m; }
+
+// The earrings for one ear, in cm, with the hole in the lobe at the origin, x out from the ear, y up, z along it (forward on
+// the right ear, back on the left one). sx: which ear (1 the figure's right).
+function earringFor(id, sx, k) {
+  const M = jwMats('ear'), G = new THREE.Group(), it = EARRINGS[id], main = M[it.mat], X = 0.32;   // X: the outer face of the lobe
+  const hoop = (R, r) => G.add(jwRing(main, R, r, jwV(0, -R + r, 0), jwV(0, 0, 1)));
+  if (id === 'goldstuds') G.add(jwBall(main, 0.22, jwV(X, 0, 0)));
+  if (id === 'pearlstuds') G.add(jwBall(main, 0.33, jwV(X + 0.08, 0, 0)));
+  if (id === 'smallhoops') hoop(0.75, 0.1);
+  if (id === 'bighoops') hoop(2.4, 0.13);
+  if (id === 'drops' || (id === 'mismatch' && sx < 0)) {
+    const pearl = id === 'mismatch', top = jwV(X, 0, 0), bot = jwV(X + 0.1, pearl ? -1.4 : -3.2, 0);
+    G.add(jwBall(main, 0.15, top), jwRod(main, 0.04, top, bot));
+    if (pearl) G.add(jwBall(jwMats('ear').pearl, 0.42, bot.clone().add(jwV(0, -0.38, 0))));
+    else G.add(jwDrop(main, 1.3, 0.42, bot));
+  }
+  if (id === 'mismatch' && sx > 0) hoop(1.2, 0.11);
+  if (id === 'diamond') { G.add(gemMesh(M.gem, 0.3, [X + 0.05, 0, 0], jwV(1, 0, 0), 0.7)); const a = jwV(X + 0.05, -0.3, 0), b = jwV(X + 0.05, -1.3, 0); G.add(jwRod(M.gold, 0.035, a, b)); G.add(gemMesh(M.gem, 0.42, [b.x, b.y - 0.35, b.z], jwV(1, 0, 0), 0.7)); }
+  // cuffs: two open rings clipped on the back rim of the ear, their gap towards the middle of the ear (k: cm in the ear's own units)
+  if (id === 'cuffs') for (const dy of [0.5, 0.25]) { const yl = 0.22 * dy, zr = -sx * 0.125 * Math.pow(1 - Math.pow(dy, 2.8), 1 / 2.8) + sx * 0.004;
+    G.add(jwRing(main, 0.42, 0.08, jwV(0, (yl + 0.165) * k, (zr - 0.01) * k), jwV(0, 1, 0), 1.45 * PI, sx > 0 ? -0.225 * PI : -1.225 * PI)); }
+  G.userData.xrayHide = true;
+  return G;
+}
+// Earrings on both ears of the head mesh hm (its children are the ears); hr: the head's half-height in cm, hEar the ear size.
+function addEarrings(hm, hr, hEar) {
+  const it = EARRINGS[S.earrings]; if (!it || !it.c) return;
+  hm.children.forEach((ear, i) => { if (!ear.isMesh) return; const sx = i === 0 ? 1 : -1, g = earringFor(S.earrings, sx, hr * hEar); g.position.set(0, -0.165, 0.01); g.scale.setScalar(1 / (hr * hEar)); ear.add(g); });
+  jewelApply();
+}
+
+// Piercings on the face, in the head's half-heights, placed and scaled as the head is. o: { hr, hy, hq, cover }
+function buildPiercings(o) {
+  const it = PIERCINGS[S.piercings]; if (!it || !it.c || o.cover || !HEAD_BASE) return null;
+  const { hq } = o, cm = 1 / o.hr, M = jwMats('pierce'), main = M[it.mat], G = new THREE.Group(); G.position.set(0, o.hy, 0.5); G.scale.setScalar(o.hr);
+  const face = eyeFace(), at = (x, y) => { const z = face(x, y), e = 0.004, gx = (face(x + e, y) - face(x - e, y)) / (2 * e), gy = (face(x, y + e) - face(x, y - e)) / (2 * e); return [jwV(x, y, z), jwV(-gx, -gy, 1).normalize()]; };
+  const r = eyeRig(hq, EYES.none), tip = 0.2 - 0.5 * hq.hNoseL, ml = -0.545 * hq.hMouthY, want = k => S.piercings === k || (S.piercings === 'several' && ['nosestud', 'brow', 'lipring'].includes(k));
+  if (want('nosestud')) { const [p, n] = at(0.118 * hq.hNoseW, tip + 0.02); G.add(gemMesh(M.gem, 0.16 * cm, p.toArray(), n, 0.7)); }
+  if (want('nosering')) { const [p, n] = at(0.12 * hq.hNoseW, tip - 0.015); const R = 0.45 * cm; G.add(jwRing(main, R, 0.055 * cm, p.clone().add(jwV(0.15, -1, 0).normalize().multiplyScalar(R * 0.8)), jwV(0, -1, 0).cross(n))); }
+  if (want('septum')) { const [p] = at(0, tip - 0.055), R = 0.5 * cm; G.add(jwRing(main, R, 0.06 * cm, p.clone().add(jwV(0, -R * 0.75, -0.02)), jwV(0, 0.25, 1))); }
+  if (want('lipring')) { const [p] = at(0.075 * hq.hMouthW, ml - 0.075), R = 0.4 * cm; G.add(jwRing(main, R, 0.055 * cm, p.clone().add(jwV(0, -R * 0.55, -R * 0.3)), jwV(1, 0, 0))); }
+  if (want('labret')) { const [p, n] = at(0, ml - 0.125); G.add(jwBall(main, 0.17 * cm, p.clone().addScaledVector(n, 0.08 * cm))); }
+  if (want('brow')) for (const dy of [0.05, -0.035]) { const [p, n] = at(r.ex + 0.215, r.ey + 0.16 + dy); G.add(jwBall(main, 0.16 * cm, p.clone().addScaledVector(n, 0.08 * cm))); }
+  if (want('bridge')) for (const dx of [-0.06, 0.06]) { const [p, n] = at(dx, r.ey + 0.04); G.add(jwBall(main, 0.17 * cm, p.clone().addScaledVector(n, 0.08 * cm))); }
+  G.userData.xrayHide = true; jewelApply();
+  return G;
+}
+
+// A necklace on the body: surf(th, y) is a point of the neck and torso's surface at bearing th (0 in front) and height y;
+// y: the body's heights. In the figure's own cm.
+function buildNecklace(surf, y) {
+  const it = NECKLACES[S.necklace]; if (!it || !it.c) return null;
+  const M = jwMats('neck'), main = M[it.mat], G = new THREE.Group(), id = S.necklace, yMid = y.neck + 0.007 * y.top, tilt = th => yMid + 0.012 * y.top * (1 - Math.cos(th)) / 2;   // low on the neck in front (the jaw hides the rest), higher behind
+  // a point and the outward normal of the surface
+  const on = (th, yy, off) => { const P = jwV(...surf(th, yy)), A = jwV(...surf(th + 0.01, yy)), B = jwV(...surf(th, yy + 0.1)), n = A.sub(P).cross(B.sub(P)).normalize(); if (n.x * P.x + n.z * P.z < 0) n.negate(); return [P.clone().addScaledVector(n, off), n]; };
+  // The line it lies along: behind, round the neck at yBack; in front, a U from the sides of the neck down to `drop` below
+  // that at the middle, laid on the chest (each point found on the surface at its height where it is that far to the side),
+  // so a long one hangs down the front rather than sliding out over the shoulders.
+  const path = (yBack, drop, off, N = 160) => {
+    const W = Math.abs(surf(PI / 2, yBack)[0]), out = [];
+    for (let i = 0; i <= N; i++) {
+      const s = -PI + TAU * i / N;
+      if (Math.abs(s) >= PI / 2) { out.push(on(s, yBack, off)); continue; }
+      const yy = yBack - drop * Math.pow(Math.cos(s), 1.6), want = W * Math.abs(Math.sin(s));
+      let lo = 0, hi = PI / 2; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (Math.abs(surf(m, yy)[0]) < want) lo = m; else hi = m; }
+      out.push(on(Math.sign(s) * (lo + hi) / 2, yy, off));
+    }
+    return out;
+  };
+  const tube = (pts, r, mat) => { const c = new THREE.CatmullRomCurve3(pts.map(q => q[0]), true); G.add(new THREE.Mesh(new THREE.TubeGeometry(c, pts.length * 2, r, 8, true), mat)); };
+  const beads = (pts, r, mat) => { const c = new THREE.CatmullRomCurve3(pts.map(q => q[0]), true), L = c.getLength(), n = Math.floor(L / (2 * r * 1.02)); for (let i = 0; i < n; i++) G.add(jwBall(mat, r, c.getPointAt(i / n))); };
+  const base = y.neck - 0.6;
+  if (id === 'choker') { // a band round the neck: a strip lying on it, a little wider than it is thick
+    const N = 120, pos = [], idx = [];
+    for (let i = 0; i <= N; i++) { const th = -PI + TAU * i / N; for (const [dy, off] of [[0.8, 0.12], [0.8, 0.3], [-0.8, 0.3], [-0.8, 0.12]]) pos.push(...on(th, tilt(th) + dy, off)[0].toArray()); }
+    for (let i = 0; i < N; i++) for (let k = 0; k < 4; k++) { const a = i * 4 + k, b = i * 4 + (k + 1) % 4, c = a + 4, d = b + 4; idx.push(a, c, d, a, d, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); G.add(new THREE.Mesh(g, main));
+  }
+  if (id === 'pearlchoker') for (const dy of [0.72, 0, -0.72]) { const pts = []; for (let i = 0; i <= 120; i++) { const th = -PI + TAU * i / 120; pts.push(on(th, tilt(th) + dy, 0.4)); } beads(pts, 0.36, main); }
+  if (id === 'chain') tube(path(base, 6, 0.12), 0.07, main);
+  if (id === 'pendant') { const pts = path(base, 9, 0.12); tube(pts, 0.07, main); const [p, n] = on(0, base - 9 - 0.3, 0.42); const d = jwDrop(main, 2.2, 0.75, p.clone().add(jwV(0, 0.15, 0))); d.scale.set(1, 1, 0.4); d.rotation.x = -Math.atan2(n.y, n.z); G.add(d); G.add(jwRing(main, 0.18, 0.05, p.clone().add(jwV(0, 0.3, 0)), jwV(1, 0, 0))); }   // a flat drop on a little ring
+  if (id === 'pearls') beads(path(base + 0.3, 21, 0.42), 0.4, main);
+  if (id === 'layered') { tube(path(base + 0.5, 2.5, 0.1), 0.06, main); tube(path(base, 7, 0.12), 0.07, main); tube(path(base - 0.3, 13, 0.14), 0.09, main); const [p] = on(0, base - 0.3 - 13 - 0.4, 0.3); G.add(jwBall(main, 0.35, p)); }
+  if (id === 'collar') tube(path(base + 0.4, 1.5, 0.45), 0.28, main);
+  G.userData.xrayHide = true; jewelApply();
+  return G;
+}

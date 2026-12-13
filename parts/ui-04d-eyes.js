@@ -73,7 +73,7 @@ const eySmax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; re
 let EYE_FACE = null;
 function eyeFace() {
   if (EYE_FACE && EYE_FACE.key === HEAD_QKEY) return EYE_FACE.fn;
-  const X0 = -0.75, Y0 = -0.45, S = 0.004, NX = 376, NY = 252, tab = new Float32Array(NX * NY).fill(-9), P = HEAD_GEO.attributes.position, I = HEAD_GEO.index.array;
+  const X0 = -0.75, Y0 = -0.8, S = 0.004, NX = 376, NY = 340, tab = new Float32Array(NX * NY).fill(-9), P = HEAD_GEO.attributes.position, I = HEAD_GEO.index.array;
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t], b = I[t + 1], c = I[t + 2], az = P.getZ(a), bz = P.getZ(b), cz = P.getZ(c); if (az < 0.1 || bz < 0.1 || cz < 0.1) continue;
     const ax = P.getX(a), ay = P.getY(a), bx = P.getX(b), by = P.getY(b), cx = P.getX(c), cy = P.getY(c);
