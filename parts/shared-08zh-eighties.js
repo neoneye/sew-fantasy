@@ -82,9 +82,10 @@
       if (q >= c) return base.f(th, q);
       const t = clamp((c - q) / SWIM_U, 0, 1), P = base.f0(th, c);
       const x = P[0] * lerp(1, narrow, 1 - (1 - t) ** 2);
-      const dip = 2.45 + 0.55 * smooth(0, 1.4, Math.abs(x)) * smooth(0, 0.45, t);
+      const dip = 2.45 + 0.23 * smooth(0, 1.4, Math.abs(x)) * smooth(0, 0.45, t);
       const y = c - dip * (1 - (1 - t) ** 3);
-      const z = lerp(P[2], mid, t * (0.22 + 0.78 * t));
+      // Keep the outside of the bend over the tights until the fabric turns under.
+      const z = lerp(P[2], mid, t ** 3);
       const fit = body.poseLeg(x < 0 ? -1 : 1, [x, y, z]);
       return body.pelvicFit === 1 ? fit : lerp3(base.f(th, q), fit, body.pelvicFit);
     };
