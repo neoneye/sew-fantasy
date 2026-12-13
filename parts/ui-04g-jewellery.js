@@ -53,7 +53,7 @@ function jwMats(card) {
 }
 // the cards' colours, on their main materials (nothing is rebuilt)
 function jewelApply() {
-  for (const [card, T, key, ck] of [['ear', EARRINGS, 'earrings', 'earringC'], ['pierce', PIERCINGS, 'piercings', 'piercingC'], ['neck', NECKLACES, 'necklace', 'necklaceC']]) {
+  for (const [card, T, key, ck] of [['ear', EARRINGS, 'earrings', 'earringC'], ['pierce', PIERCINGS, 'piercings', 'piercingC'], ['neck', NECKLACES, 'necklace', 'necklaceC'], ['navel', NAVELS, 'navel', 'navelC']]) {
     const it = T[S[key]]; if (it && it.c) jwMats(card)[it.mat].color.set(S[ck] || it.c);
   }
 }
@@ -152,5 +152,66 @@ function buildNecklace(surf, y) {
   if (id === 'layered') { tube(path(base + 0.5, 2.5, 0.1), 0.06, main); tube(path(base, 7, 0.12), 0.07, main); tube(path(base - 0.3, 13, 0.14), 0.09, main); const [p] = on(0, base - 0.3 - 13 - 0.4, 0.3); G.add(jwBall(main, 0.35, p)); }
   if (id === 'collar') tube(path(base + 0.4, 1.5, 0.45), 0.28, main);
   G.userData.xrayHide = true; jewelApply();
+  return G;
+}
+
+// -------- the navel, and what is worn in it
+// The navel is a hollow in the front of the belly (navelDent, in the torso's own surface) a little below the waist; the
+// torso's grid is too coarse for its edge, so its opening is painted on a layer cut from the torso round it, as the
+// nostrils are. The Navel card adds jewellery in it, or a chain round the hips; a garment is drawn over them.
+const NAVELS = {
+  none: { name: 'None: the plain navel' },
+  bar: { name: 'Navel bar with a gem', c: '#dfe2e8', mat: 'metal' },
+  ring: { name: 'Navel ring with a bead', c: '#e0b85c', mat: 'metal' },
+  dangle: { name: 'Dangling gems', c: '#dfe2e8', mat: 'metal' },
+  jewel: { name: 'Belly-dancer jewel in a gold setting', c: '#e0b85c', mat: 'metal' },
+  chain: { name: 'Gold belly chain, low on the hips', c: '#e0b85c', mat: 'metal' },
+};
+// the navel's height: a little below the waist
+function navelY(y) { return y.waist - 0.04 * (y.neck - y.crotch); }
+// How far in the belly is drawn (cm) at s cm round it from the middle of the front and t cm above the navel: an upright
+// hollow, deepest a little above its middle under the fold that overhangs it
+function navelDent(s, t) { return 0.75 * Math.exp(-Math.pow(s / 0.62, 2) - Math.pow((t - 0.12) / 0.82, 2)) - 0.12 * Math.exp(-Math.pow(s / 0.9, 2) - Math.pow((t - 0.95) / 0.45, 2)); }
+let NAVEL_MAT = null;
+function navelMat() {
+  if (NAVEL_MAT) return NAVEL_MAT;
+  const m = new THREE.MeshStandardMaterial({ color: '#1a100e', roughness: 0.95, envMapIntensity: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  m.userData.shared = true;
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'attribute vec2 nv;\nvarying vec2 vNv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vNv = nv;');
+    sh.fragmentShader = 'varying vec2 vNv;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float e = length(vec2(vNv.x / (0.3 * (1.0 - 0.25 * smoothstep(-0.6, 0.4, vNv.y))), (vNv.y - 0.08) / 0.56)), k = 1.0 - smoothstep(0.35, 1.0, e);
+    float hood = 0.3 * exp(-pow(vNv.x / 0.75, 2.0) - pow((vNv.y - 0.45) / 0.5, 2.0));
+    diffuseColor.a = max(k * k * 0.92, hood * (1.0 - k)); }`); };
+  m.customProgramCacheKey = () => 'navel';
+  return (NAVEL_MAT = m);
+}
+// tg: the torso's grid (nu round, nv up, from yJ to yTop, vt its surface); yN: the navel's height. In the figure's own cm.
+function buildNavel(tg, nu, nv, yJ, yTop, vt, yN) {
+  const G = new THREE.Group(), P = tg.attributes.position, Nn = tg.attributes.normal, W = nu + 1, r0 = Math.hypot(...[vt(0, yN)[0], vt(0, yN)[2]]);
+  // the opening: the torso's triangles round the navel, a hair out from it, each point with its place round the navel in cm
+  const map = new Map(), pos = [], nor = [], st = [], idx = [], at = k => [(-PI + TAU * (k % W) / nu) * r0, lerp(yJ, yTop, Math.floor(k / W) / nv) - yN];
+  const near = k => { const [s, t] = at(k); return Math.abs(s) < 3 && Math.abs(t) < 3; };
+  const take = k => { let n = map.get(k); if (n !== undefined) return n; n = map.size; map.set(k, n); const nx = Nn.getX(k), ny = Nn.getY(k), nz = Nn.getZ(k); pos.push(P.getX(k) + 0.02 * nx, P.getY(k) + 0.02 * ny, P.getZ(k) + 0.02 * nz); nor.push(nx, ny, nz); st.push(...at(k)); return n; };
+  const I = tg.index.array; for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2]; if (near(a) && near(b) && near(c)) idx.push(take(a), take(b), take(c)); }
+  if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('nv', new THREE.Float32BufferAttribute(st, 2)); g.setIndex(idx); const m = new THREE.Mesh(g, navelMat()); m.renderOrder = 0.4; m.userData.xrayHide = true; G.add(m); }
+  // what is worn in it
+  const it = NAVELS[S.navel]; if (it && it.c) {
+    const M = jwMats('navel'), main = M[it.mat], J = new THREE.Group(), id = S.navel;
+    const on = (s, t, off) => { const th = s / r0, Q = jwV(...vt(th, yN + t)), A = jwV(...vt(th + 0.01, yN + t)), B = jwV(...vt(th, yN + t + 0.1)), n = A.sub(Q).cross(B.sub(Q)).normalize(); if (n.z < 0) n.negate(); return [Q.addScaledVector(n, off), n]; };
+    const [top, n] = on(0, 0.95, 0.25), [mid] = on(0, -0.2, 0.05), up = jwV(0, 1, 0).projectOnPlane(n).normalize();
+    if (id === 'bar' || id === 'dangle') { J.add(jwBall(main, 0.24, top)); J.add(gemMesh(M.gem, 0.42, mid.clone().addScaledVector(n, 0.25).toArray(), n, 0.7)); }
+    if (id === 'ring') { const R = 0.62; J.add(jwRing(main, R, 0.07, top.clone().addScaledVector(up, -R + 0.07).addScaledVector(n, 0.1), n)); J.add(jwBall(main, 0.22, top.clone().addScaledVector(up, -2 * R + 0.14).addScaledVector(n, 0.12))); }
+    const hang = (t, off) => on(0, t, off)[0];   // a point down the middle of the belly, as a dangling piece lies on it
+    if (id === 'dangle') { let t = -0.9; J.add(jwRod(main, 0.035, mid.clone().addScaledVector(n, 0.3), hang(t, 0.2))); for (const [L, rr] of [[0.7, 0.24], [0.6, 0.3]]) { t -= L; J.add(jwRod(main, 0.035, hang(t + L, 0.2), hang(t, 0.2))); t -= rr; J.add(gemMesh(M.gem, rr, hang(t, 0.12).toArray(), on(0, t, 0)[1], 0.7)); t -= rr; } J.add(jwRod(main, 0.035, hang(t, 0.2), hang(t - 0.4, 0.2))); J.add(jwDrop(main, 1.1, 0.4, hang(t - 0.4, 0.45))); }
+    if (id === 'jewel') { const c = on(-0.95, 0, 0)[0].add(on(0.95, 0, 0)[0]).multiplyScalar(0.5).addScaledVector(n, 0.5), R = 0.72, rc = c.clone().addScaledVector(n, -0.12);   // set level with the belly either side of the navel, over its hollow
+      J.add(gemMesh(M.gem, 0.6, c.toArray(), n, 0.6)); J.add(jwRing(M.gold, R, 0.12, rc, n)); for (const dx of [-0.45, 0, 0.45]) { const L = dx ? 1.1 : 1.6, a = rc.clone().add(jwV(dx, 0, 0)).addScaledVector(up, -Math.sqrt(R * R - dx * dx) - 0.05), b = on(dx, -1.0 - L, 0.25)[0]; J.add(jwRod(M.gold, 0.03, a, b)); J.add(jwDrop(M.gold, 0.6, 0.22, on(dx, -1.0 - L, 0.45)[0])); } }
+    if (id === 'chain') {   // round the hips, dipping in front, with a drop over the navel
+      const pts = []; for (let i = 0; i <= 160; i++) { const th = -PI + TAU * i / 160, w = Math.pow((1 + Math.cos(th)) / 2, 2), yy = yN - 3 - 3 * w; pts.push(on(th * r0, yy - yN, 0.15)[0]); }
+      J.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 320, 0.06, 6, true), main));
+      const [lo] = on(0, -6, 0.2); J.add(jwDrop(main, 1.2, 0.4, lo)); J.add(jwRing(main, 0.15, 0.04, lo.clone().add(jwV(0, 0.15, 0)), jwV(1, 0, 0)));
+    }
+    J.userData.xrayHide = true; G.add(J); jewelApply();
+  }
   return G;
 }

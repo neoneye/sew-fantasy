@@ -273,9 +273,10 @@ function buildFigure() {
     // the angle runs so that the triangles face outwards (the reverse shows the far inside wall through the front)
     // Torso and neck are one surface. Near the neck the section is read slightly lower than its own height
     // (a soft minimum), which turns the corner at the base of the neck into a fillet; above it the neck tapers.
-    const yTopN = y.chin - 1.5 + ((H - y.chin) / 2 * 0.98 + 1.5) * (b.M.head ?? 100) / 100, vt = (th, yy) => {
+    const yNav = navelY(y), yTopN = y.chin - 1.5 + ((H - y.chin) / 2 * 0.98 + 1.5) * (b.M.head ?? 100) / 100, vt = (th, yy) => {
       const k = 0.4, ye = y.neck - k * Math.log(1 + Math.exp((y.neck - yy) / k)), p = b.torso(th, ye, false, true), f = lerp(1, 0.84, smooth(y.neck - 1, y.neck + 5, yy));
-      return [p[0] * f, yy, p[2] * f];
+      const r = Math.hypot(p[0], p[2]) || 1, dn = navelDent(th * r, yy - yNav) / r;   // the navel, a hollow in the front of the belly
+      return [p[0] * f * (1 - dn), yy, p[2] * f * (1 - dn)];
     };
     // The torso starts where the two lower halves have opened out into the full hip section; they share that ring
     // of vertices and its normals, so there is no seam between them.
@@ -297,6 +298,7 @@ function buildFigure() {
       }
       for (const [k, sgn, q, e] of seen) { const h = joint.shade(sgn, q), w = h.w * e, g = h.n, x = lerp(N.getX(k), g[0], w), yy = lerp(N.getY(k), g[1], w), z = lerp(N.getZ(k), g[2], w), l = Math.hypot(x, yy, z) || 1; N.setXYZ(k, x / l, yy / l, z / l); } }
     figure.add(new THREE.Mesh(tg, skin));
+    { const nv = buildNavel(tg, NTH, 140, yJ, yTopN, vt, yNav); if (nv) figure.add(nv); }   // the navel's opening, and what is worn in it
     { const nk = buildNecklace(vt, y); if (nk) figure.add(nk); }   // a necklace, lying on the neck and chest
     for (const sgn of [1, -1]) {
       const legLow = SHOES[S.shoe] && SHOES[S.shoe].hideToes ? -1.6 /* a boot that hides the whole foot: the leg stops inside its shaft, or with the leg swung out its bare end showed between shaft and foot */ : SHOES[S.shoe] && SHOES[S.shoe].heel > 0 ? 2.5 : 1.3;   // the foot is drawn up round the ankle and hides the leg's end there, so the leg stops just under the ankle (further down it showed through the heel). On a raised heel the foot tips away from the leg, and the leg runs on down into it as before
