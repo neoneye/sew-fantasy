@@ -256,3 +256,40 @@ function faceGemMats() {
   gem.userData.shared = gold.userData.shared = true;
   return (_gemMats = [gem, gold]);
 }
+
+// -------- nostrils
+// The two openings under the nose, on every head: the sculpt has a shallow hollow there (nostril() in headMesh), too coarse
+// for an edge, so the openings are a dark layer cut from the head's own surface round them and drawn per pixel from the
+// sculpt's coordinates, as the lipstick is: dark and dull in the middle, softening to nothing at the rim.
+let NOSTRIL_MAT = null;
+function nostrilMat() {
+  if (NOSTRIL_MAT) return NOSTRIL_MAT;
+  const u = { nsL: { value: new THREE.Vector2() } };
+  const m = new THREE.MeshStandardMaterial({ color: '#140c0b', roughness: 0.95, envMapIntensity: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  m.userData.shared = true; m.userData.u = u;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'attribute vec3 fp;\nvarying vec3 vFp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFp = fp;');
+    sh.fragmentShader = 'varying vec3 vFp;\nuniform vec2 nsL;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float w = nsL.y, px = (abs(vFp.x) - 0.052 * w) / w, py = vFp.y - (nsL.x - 0.078), a = 0.62;
+    float u = px * sin(a) - py * cos(a), v = px * cos(a) + py * sin(a), e = length(vec2(u / 0.042, v / (0.025 * (1.0 + 0.3 * tanh(u / 0.02)))));
+    float k = 1.0 - smoothstep(0.42, 0.78, e);
+    diffuseColor.rgb *= mix(1.6, 0.6, k);
+    diffuseColor.a = k * 0.96; }`); };
+  m.customProgramCacheKey = () => 'nostrils';
+  return (NOSTRIL_MAT = m);
+}
+function buildNostrils(o) {
+  if (!HEAD_BASE || !HEAD_GEO) return null;
+  const { hq } = o, tip = 0.2 - 0.5 * hq.hNoseL, P = HEAD_GEO.attributes.position, N = HEAD_GEO.attributes.normal, I = HEAD_GEO.index.array, off = 0.0007;
+  const near = k => { const B = HEAD_BASE[k]; return B && B[2] > 0.2 && Math.abs(B[0]) < 0.18 * hq.hNoseW && B[1] > tip - 0.2 && B[1] < tip + 0.06; };
+  const map = new Map(), pos = [], nor = [], fp = [], idx = [];
+  const take = k => { let n = map.get(k); if (n !== undefined) return n; n = map.size; map.set(k, n);
+    const nx = N.getX(k), ny = N.getY(k), nz = N.getZ(k); pos.push(P.getX(k) + off * nx, P.getY(k) + off * ny, P.getZ(k) + off * nz); nor.push(nx, ny, nz); fp.push(...HEAD_BASE[k]); return n; };
+  for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2]; if (near(a) && near(b) && near(c)) idx.push(take(a), take(b), take(c)); }
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('fp', new THREE.Float32BufferAttribute(fp, 3)); g.setIndex(idx);
+  nostrilMat().userData.u.nsL.value.set(tip, hq.hNoseW);
+  const G = new THREE.Group(); G.position.set(0, o.hy, 0.5); G.scale.setScalar(o.hr); const m = new THREE.Mesh(g, nostrilMat()); m.renderOrder = 0.4; G.add(m);
+  G.userData.xrayHide = true;
+  return G;
+}

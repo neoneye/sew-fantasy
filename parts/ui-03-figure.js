@@ -67,6 +67,13 @@ const SPHERE = new THREE.SphereGeometry(1, 28, 18);
 // nose with a rounded ridge and tip, closed lips, a chin and a jaw that narrows from the skull, and two plain ears. It is shaped once
 // for a head of half-height 1 and scaled to the figure, so the sliders do not rebuild it.
 let HEAD_GEO = null, EAR_GEO = null, EAR_FIT = null, HEAD_KEY = '', HEAD_QKEY = '', HEAD_BASE = null;
+// How far inside a nostril the point (x, y) of the sculpt is: 1 in the middle, 0 outside. A teardrop under the nose on each
+// side of the middle, its narrow end forward towards the tip, its wide end out and back towards the cheek.
+function nostril(x, y, tip, w) {
+  const sx = x < 0 ? -1 : 1, px = (Math.abs(x) - 0.052 * w) / w, py = y - (tip - 0.078), a = 0.62, u = px * Math.sin(a) - py * Math.cos(a), v = px * Math.cos(a) + py * Math.sin(a);   // u along the nostril, outwards and back; v across it
+  const e = Math.hypot(u / 0.042, v / (0.025 * (1 + 0.3 * Math.tanh(u / 0.02))));
+  return 1 - clamp((e - 0.55) / 0.45, 0, 1) ** 2 * (3 - 2 * clamp((e - 0.55) / 0.45, 0, 1));
+}
 function headMesh(hr, hy, neck, q) {
   const g = (v, c, w) => Math.exp(-Math.pow((v - c) / w, 2)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // Under the skull and jaw the surface is drawn down along the neck, the more the nearer it lies to the neck, so the
@@ -106,6 +113,7 @@ function headMesh(hr, hy, neck, q) {
     d += 0.02 * q.hCheek * g(ax, 0.5, 0.15) * g(y, -0.12, 0.15);                   // cheekbones
     const nl = 0.5 * q.hNoseL, tip = 0.2 - nl, t = clamp((0.2 - y) / nl, 0, 1.3), nh = q.hNoseP * (y > 0.2 ? 0.025 * g(y, 0.2, 0.12) : (0.025 + 0.185 * Math.pow(t, 1.2)) * sm(tip - 0.17, tip + 0.06, y));   // the ridge grows to the tip and is then eased away under it, so the tip is round, not a point
     d += nh * Math.exp(-Math.pow(ax / ((0.078 + 0.052 * t) * q.hNoseW + Math.max(0, y - 0.2) * 0.8), 2.25)) + 0.042 * Math.min(1.3, q.hNoseP) * g(ax, 0.115 * q.hNoseW, 0.07 * q.hNoseW) * g(y, tip + 0.01, 0.075);   // the nose: a broad, round-topped ridge that grows to the tip and is cut under, and the wings beside it
+    d -= 0.016 * Math.min(1.3, q.hNoseP) * nostril(x, y, tip, q.hNoseW);   // the nostrils: two hollows under the nose (their dark openings are painted on, see buildNostrils)
     const lip = g(x, 0, 0.13 * q.hMouthW), ml = -0.545 * q.hMouthY - 0.25 * x * x;                 // the line of the mouth, its corners a touch lower
     d += 0.04 * g(y, ml - 0.015, 0.2) * g(x, 0, 0.28) + q.hLips * (0.03 * g(y, ml + 0.052, 0.045) * lip * (1 - 0.25 * g(x, 0, 0.035)) + 0.036 * g(y, ml - 0.066, 0.056) * lip) - 0.02 * g(y, ml, 0.024) * Math.exp(-Math.pow(x / (0.15 * q.hMouthW), 2));   // the mouth: two lips and the line between them
     d += 0.05 * q.hChin * g(y, -0.88, 0.12) * g(x, 0, 0.2) - 0.02 * g(y, -0.71, 0.05) * g(x, 0, 0.15);   // chin, and the hollow under the lower lip

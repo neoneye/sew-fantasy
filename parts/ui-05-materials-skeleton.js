@@ -400,6 +400,7 @@ function buildFigure() {
     { const lp = buildLipstick(S.lips, { hr, hy, hq, shade: S.lipC }); if (lp) head.add(lp); }   // lipstick, on the head's own lips (under a mask or helmet it is simply hidden)
     { const ey = buildEyes({ hr, hy, hq }); if (ey) head.add(ey); }   // eyes, eyebrows, eyeshadow and eyeliner
     { const fc = buildFace({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (fc) head.add(fc); }   // blush and contour, face details, facial hair
+    { const ns = buildNostrils({ hr, hy, hq }); if (ns) head.add(ns); }   // the openings of the nostrils
     addEarrings(hm, hr, hq.hEar);   // on the ears, so hidden with them
     { const pc = buildPiercings({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (pc) head.add(pc); }   // piercings
     const skel = (S.xrayKind === 'robot' ? buildRobot : buildSkeleton)(b, head, hr, hy, footAt); skel.userData.bone = true; figure.add(skel);
