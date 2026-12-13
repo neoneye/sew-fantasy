@@ -214,6 +214,8 @@ const SF = {};
     const H = M.height;
     /* On a very tall figure the pelvis rounds in over a greater height, as everything else on it is larger. Up to 190 cm it is the standard 6 cm. */
     const big = Math.max(1, H / 190), CAPH = 6 * big;
+    // The female shape blends back to the existing full-front geometry as the fullness slider comes in.
+    const pelvicFit = M.sex === 'Woman' ? 1 - smooth(0, 0.6, M.pouch ?? 0) : 0;
     M.inseam = clamp(M.inseam, 0.41 * H, 0.56 * H);
     const y = {};
     y.crotch = M.inseam; y.neck = 0.86 * H;
@@ -363,7 +365,20 @@ const SF = {};
       if (man.k > 0) { const E = man.E, dy = P[1] - E.cy, rx = lerp(E.rxDn, E.rxUp, smooth(-E.dn, E.up, dy)), r2 = (x / rx) ** 2 + (dy / (dy > 0 ? E.up : E.dn)) ** 2,
           dH = Math.hypot(x * (1 - smooth(-0.8, 0.5, 1 - r2)), Math.min(0, P[1] - y.crotch + man.meet)), dZ = Math.max(0, man.cz + ZH - P[2]);
         d = lerp(d, Math.min(d, Math.hypot(dH, dZ)), man.k); }
-      const nd = clamp((d - gapH * 0.6) / 9, 0, 1); return 1 - (1 - nd) * (1 - nd); };
+      const nd = clamp((d - gapH * 0.6) / 9, 0, 1), swing = 1 - (1 - nd) * (1 - nd);
+      if (!pelvicFit) return swing;
+      // Anchor the shared strip even below the inseam, then let the inner thigh follow the leg.
+      const side = smooth(0, pivX * 1.2, Math.abs(x)), down = smooth(2.2, 9, (y.crotch - P[1]) / big);
+      return lerp(swing, lerp(side, 1, down), pelvicFit);
+    };
+    // Ease the sideways turn into the upper thigh over a longer distance than the forwards bend.
+    // Turning the full eight-centimetre lever at the inseam put a ledge below the hip in a wide stance.
+    const stanceWeight = q => {
+      const w = 1 - smooth(y.crotch, y.crotch + CAPH, q);
+      if (!pelvicFit) return w;
+      const h = (q - y.crotch) / big;
+      return lerp(w, (1 - smooth(-4, 6, h)) * (1 - 0.32 * smooth(-24, 0, h)), pelvicFit);
+    };
     const makeLegs = Q => {
       const pv = (k, sgn) => (sgn < 0 && Q[k + 'R'] !== undefined ? Q[k + 'R'] : Q[k]) ?? 0, R = PI / 180;
       const stL = stOf(Q.stance), stR = stOf(Q.stanceR ?? Q.stance);   // each leg has its own swing
@@ -380,10 +395,11 @@ const SF = {};
         const stA = sgn < 0 ? stR : stL, B = bends[sgn]; if (!stA && !B) return P;
         const C = B ? chain(sgn, P, B) : P; if (!stA) return C;
         // the swing is weighed by where the point is on the resting leg, and turns it where the bend has put it
-        const a = stA * (1 - smooth(y.crotch, y.crotch + CAPH, P[1])) * hipNear(P), c = Math.cos(a), sn = sgn * Math.sin(a), dx = C[0] - sgn * pivX, dy = C[1] - yPiv;
+        const a = stA * stanceWeight(P[1]) * hipNear(P), c = Math.cos(a), sn = sgn * Math.sin(a), dx = C[0] - sgn * pivX, dy = C[1] - yPiv;
         // Outside the hip joint a rigid turn would lift the top of the thigh into the hip and pile it up there as a
         // ledge. The lift fades in down the thigh instead, so the fold is spread over the upper thigh.
-        const lift = sgn * (P[0] - sgn * pivX) > 0 ? smooth(y.crotch - 14, y.crotch + 2, P[1]) : 0;
+        const outer = sgn * (P[0] - sgn * pivX) > 0 ? smooth(y.crotch - 14, y.crotch + 2, P[1]) : 0;
+        const lift = pelvicFit ? lerp(outer, smooth(-22, -1, (P[1] - y.crotch) / big), pelvicFit) : outer;
         return [sgn * pivX + dx * c - dy * sn, yPiv + dy * c + dx * sn * (1 - lift), C[2]];
       };
       const A0 = sgn => [sgn * SA.cx, y.ankle, SA.cz];
@@ -398,7 +414,7 @@ const SF = {};
       const rotX = a => { const c = Math.cos(a), sn = Math.sin(a); return [1, 0, 0, 0, c, -sn, 0, sn, c]; };
       // the turn poseLeg gives the leg at a resting height (the fade at the crotch left out), for turning normals
       const legRot = (sgn, h) => {
-        const B = bends[sgn], stA = (sgn < 0 ? stR : stL) * (1 - smooth(y.crotch, y.crotch + CAPH, h));
+        const B = bends[sgn], stA = (sgn < 0 ? stR : stL) * stanceWeight(h);
         const ax = B ? B.an * (1 - smooth(y.ankle - 1.5, y.ankle + 1.5, h)) + B.kn * (1 - smooth(y.knee - 4, y.knee + 4, h)) + B.th * (1 - smooth(y.crotch, y.crotch + CAPH, h)) : 0;
         const X = rotX(ax), c = Math.cos(stA), sn = sgn * Math.sin(stA), Z = [c, -sn, 0, sn, c, 0, 0, 0, 1];
         return [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => { const r = Math.floor(k / 3), q = k % 3; return Z[r * 3] * X[q] + Z[r * 3 + 1] * X[3 + q] + Z[r * 3 + 2] * X[6 + q]; });
@@ -478,7 +494,7 @@ const SF = {};
     // between the legs ends in an arch, and above it the two sides share a strip along the centre plane: the
     // crotch, which has length from front to back. Without that strip the legs met in a single point, with a pit
     // in front of it and behind it.
-    const archH = 5 * big, inF = 0.35, pStar = Math.acos(1 - inF) / TAU;
+    const archH = lerp(5, 3.4, pelvicFit) * big, inF = 0.35, pStar = Math.acos(1 - inF) / TAU;
     const shiftIn = q => { const t = clamp((q - (y.crotch - archH)) / archH, 0, 1); return (gapH + inF * legTop.rx) * t * t * (3 - 2 * t); };
     // the ring meets the centre plane tangentially (a rounded lip), not at an angle, which showed as a pinched crease
     // On a man, round the front, the thighs swell in to meet apexDrop lower and over a shorter height (archF of it), so
@@ -517,6 +533,20 @@ const SF = {};
       let lx = ringX(S, cs, qc, 0, sn);
       if (q > y.crotch) lx *= lerp(1, smooth(pStar, pStar + 0.07, Math.min(pe, 1 - pe)), smooth(0, 0.6, q - y.crotch));   // the two sides close on the centre plane, with no slit between them
       const L = [sgn * lx, q, hipBack(lx, S.cz + S.rz * sn - legBack(p, q), sn, q)];
+      // Taper the lower abdomen into a diagonal fold at the front of the thigh. At the back,
+      // turn the inside of the seat under without cutting across the full width of the leg.
+      if (pelvicFit && q > y.crotch - 10 * big && q < y.crotch + CAPH) {
+        const h = (q - y.crotch) / big, u = lx / c0[1];
+        if (sn > 0) {
+          const fold = Math.exp(-(((h + 2 - 9 * u) / 3.4) ** 2));
+          const inner = 1 - smooth(0, 0.52, u);
+          L[2] -= pelvicFit * big * fill(sn, 0) * (1 - smooth(0, 6, h)) *
+            (1.5 * inner * smooth(2, -3, h) * smooth(-10, -5, h) + 0.9 * fold * smooth(0, 0.32, u) * smooth(0.96, 0.55, u));
+        } else {
+          const under = smooth(0, -3.8, h) * smooth(-10, -3.8, h);
+          L[2] += pelvicFit * under * fill(-sn, 0) * (1 - smooth(0, 0.76, u)) * 2.0 * big;
+        }
+      }
       if (q <= y.crotch) { L[2] += frontPouch(lx, q, sn, L[2]); return L; }
       const T = torso(sgn * thOf(p, q), q, true), s = (q - y.crotch) / CAPH;
       if (s >= 1) return T;
@@ -637,7 +667,7 @@ const SF = {};
     const arms = posed.arms, armPoint = posed.point, armFrame = posed.frame, handFrame = posed.hand;
     const pose = (k, sgn) => (sgn < 0 && M[k + 'R'] !== undefined ? M[k + 'R'] : M[k]) ?? P0[k];   // a pose setting for one side, in its own unit
     const rest = makeArms(P0);   // patterns are drafted from the resting pose, so a pose never changes a cut piece
-    return { M, y, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, outSect, pouch, pouchZ, frontPouch, pouchOn: pouchP > 0, pouchK, frontMeet, frontDrop: apexDrop, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, seatTh, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
+    return { M, y, pelvicFit, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, outSect, pouch, pouchZ, frontPouch, pouchOn: pouchP > 0, pouchK, frontMeet, frontDrop: apexDrop, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, seatTh, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
   };
 })();
 // ============================================================ part 2: garment surfaces, pattern pieces, operations

@@ -43,6 +43,20 @@
     assertNear(Math.hypot(k1[0] - piv[0], k1[1] - piv[1]), Math.hypot(k0[0] - piv[0], k0[1] - piv[1]), 1e-6, 'the leg keeps its length');
     assert(sb.hipDrop > 5 && a.hipDrop === 0, 'the hips come down');
   }, true);
+  SewTests.add('body: a wide stance keeps the hip smooth and the inner thighs joined at the top', () => {
+    for (const M of Object.values(SF.FORMS).filter(m => m.sex === 'Woman')) {
+      const rest = SF.makeBody(M), c = rest.y.crotch;
+      const b = SF.makeBody({ ...M, stance: 70, stanceR: 0 });
+      const swing = q => b.leg(1, 0.5, q)[0] - rest.leg(1, 0.5, q)[0];
+      assert(swing(c) < 1.6 && swing(c - 12) > 4, M.name + ': turn below the hip');
+      assertNear(swing(c + b.CAPH), 0, 1e-8, 'fixed hip');
+      for (const p of [0, 0.04, 0.96, 1]) {
+        const L = b.leg(1, p, c - 1.5), R = b.leg(-1, p, c - 1.5);
+        assert(Math.hypot(...SF.vec.sub(L, R)) < 0.01, M.name + ': no split in the shared strip');
+      }
+      assert(b.leg(1, 0, c - 3.5)[0] > 0.5, M.name + ': thighs part just below the strip');
+    }
+  });
   SewTests.add('pose: the thigh swings the knee forwards, the knee takes the shin back, the ankle points the toes', () => {
     const F = SF.FORMS.w, a = SF.makeBody(F), y = a.y, c = yy => { const S = a.legSect(yy); return [S.cx, yy, S.cz]; };
     const t = SF.makeBody({ ...F, thighFwd: 90 }), k = SF.makeBody({ ...F, kneeBend: 90 }), n = SF.makeBody({ ...F, ankleBend: 40 });
