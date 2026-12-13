@@ -494,8 +494,15 @@ const SF = {};
     // between the legs ends in an arch, and above it the two sides share a strip along the centre plane: the
     // crotch, which has length from front to back. Without that strip the legs met in a single point, with a pit
     // in front of it and behind it.
-    const archH = lerp(5, 3.4, pelvicFit) * big, inF = 0.35, pStar = Math.acos(1 - inF) / TAU;
-    const shiftIn = q => { const t = clamp((q - (y.crotch - archH)) / archH, 0, 1); return (gapH + inF * legTop.rx) * t * t * (3 - 2 * t); };
+    const archH = 5 * big, inF = 0.35, pStar = Math.acos(1 - inF) / TAU;
+    const shiftIn = q => {
+      const t = clamp((q - (y.crotch - archH)) / archH, 0, 1), width = gapH + inF * legTop.rx;
+      const shift = width * t * t * (3 - 2 * t);
+      if (!pelvicFit) return shift;
+      // Let the arch fade into the inner thigh without a line where the swelling starts.
+      const h = Math.min(0, q - y.crotch) / (2.2 * big);
+      return lerp(shift, width * Math.exp(-h * h), pelvicFit);
+    };
     // the ring meets the centre plane tangentially (a rounded lip), not at an angle, which showed as a pinched crease
     // On a man, round the front, the thighs swell in to meet apexDrop lower and over a shorter height (archF of it), so
     // where they curve in towards each other lies up under his fullness and does not show below it as the dark V of a
@@ -528,26 +535,36 @@ const SF = {};
       // the thigh, the hip or both from widening to narrowing move the surface smoothly (a / sl jumped where both are flat).
       const ke = 0.02, keep = clamp((a + ke) / (ke + Math.abs(sl)), 0, 1), R = lerp(RD, 1.5, smooth(0, 0.2, -sl));
       return q => { if (q <= y.crotch) return legSect(q); if (q !== q0) { const t = q - y.crotch, te = keep * t + (1 - keep) * R * (1 - Math.exp(-t / R)); S0 = Object.freeze(Object.fromEntries(k.map((n, i) => [n, A[n] + d[i] * te]))); q0 = q; } return S0; }; })();
+    // Evaluate the hip at the final x of each point, using the width of the same ring.
+    // Taking the fuller of the two profiles left a diagonal ridge where they crossed.
+    // Fade back to the original surface at the sides and underneath the arch.
+    const blendFront = (x, z, S, sn, q, b = 0) => {
+      const h = (q - y.crotch) / big;
+      if (!pelvicFit || sn < 0 || h <= -11 || h >= 6) return z;
+      const t = smooth(0, 6, h), F = outSect(q);
+      const side = lerp(ringX(S, -1, Math.min(q, y.crotch)), F.a, t);
+      const u = clamp(Math.abs(x) / side, 0, 1);
+      const cz = S.cz * (1 - t);
+      const hip = cz + (F.df - cz) * Math.pow(1 - u ** (2 / E), E / 2);
+      const w = smooth(-11, 1.2, h) * smooth(0, 0.68, sn);
+      const thigh = S.cz + S.rz * sn;
+      const shape = lerp(lerp(thigh, hip, w), hip, b);
+      return lerp(z, shape, pelvicFit * smooth(0, 0.35, sn));
+    };
     const lower = (sgn, p, q) => {
       const qc = Math.min(q, y.crotch), S = legUp(q), pe = pEff(p, q), cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe);
       let lx = ringX(S, cs, qc, 0, sn);
       if (q > y.crotch) lx *= lerp(1, smooth(pStar, pStar + 0.07, Math.min(pe, 1 - pe)), smooth(0, 0.6, q - y.crotch));   // the two sides close on the centre plane, with no slit between them
       const L = [sgn * lx, q, hipBack(lx, S.cz + S.rz * sn - legBack(p, q), sn, q)];
-      // Taper the lower abdomen into a diagonal fold at the front of the thigh. At the back,
-      // turn the inside of the seat under without cutting across the full width of the leg.
-      if (pelvicFit && q > y.crotch - 10 * big && q < y.crotch + CAPH) {
+      if (pelvicFit && sn < 0 && q > y.crotch - 10 * big && q < y.crotch) {
         const h = (q - y.crotch) / big, u = lx / c0[1];
-        if (sn > 0) {
-          const fold = Math.exp(-(((h + 2 - 9 * u) / 3.4) ** 2));
-          const inner = 1 - smooth(0, 0.52, u);
-          L[2] -= pelvicFit * big * fill(sn, 0) * (1 - smooth(0, 6, h)) *
-            (1.5 * inner * smooth(2, -3, h) * smooth(-10, -5, h) + 0.9 * fold * smooth(0, 0.32, u) * smooth(0.96, 0.55, u));
-        } else {
-          const under = smooth(0, -3.8, h) * smooth(-10, -3.8, h);
-          L[2] += pelvicFit * under * fill(-sn, 0) * (1 - smooth(0, 0.76, u)) * 2.0 * big;
-        }
+        const under = smooth(0, -3.8, h) * smooth(-10, -3.8, h);
+        L[2] += pelvicFit * under * fill(-sn, 0) * (1 - smooth(0, 0.76, u)) * 2.0 * big;
       }
-      if (q <= y.crotch) { L[2] += frontPouch(lx, q, sn, L[2]); return L; }
+      if (q <= y.crotch) {
+        const front = blendFront(lx, L[2], S, sn, q);
+        return [L[0], q, front + frontPouch(lx, q, sn, front)];
+      }
       const T = torso(sgn * thOf(p, q), q, true), s = (q - y.crotch) / CAPH;
       if (s >= 1) return T;
       const b = blendB(p, s), X = lerp(L[0], T[0], b);
@@ -557,7 +574,9 @@ const SF = {};
       // It is added as far as the thigh's end lies on the outline (less and less towards the side), and read at softened
       // x, as hipBack reads it.
       const z = lerp(L[2], T[2], b), out = x => backOutline(softX(x, q), q);
-      return [X, q, sn < 0 ? z + pullBack(sn, q) * (out(X) - lerp(out(L[0]), out(T[0]), b)) : z + frontPouch(X, q, sn, z)];
+      if (sn < 0) return [X, q, z + pullBack(sn, q) * (out(X) - lerp(out(L[0]), out(T[0]), b))];
+      const front = blendFront(X, z, S, sn, q, b);
+      return [X, q, front + frontPouch(X, q, sn, front)];
     };
     // the front end of the strip where the two sides lie together at height q (NaN: they do not meet there; above the
     // crotch line, where it was at the crotch line)

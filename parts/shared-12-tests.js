@@ -43,6 +43,20 @@
     assertNear(Math.hypot(k1[0] - piv[0], k1[1] - piv[1]), Math.hypot(k0[0] - piv[0], k0[1] - piv[1]), 1e-6, 'the leg keeps its length');
     assert(sb.hipDrop > 5 && a.hipDrop === 0, 'the hips come down');
   }, true);
+  SewTests.add('body: smooth front across the hip and thigh join', () => {
+    for (const M of Object.values(SF.FORMS).filter(m => m.sex === 'Woman')) {
+      const b = SF.makeBody(M), c = b.y.crotch, a = b.sect(c, true).a;
+      // Across a 1 cm span, a change of slope must not pull the midpoint
+      // more than 0.35 mm off the chord. Sample both ways across the old diagonal.
+      const depth = (x, y) => b.legSurf(x, y, false);
+      for (let i = 2; i <= 8; i++) for (let y = c - 1; y <= c + 5.5; y += 0.25) {
+        const x = a * i / 10, z = depth(x, y);
+        const across = (depth(x - 0.5, y) + depth(x + 0.5, y)) / 2;
+        const up = (depth(x, y - 0.5) + depth(x, y + 0.5)) / 2;
+        assert(Math.max(Math.abs(across - z), Math.abs(up - z)) < 0.035, M.name + ': ridge at ' + x + ', ' + y);
+      }
+    }
+  });
   SewTests.add('body: a wide stance keeps the hip smooth and the inner thighs joined at the top', () => {
     for (const M of Object.values(SF.FORMS).filter(m => m.sex === 'Woman')) {
       const rest = SF.makeBody(M), c = rest.y.crotch;

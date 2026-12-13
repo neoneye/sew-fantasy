@@ -306,6 +306,22 @@ function buildFigure() {
       for (let j = 0; j < NLV; j++) if (yv(j / NLV) > y.crotch) for (const i of [0, W - 1]) { const k = j * W + i, a = j * W + (i ? W - 2 : 1), ny = ln.getY(a), nz = ln.getZ(a), l = Math.hypot(ny, nz) || 1; ln.setXYZ(k, 0, ny / l, nz / l); }
       // where the ring lies on the centre line for a stretch (the crotch, and on a man down the front under his fullness), the hidden strip there faces sideways: its points take the normal of the first point off the centre line, turned into the centre plane, or the strip's end showed as a dark seam down the front
       { const lp = lg.attributes.position, on = k => Math.abs(lp.getX(k)) < 1e-3; for (let j = 0; j < NLV; j++) if (on(j * W)) for (const dir of [1, -1]) { const i0 = dir > 0 ? 0 : W - 1; let i = i0; while (i + dir > 0 && i + dir < W - 1 && on(j * W + i + dir)) i += dir; const a = j * W + i + dir; const ny = ln.getY(a), nz = ln.getZ(a), l = Math.hypot(ny, nz) || 1; for (let m = i0; m !== i + dir; m += dir) ln.setXYZ(j * W + m, 0, ny / l, nz / l); } }
+      // As the two thighs meet, the triangles on the centre plane face sideways. Take
+      // the front slope from just outside that strip, where the triangles still have width.
+      if (b.pelvicFit) {
+        const pos = lg.attributes.position, dir = sgn, radius = 0.6;
+        for (let j = 0; j < NLV; j++) {
+          const q = yv(j / NLV), first = j * W + (sgn > 0 ? 0 : W - 1);
+          if (q < y.crotch - 4 || q > y.crotch + 2 || Math.abs(pos.getX(first)) > 1e-3) continue;
+          let a = first;
+          while (Math.abs(pos.getX(a)) < radius && Math.abs(a - first) < W / 4) a += dir;
+          const ny = ln.getY(a), nz = ln.getZ(a), l = Math.hypot(ny, nz) || 1;
+          for (let k = first; k !== a; k += dir) {
+            const w = b.pelvicFit * smooth(radius, 0, Math.abs(pos.getX(k)));
+            ln.setXYZ(k, ln.getX(k) * (1 - w), lerp(ln.getY(k), ny / l, w), lerp(ln.getZ(k), nz / l, w));
+          }
+        }
+      }
       figure.add(new THREE.Mesh(lg, skin));
       const shoe = SHOES[S.shoe] && SHOES[S.shoe].kind ? SHOES[S.shoe] : null;
       const ft = footParts(b, sgn, shoe ? shoe.heel : 0, shoe, garment && garment.legs && garment.legs.loose ? garment.legs.hem + 0.6 : Infinity, garment && S.dress !== false ? garment.legs : null); lift = sgn > 0 ? ft.lift : Math.max(lift, ft.lift) /* with the legs posed differently, the figure stands on the lower foot */; footX = Math.max(footX, ft.footX); footAt[sgn] = figFeet[sgn] = ft.at; if (b.footFrame(sgn)) { let low = Infinity; for (let yy = y.ankle + 3; yy < y.crotch; yy += 1.5) for (let i = 0; i < 24; i++) low = Math.min(low, b.leg(sgn, i / 24, yy)[1]); lift = Math.max(lift, -low); }   /* a leg bent back far enough rests on its knee or shin, not through the floor */ const sock = garment && garment.legs && garment.legs.sock && S.dress !== false ? (sockMat = sockMat || Object.assign(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { userData: { shared: true } }), sockMat.map = fabTex(fabOf('legL')), sockOpen(), sockMat) : null;   /* a stocking's foot: the figure's own foot in the stocking's cloth */ for (const g of ft.parts) { figure.add(new THREE.Mesh(g, sock && !sock.map.userData.open ? sock : skin)); if (sock && sock.map.userData.open) { const ov = new THREE.Mesh(g, sock); ov.userData.keepGeo = true; ov.renderOrder = 2; figure.add(ov); } }   // a net or lace foot: the skin's own foot, with the stocking drawn over it so the skin shows in the holes for (const m of ft.balls) figure.add(m);
