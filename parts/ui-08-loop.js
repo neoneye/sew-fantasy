@@ -43,7 +43,7 @@ function applyXray() {
   const on = S.xray && S.mode !== 'stand';
   if (skin.transparent !== on) { skin.transparent = on; skin.depthWrite = !on; skin.needsUpdate = true; }
   skin.opacity = on ? 0.16 : 1;
-  figure.traverse(o => { if (o.userData.bone) o.visible = on; });
+  figure.traverse(o => { if (o.userData.bone) o.visible = on; if (o.userData.nails) o.visible = !on; });
 }
 // seen from below, the floor and everything standing in for it get out of the way
 function setGround(cam, studio) {
