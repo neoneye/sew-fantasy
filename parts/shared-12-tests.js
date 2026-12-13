@@ -44,12 +44,13 @@
     assert(sb.hipDrop > 5 && a.hipDrop === 0, 'the hips come down');
   }, true);
   SewTests.add('body: smooth front across the hip and thigh join', () => {
-    for (const M of Object.values(SF.FORMS).filter(m => m.sex === 'Woman')) {
+    for (const M of Object.values(SF.FORMS)) {
       const b = SF.makeBody(M), c = b.y.crotch, a = b.sect(c, true).a;
       // Across a 1 cm span, a change of slope must not pull the midpoint
       // more than 0.35 mm off the chord. Sample both ways across the old diagonal.
       const depth = (x, y) => b.legSurf(x, y, false);
-      for (let i = 2; i <= 8; i++) for (let y = c - 1; y <= c + 5.5; y += 0.25) {
+      const start = M.sex === 'Man' ? 4 : 2;   // outside the male front fullness
+      for (let i = start; i <= 8; i++) for (let y = c - 1; y <= c + 5.5; y += 0.25) {
         const x = a * i / 10, z = depth(x, y);
         const across = (depth(x - 0.5, y) + depth(x + 0.5, y)) / 2;
         const up = (depth(x, y - 0.5) + depth(x, y + 0.5)) / 2;
@@ -363,6 +364,18 @@
     const corners = [[-e, -e], [e, e], [-e, e], [e, -e]].map(([u, v]) => SF.makeBody({ ...F, seatHeight: sh + u, thigh: th + v }));
     for (const p of [0.1, 0.28, 0.5, 0.72, 0.9]) for (const dy of [0.5, 1.5, 3, 5]) { const P = corners.map(b => b.lower(1, p, y + dy));
       for (const Q of P) { const d = Math.hypot(Q[0] - P[0][0], Q[2] - P[0][2]); assert(d < 1e-4, `thigh ${th.toFixed(4)} and seat height ${sh.toFixed(4)} together: the surface jumps ${d.toFixed(4)} cm at p ${p}, ${dy} above the crotch`); } }
+  });
+  SewTests.add('aerobics: male leotard closes under the arch without pulling apart in a wide stance', () => {
+    for (const M of Object.values(SF.FORMS).filter(m => m.sex === 'Man')) {
+      const b = SF.makeBody({ ...M, stance: 60 }), c = b.y.crotch;
+      const { front, back } = SF.buildGarment('aerobicsset', b, {}).byId;
+      for (let i = 0; i <= 20; i++) {
+        const a = front.at(i / 20, 0), z = back.at(1 - i / 20, 0);
+        assert(Math.hypot(...SF.vec.sub(a, z)) < 0.05, M.name + ': front and back meet');
+        assert(Math.abs(a[0]) < b.gapH, M.name + ': seam fits between the tights');
+        assert(a[1] < c - b.frontMeet && a[1] > c - b.frontMeet - 1, M.name + ': seam follows the arch');
+      }
+    }
   });
   SewTests.add('aerobics: leotard tapers into a shared seam under the tights in a wide stance', () => {
     for (const [form, stance, leg] of [['w', 60, 12], ['w', 0, 4], ['wl', 75, 16], ['campbell', 60, 12]]) {

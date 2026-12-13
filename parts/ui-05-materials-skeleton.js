@@ -310,15 +310,30 @@ function buildFigure() {
       // the front slope from just outside that strip, where the triangles still have width.
       if (b.pelvicFit) {
         const pos = lg.attributes.position, dir = sgn, radius = 0.6;
+        const male = b.M.sex === 'Man', end = y.crotch - b.frontMeet;
         for (let j = 0; j < NLV; j++) {
-          const q = yv(j / NLV), first = j * W + (sgn > 0 ? 0 : W - 1);
-          if (q < y.crotch - 4 || q > y.crotch + 2 || Math.abs(pos.getX(first)) > 1e-3) continue;
+          const q = yv(j / NLV), start = j * W + (sgn > 0 ? 0 : W - 1);
+          let first = start;
+          if (q < (male ? end - 3 : y.crotch - 4) || q > y.crotch + 2) continue;
+          if (male && q < y.crotch) {
+            // The ring meets the centre further round the thigh. Ease the normals
+            // under the arch before the two sides touch, where the grid folds back.
+            while (Math.abs(first - start) < W / 4) {
+              const x = Math.abs(pos.getX(first));
+              if (x < 1e-3) break;
+              const w = smooth(3.5, 1.3, x) * smooth(0, 4, pos.getZ(first) - pos.getZ(start)) * smooth(end - 3, end, q);
+              ln.setXYZ(first, (1 - w) * ln.getX(first), lerp(ln.getY(first), -1, w), (1 - w) * ln.getZ(first));
+              first += dir;
+            }
+          }
+          if (Math.abs(pos.getX(first)) > 1e-3) continue;
           let a = first;
           while (Math.abs(pos.getX(a)) < radius && Math.abs(a - first) < W / 4) a += dir;
           const ny = ln.getY(a), nz = ln.getZ(a), l = Math.hypot(ny, nz) || 1;
           for (let k = first; k !== a; k += dir) {
             const w = b.pelvicFit * smooth(radius, 0, Math.abs(pos.getX(k)));
-            ln.setXYZ(k, ln.getX(k) * (1 - w), lerp(ln.getY(k), ny / l, w), lerp(ln.getZ(k), nz / l, w));
+            const under = first !== start ? smooth(1.5, 0, pos.getZ(k) - pos.getZ(first)) : 0;
+            ln.setXYZ(k, ln.getX(k) * (1 - w), lerp(ln.getY(k), lerp(ny / l, -1, under), w), lerp(ln.getZ(k), nz / l * (1 - under), w));
           }
         }
       }

@@ -60,6 +60,7 @@
   const aerobicsHalf = 2.3;   // half-width at the seam, before the cloth draws in between the thighs
   function aerobicsOpenings(body, shell, yLeg) {
     const c = body.y.crotch, a = body.sect(c, true).a, seam = angOut(shell, c, aerobicsHalf, false);
+    const fullness = body.M.sex === 'Man' ? body.pouchK : 0;
     const heights = [c - SWIM_U, c - 4, c, lerp(c, yLeg, 0.45), yLeg];
     const curve = (back, angles) => {
       const cut = SF.pchip(heights, angles);
@@ -68,7 +69,7 @@
       return q => lerp(full(q), cut(q), body.pelvicFit);
     };
     return {
-      front: curve(false, [seam, seam, angOut(shell, c, 0.19 * a, false), 0.51, PI / 2]),
+      front: curve(false, [seam, seam + 0.11 * fullness, angOut(shell, c, (0.19 + 0.09 * fullness) * a, false), 0.51 + 0.04 * fullness, PI / 2]),
       back: curve(true, [seam, seam + 0.025, angOut(shell, c, 0.35 * a, true), 0.96, PI / 2])
     };
   }
@@ -78,9 +79,22 @@
   function fitAerobics(body, top, low) {
     const c = body.y.crotch, mid = body.legSect(c).cz, base = top.pieces.find(p => p.id === 'front').chart;
     const narrow = clamp((body.gapH - 0.42) / aerobicsHalf, 0.15, 0.75);   // allow for the tights inside each leg
+    const male = body.M.sex === 'Man';
     const worn = (th, q) => {
       if (q >= c) return base.f(th, q);
-      const t = clamp((c - q) / SWIM_U, 0, 1), P = base.f0(th, c);
+      const t = clamp((c - q) / SWIM_U, 0, 1);
+      if (male) {
+        // Follow the longer front of the swimsuit, then bring the back down
+        // to the same seam. The middle of the seam stays between the legs.
+        const P = base.f0(th, q);
+        const back = Math.cos(th) < 0, seam = base.f0(back ? PI - th : th, c)[0] * narrow;
+        const drop = Math.min(7.5, body.frontMeet + 0.6);
+        const w = smooth(back ? 0.15 : 0.65, 1, t);
+        P[0] = lerp(P[0], seam, w);
+        P[1] = lerp(P[1], c - lerp(3, drop, body.pouchK), w);
+        return lerp3(P, body.poseLeg(P[0] < 0 ? -1 : 1, P), lerp(1, smooth(0, 3, Math.abs(P[0])), w));
+      }
+      const P = base.f0(th, c);
       const x = P[0] * lerp(1, narrow, 1 - (1 - t) ** 2);
       const dip = 2.45 + 0.23 * smooth(0, 1.4, Math.abs(x)) * smooth(0, 0.45, t);
       const y = c - dip * (1 - (1 - t) ** 3);
@@ -96,9 +110,9 @@
       if (p.chart !== base) continue;
       p.chart = chart;
       if (p.id === 'gusset') { p.nu = 12; p.nv = 18; }
-      else { p.nu = 40; p.nv = 68; }
+      else { p.nu = 40; p.nv = male ? 100 : 68; }
     }
-    for (const p of low.pieces) if (p.id === 'legL' || p.id === 'legR') { p.nu = 64; p.nv = 104; }
+    for (const p of low.pieces) if (p.id === 'legL' || p.id === 'legR') { p.nu = 64; p.nv = male ? 152 : 104; }
   }
 
   // Aerobics set: a high-cut tank leotard worn over shiny footed tights, a narrow elastic belt, and knitted leg warmers pushed

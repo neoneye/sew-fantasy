@@ -214,8 +214,9 @@ const SF = {};
     const H = M.height;
     /* On a very tall figure the pelvis rounds in over a greater height, as everything else on it is larger. Up to 190 cm it is the standard 6 cm. */
     const big = Math.max(1, H / 190), CAPH = 6 * big;
-    // The female shape blends back to the existing full-front geometry as the fullness slider comes in.
-    const pelvicFit = M.sex === 'Woman' ? 1 - smooth(0, 0.6, M.pouch ?? 0) : 0;
+    // Both sets of presets use the smooth hip. Preserve the transition on custom female forms.
+    const male = M.sex === 'Man', maleDrop = 5.6;
+    const pelvicFit = male ? 1 : M.sex === 'Woman' ? 1 - smooth(0, 0.6, M.pouch ?? 0) : 0;
     M.inseam = clamp(M.inseam, 0.41 * H, 0.56 * H);
     const y = {};
     y.crotch = M.inseam; y.neck = 0.86 * H;
@@ -362,6 +363,14 @@ const SF = {};
     // under the fullness, went from held to swung within 3 cm and tore; the outline's edge is soft for the same reason.
     const man = { k: 0, meet: 0, E: null, cz: 0 }, ZH = 5.9;
     const hipNear = P => { const x = P[0]; let d = Math.hypot(x, Math.min(0, P[1] - y.crotch));   // distance from the centre line above the crotch, and from the crotch bridge below it
+      if (male) {
+        // Keep the wider front stationary while the leg turns. Let the back of
+        // the thigh start moving higher, with a gradual transition through depth.
+        const front = man.k * smooth(-5, 5, P[2] - man.cz);
+        const side = smooth(3 * front, pivX * 1.35, Math.abs(x));
+        const down = smooth(2.2, 11, (y.crotch - P[1] - maleDrop * front) / big);
+        return lerp(side, 1, down);
+      }
       if (man.k > 0) { const E = man.E, dy = P[1] - E.cy, rx = lerp(E.rxDn, E.rxUp, smooth(-E.dn, E.up, dy)), r2 = (x / rx) ** 2 + (dy / (dy > 0 ? E.up : E.dn)) ** 2,
           dH = Math.hypot(x * (1 - smooth(-0.8, 0.5, 1 - r2)), Math.min(0, P[1] - y.crotch + man.meet)), dZ = Math.max(0, man.cz + ZH - P[2]);
         d = lerp(d, Math.min(d, Math.hypot(dH, dZ)), man.k); }
@@ -451,7 +460,7 @@ const SF = {};
     const softX = (x, yy) => { const A = outSect(yy).a; return Math.sign(x) * A * softR(Math.abs(x) / A); };
     // The front of a man's crotch is full, as a shop mannequin's is: a rounded mound at the centre front (pouchE), its
     // fullest 3.5 cm under the crotch line, pouch centimetres in front of the front at the crotch line. It is half an ellipsoid,
-    // a little wider low down; upwards it runs out on the lower belly by the top of the thighs (CAPH: the torso above is
+    // tapered below on the male presets. Upwards it runs out on the lower belly by the top of the thighs (CAPH: the torso above is
     // untouched), and downwards it turns under a little below where his thighs stop meeting in front (the arch is lower
     // there on a man, below). The body comes forward to the mound only where the mound lies in front of it, with a
     // rounded crease of width k: narrow low down, wide up the belly so the top runs smoothly into it. (Added on top of the
@@ -460,7 +469,7 @@ const SF = {};
     // the ring at depth z comes forward (e: the cloth's ease over the body): all of it round the front, none round the
     // back, and over the strip under the crotch from none at its middle to all at its front. It eases in from nothing as
     // the slider leaves 0, so a little is a little. A woman has none (pouch 0).
-    const pouchP = clamp(M.pouch ?? 0, 0, 3), pouchW = 0.24 * sect(y.crotch, true).a, pouchK = pouchP > 0 ? smooth(0, 0.6, pouchP) : 0;   // pouchK: how far it has come in, so that from nothing nothing jumps
+    const pouchP = clamp(M.pouch ?? 0, 0, 3), pouchW = (male ? 0.32 : 0.24) * sect(y.crotch, true).a, pouchK = pouchP > 0 ? smooth(0, 0.6, pouchP) : 0;   // pouchK: how far it has come in, so that from nothing nothing jumps
     let pouchE = null, frontMeet = 0;   // { cy, top, rxDn, rxUp, up, dn, rz, k }, filled in below once the ring is known; how far under the crotch line a man's thighs meet in front
     const pouch = (x, yy, e = 0) => { if (!pouchE) return -Infinity; const E = pouchE, dy = yy - E.cy, rx = lerp(E.rxDn, E.rxUp, smooth(-E.dn, E.up, dy)), r2 = (x / rx) ** 2 + (dy / (dy > 0 ? E.up : E.dn)) ** 2;
       return E.top + e - E.rz * (r2 < 0.75 ? 1 - Math.sqrt(1 - r2) : r2 - 0.25); };   // a half ellipsoid to three quarters of the way out, then falling away at the slope it has there (an ellipsoid's edge drops straight down, and the blend took that up as a rim)
@@ -471,7 +480,7 @@ const SF = {};
     // centre line apexDrop centimetres further down, so the arch between the legs is that much lower in front, behind the
     // fullness (behind and at the back it is as it was). Left where a woman's is, its top showed under the fullness as her
     // notch.
-    const apexDrop = 7 * pouchK, dropAt = sn => sn > 0 && apexDrop > 0 ? apexDrop * smooth(0.1, 0.7, sn) : 0;
+    const apexDrop = (male ? maleDrop : 7) * pouchK, dropAt = sn => sn > 0 && apexDrop > 0 ? apexDrop * smooth(0.1, 0.7, sn) : 0;
     const fill = (t, sharp) => sharp ? Math.min(1, t * sharp) : smooth(0, 0.75, t);
     // how fully the body's thigh takes the hip's back outline (sn < 0)
     const pullBack = (sn, yy) => smooth(y.crotch - 9, y.crotch + 1, yy) * fill(-sn, 0);
@@ -503,11 +512,11 @@ const SF = {};
       const h = Math.min(0, q - y.crotch) / (2.2 * big);
       return lerp(shift, width * Math.exp(-h * h), pelvicFit);
     };
-    // the ring meets the centre plane tangentially (a rounded lip), not at an angle, which showed as a pinched crease
-    // On a man, round the front, the thighs swell in to meet apexDrop lower and over a shorter height (archF of it), so
-    // where they curve in towards each other lies up under his fullness and does not show below it as the dark V of a
-    // woman's crotch.
-    const archF = 0.4, shiftAt = (q, sn) => { const w = sn > 0 && apexDrop > 0 ? smooth(0.1, 0.7, sn) * pouchK : 0; if (w <= 0) return shiftIn(q);
+    // Lower the same rounded arch at the front. Compressing the transition
+    // vertically left a shelf across both inner thighs on the male presets.
+    const archF = 0.4, shiftAt = (q, sn) => {
+      if (male) return shiftIn(q + dropAt(sn));
+      const w = sn > 0 && apexDrop > 0 ? smooth(0.1, 0.7, sn) * pouchK : 0; if (w <= 0) return shiftIn(q);
       const h = archH * lerp(1, archF, w), t = clamp((q - (y.crotch - apexDrop * w - h)) / h, 0, 1); return (gapH + inF * legTop.rx) * t * t * (3 - 2 * t); };
     const ringX = (S, cs, q, lo = 0, sn = 0) => { const d = S.cx - S.rx * cs - shiftAt(q, sn) * smooth(0, 0.45, cs) + 0.5 - lo; return lo + (d <= 0 ? 0 : d * d / (d + 0.5)); };
     // angle round the hip section for ring position p: at the crotch line the part of the ring lying on the centre
@@ -590,7 +599,7 @@ const SF = {};
       while (yb > y.crotch - 3 * apexDrop && stripEnd(yb - 0.1) === stripEnd(yb - 0.1)) yb -= 0.1;
       frontMeet = y.crotch - yb;
       const top = front(y.crotch) + pouchP + 1 /* the crease, 2 cm wide there, takes half of that off */, up = y.crotch + CAPH - 0.5 - cy;
-      pouchE = { cy, top, rxDn: 1.5 * pouchW, rxUp: 1.2 * pouchW, up, dn: Math.max(1.5, cy - yb + 0.5), rz: Math.max(4, (top - front(yb) + 2) / 0.75),
+      pouchE = { cy, top, rxDn: (male ? 0.94 : 1.5) * pouchW, rxUp: 1.2 * pouchW, up, dn: Math.max(1.5, cy - yb + 0.5), rz: male ? 7 : Math.max(4, (top - front(yb) + 2) / 0.75),
         k: yy => lerp(2, 6, smooth(y.crotch - 1, cy + up * 0.85, yy)) };   // the crease round it: 2 cm wide low down, easing out to 6 cm up the belly, so its top runs smoothly into it
       Object.assign(man, { k: pouchK, meet: frontMeet, E: pouchE, cz: legSect(y.crotch).cz });
     }
