@@ -55,11 +55,57 @@
   }
   const bagOp = () => ({ name: 'Make the bum bag', machine: 'lock', seam: 'topstitch', lay: true, selfEdged: true, bring: ['bagBelt', 'bagPouch'], joins: [J('bagBelt.endA', 'bagBelt.endB', 0.3)], parts: [{ name: 'Back of the pouch', n: 1, w: 26, h: 14 }, { name: 'Zip, 20 cm', n: 1, w: 3, h: 20 }, { name: 'Side-release buckle', n: 1, w: 4, h: 6 }], note: 'A pouch of coated nylon with a zip across its top, sewn to a belt of webbing that closes with a plastic buckle at the back. It is worn in front, over everything else.' });
 
+  // Cut the openings from the seam underneath, with more coverage over the seat. The ordinary
+  // swimsuit starts its flare at the inseam, leaving a straight strip for the last 10 cm.
+  const aerobicsHalf = 2.3;   // half-width at the seam, before the cloth draws in between the thighs
+  function aerobicsOpenings(body, shell, yLeg) {
+    const c = body.y.crotch, a = body.sect(c, true).a, seam = angOut(shell, c, aerobicsHalf, false);
+    const heights = [c - SWIM_U, c - 4, c, lerp(c, yLeg, 0.45), yLeg];
+    const curve = (back, angles) => {
+      const cut = SF.pchip(heights, angles);
+      if (body.pelvicFit === 1) return cut;
+      const full = legCurve(body, shell, c, yLeg, back ? 0.85 : 2.3);
+      return q => lerp(full(q), cut(q), body.pelvicFit);
+    };
+    return {
+      front: curve(false, [seam, seam, angOut(shell, c, 0.19 * a, false), 0.51, PI / 2]),
+      back: curve(true, [seam, seam + 0.025, angOut(shell, c, 0.35 * a, true), 0.96, PI / 2])
+    };
+  }
+
+  // Wrap the leotard under the tights. Both halves turn into the same seam at mid-depth.
+  // The edges sit a little lower than the centre, following the arch between the thighs.
+  function fitAerobics(body, top, low) {
+    const c = body.y.crotch, mid = body.legSect(c).cz, base = top.pieces.find(p => p.id === 'front').chart;
+    const narrow = clamp((body.gapH - 0.42) / aerobicsHalf, 0.15, 0.75);   // allow for the tights inside each leg
+    const worn = (th, q) => {
+      if (q >= c) return base.f(th, q);
+      const t = clamp((c - q) / SWIM_U, 0, 1), P = base.f0(th, c);
+      const x = P[0] * lerp(1, narrow, 1 - (1 - t) ** 2);
+      const dip = 2.45 + 0.55 * smooth(0, 1.4, Math.abs(x)) * smooth(0, 0.45, t);
+      const y = c - dip * (1 - (1 - t) ** 3);
+      const z = lerp(P[2], mid, t * (0.22 + 0.78 * t));
+      const fit = body.poseLeg(x < 0 ? -1 : 1, [x, y, z]);
+      return body.pelvicFit === 1 ? fit : lerp3(base.f(th, q), fit, body.pelvicFit);
+    };
+    // Share the surface with the lining. Sample both layers closely enough to keep the larger
+    // triangles across the hip from cutting through one another.
+    const chart = { ...base, f: worn };
+    for (const p of top.pieces) {
+      if (p.chart !== base) continue;
+      p.chart = chart;
+      if (p.id === 'gusset') { p.nu = 12; p.nv = 18; }
+      else { p.nu = 40; p.nv = 68; }
+    }
+    for (const p of low.pieces) if (p.id === 'legL' || p.id === 'legR') { p.nu = 64; p.nv = 104; }
+  }
+
   // Aerobics set: a high-cut tank leotard worn over shiny footed tights, a narrow elastic belt, and knitted leg warmers pushed
   // down round the ankles. Three garments and a belt in one; each keeps its own pieces and its own steps.
   function aerobics(body, fit) {
     const y = body.y, TIGHTS = { cloth: 'spandex', print: 'solid', colour: '#2a8fd6' }, WARM = { cloth: 'ribknit', print: 'solid', colour: '#f2d21f' }, BELT = { cloth: 'shinyribbon', print: 'solid', colour: '#f2d21f' };
-    const top = swimsuit(body, { leg: fit.leg, neck: fit.neck, back: fit.back, zip: 0 }), low = hosiery(body, { rise: 1 }, { tights: true });
+    const top = swimsuit(body, { leg: fit.leg, neck: fit.neck, back: fit.back, zip: 0 }, { openings: body.pelvicFit ? aerobicsOpenings : null }), low = hosiery(body, { rise: 1 }, { tights: true });
+    if (body.pelvicFit) fitAerobics(body, top, low);
     for (const p of low.pieces) { p.fab = TIGHTS; p.name = p.id === 'band' ? 'Waist elastic of the tights' : 'Tights: ' + p.name.toLowerCase(); }
     for (const p of top.pieces) { p.layer = (p.layer || 0) + 0.3; }   /* the leotard lies over the tights */
     for (const q of low.ops) q.name = q.name + ' (tights)';

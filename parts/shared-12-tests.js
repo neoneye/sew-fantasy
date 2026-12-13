@@ -350,6 +350,27 @@
     for (const p of [0.1, 0.28, 0.5, 0.72, 0.9]) for (const dy of [0.5, 1.5, 3, 5]) { const P = corners.map(b => b.lower(1, p, y + dy));
       for (const Q of P) { const d = Math.hypot(Q[0] - P[0][0], Q[2] - P[0][2]); assert(d < 1e-4, `thigh ${th.toFixed(4)} and seat height ${sh.toFixed(4)} together: the surface jumps ${d.toFixed(4)} cm at p ${p}, ${dy} above the crotch`); } }
   });
+  SewTests.add('aerobics: leotard tapers into a shared seam under the tights in a wide stance', () => {
+    for (const [form, stance, leg] of [['w', 60, 12], ['w', 0, 4], ['wl', 75, 16], ['campbell', 60, 12]]) {
+      const b = SF.makeBody({ ...SF.FORMS[form], stance }), c = b.y.crotch;
+      const { front, back } = SF.buildGarment('aerobicsset', b, { leg }).byId;
+      for (let i = 0; i <= 20; i++) {
+        const a = front.at(i / 20, 0), z = back.at(1 - i / 20, 0);
+        assert(Math.hypot(...SF.vec.sub(a, z)) < 0.05, form + ': front and back meet');
+        assert(a[1] > c - 3.4 && a[1] < c - 2, form + ': seam follows the arch');
+      }
+      for (const p of [front, back]) {
+        let half = Math.abs(p.at(0, 0)[0]);
+        assert(half < b.gapH + 0.2, form + ': seam fits between the thighs');
+        for (let j = 1; j < p.nv; j++) {
+          const [x, y] = p.at(0, j / p.nv);
+          if (y > c + 4) break;
+          assert(Math.abs(x) > half - 0.05, form + ': no outward flare under the leg opening');
+          half = Math.abs(x);
+        }
+      }
+    }
+  });
   SewTests.add('swimwear: front and back meet under the crotch, with no gap', () => {
     const figs = Object.values(SF.FORMS).concat(Object.values(SF.EXTREMES), [{ ...SF.FORMS.w, inseam: 96 }, { ...SF.FORMS.m, height: 171, inseam: 77.3 }]);   // the last two put the crotch line off the half-centimetre grid
     for (const [f, M] of figs.entries()) for (const [id, fr, bk] of [['redtankswimsuit', 'front', 'back'], ['polkadotbikini', 'botF', 'botB']]) {

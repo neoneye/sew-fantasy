@@ -312,7 +312,9 @@
   function swimsuit(body, fit, o = {}) {   // o.front: the front panel's own fabric
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body);
     const yK = y.crotch - SWIM_U, yLeg = y.hip + fit.leg, yU = y.armpit - 3, ST = strapTop(body, shell, yU, o.st), yT = ST.yA, yS = yT, rise = lerp(y.shoulder, y.neck, 0.68) - yT;
-    const lcF = legCurve(body, shell, y.crotch, yLeg, o.legF || 2.3), lcB = legCurve(body, shell, y.crotch, yLeg, 0.85);
+    const openings = o.openings && o.openings(body, shell, yLeg);
+    const lcF = openings ? openings.front : legCurve(body, shell, y.crotch, yLeg, o.legF || 2.3);
+    const lcB = openings ? openings.back : legCurve(body, shell, y.crotch, yLeg, 0.85);
     const nF = ST.neckF(Math.max(1.5, fit.neck - rise)), nB = ST.neckB(Math.max(1.5, fit.back - rise)), ynF = o.neck ? o.neck(ST, shell, fit) : (th => nF(th)), ynB = th => nB(th - PI);
     const fr = (a, b) => [frac(a, yK, yT), frac(b, yK, yT)];
     const segs = { legR: ['L', ...fr(yK, yLeg)], sideR: ['L', ...fr(yLeg, yU)], armR: ['L', ...fr(yU, yS)], legL: ['R', ...fr(yK, yLeg)], sideL: ['R', ...fr(yLeg, yU)], armL: ['R', ...fr(yU, yS)], crotch: ['B', 0, 1], neck: ['T', 0, 1] };
