@@ -9,11 +9,13 @@
 // (s outwards from the nose, t up, from the middle of the eye), so their edges stay sharp, or as soft as the look wants.
 
 // Eyes. a, hu, hl: the opening's half-width and how far its top and bottom lie from the middle; iris: the iris colour and
-// irisR its radius; lash, lowLash: the lashes' length above and below; painted: a flat, painted eye with a white catchlight;
+// irisR its radius; lash, lowLash: the lashes' length above and below (dens: how close the upper ones are, strip: on a band
+// glued along the lid, as false lashes are); painted: a flat, painted eye with a white catchlight;
 // slit: a cat's pupil; metal, black: the whole eye chrome or black glass; closed: the lids shut.
 const EYES = {
   none: { name: 'None: empty sockets' },
   natural: { name: 'Natural eyes', hu: 0.046, hl: 0.031, iris: '#6a4426', irisR: 0.052, lash: 0.042, lowLash: 0.014 },
+  falselashes: { name: 'Natural eyes, long false lashes', hu: 0.046, hl: 0.031, iris: '#5a3a22', irisR: 0.052, lash: 0.072, lowLash: 0.016, dens: 1.3, strip: true },
   doll: { name: 'Big doll eyes, long lashes', a: 0.12, hu: 0.07, hl: 0.047, iris: '#3c7fbf', irisR: 0.066, lash: 0.07, lowLash: 0.026, pupil: 0.5 },
   painted: { name: 'Painted mannequin eyes', iris: '#41657f', irisR: 0.054, painted: true, lash: 0, lowLash: 0 },
   closed: { name: 'Closed eyes', closed: true, lash: 0.045 },
@@ -210,7 +212,7 @@ function lashMat() {
   m.customProgramCacheKey = () => 'lash';
   return (LASH_MAT = m);
 }
-function lashGeo(r, sx, upper, L) {
+function lashGeo(r, sx, upper, L, dens = 1) {
   const NU = 56, NW = 8, W = NU + 1, pos = new Float32Array(W * (NW + 1) * 3), uv = new Float32Array(W * (NW + 1) * 2), idx = [];
   for (let i = 0; i <= NU; i++) {
     const u = i / NU, th = upper ? lerp(0.04, PI - 0.3, u) : lerp(-0.08, -PI + 0.5, u), B = eyB(r, th), rl = Math.hypot(B[0], B[1]) || 1, rad = [B[0] / rl, B[1] / rl];
@@ -219,7 +221,7 @@ function lashGeo(r, sx, upper, L) {
     const dir = upper ? [rad[0] * 0.55, rad[1] * 0.3 + 0.2, 0.78] : [rad[0] * 0.4, rad[1] * 0.4 - 0.25, 0.75], curl = upper ? [rad[0] * 0.25, 0.95, -0.45] : [rad[0] * 0.2, -0.35, 0.1];
     for (let k = 0; k <= NW; k++) { const w = k / NW, q = 3 * (k * W + i);
       pos[q] = sx * (r.ex + s0 + lk * (w * dir[0] + w * w * curl[0])); pos[q + 1] = r.ey + t0 + lk * (w * dir[1] + w * w * curl[1]); pos[q + 2] = z0 + lk * (w * dir[2] + w * w * curl[2]);
-      uv[2 * (k * W + i)] = u * (L / 0.06) * (upper ? 1 : 0.7); uv[2 * (k * W + i) + 1] = w; }
+      uv[2 * (k * W + i)] = u * (L / 0.06) * (upper ? dens : 0.7); uv[2 * (k * W + i) + 1] = w; }
   }
   for (let k = 0; k < NW; k++) for (let i = 0; i < NU; i++) { const a = k * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, b, d, a, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('lash', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
@@ -360,7 +362,8 @@ function buildEyes(o) {
       // the eyeball, then the lids round it; shut eyes show no eyeball, only the line where the lids meet
       if (!it.closed) G.add(new THREE.Mesh(eyeGeo(r, sx), eyeMat(S.eyes)));
       G.add(new THREE.Mesh(eyeGrid(r, sx, (s, t, dr, v) => eyLidZ(r, sx, s, t, dr, v)), skin));
-      if (lashL > 0) G.add(new THREE.Mesh(lashGeo(r, sx, true, lashL * (it.closed ? 0.8 : 1)), lashMat()));
+      if (lashL > 0) G.add(new THREE.Mesh(lashGeo(r, sx, true, lashL * (it.closed ? 0.8 : 1), it.dens || 1), lashMat()));
+      if (it.strip) { const pts = []; for (let i = 0; i <= 40; i++) { const th = lerp(0.1, PI - 0.36, i / 40), B = eyB(r, th), rl = Math.hypot(B[0], B[1]) || 1, s0 = B[0] * (1 + 0.003 / rl), t0 = B[1] * (1 + 0.003 / rl); pts.push([sx * (r.ex + s0), r.ey + t0, eyLidZ(r, sx, s0, t0, 0.003, 0.02) + 0.002]); } G.add(new THREE.Mesh(hwCord(pts, 0.0045), new THREE.MeshStandardMaterial({ color: '#120e10', roughness: 0.5 }))); }   // the false lashes' band, along the lid
       if (it.lowLash && !it.closed) G.add(new THREE.Mesh(lashGeo(r, sx, false, it.lowLash), lashMat()));
     }
     if (sh.c || ln.c) { const m = new THREE.Mesh(eyeGrid(r, sx, (s, t, dr, v) => (r.eyes ? Math.max(f(s, t), eyLidZ(r, sx, s, t, dr, v)) : f(s, t)) + 0.0018), emMat()); m.renderOrder = 1; G.add(m); }

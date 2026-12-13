@@ -396,22 +396,24 @@ function buildFigure() {
     const hooded = S.dress && garment && Object.keys(garment.byId || {}).some(id => /^hood/i.test(id));   // under a hood worn up the hair is tucked away: only the hairline shows
     const hw = HEADWEAR[S.hat] && !(hooded && !HEADWEAR[S.hat].cover) ? buildHeadwear(S.hat, { hr, hy, hq, neck, hair: S.hair.style !== 'none', eyes: S.eyes !== 'none' && !!EYES[S.eyes] }) : null;
     if (hw) { head.add(hw.G); if (hw.hideEars) for (const e of hm.children) e.visible = false; }
-    if (!(hw && HEADWEAR[S.hat].noGlasses)) { const gl = buildGlasses(S.glasses, { hr, hy, hq, under: hw ? HEADWEAR[S.hat].under : 0 }); if (gl) head.add(gl.G); }   // glasses: left off under the full-face helmet
+    if (!(hw && HEADWEAR[S.hat].noGlasses)) { const gl = buildGlasses(S.glasses, { hr, hy, hq, under: hw ? HEADWEAR[S.hat].under : 0, hair: S.hair.style !== 'none' }); if (gl) head.add(gl.G); }   // glasses: left off under the full-face helmet
     { const lp = buildLipstick(S.lips, { hr, hy, hq, shade: S.lipC }); if (lp) head.add(lp); }   // lipstick, on the head's own lips (under a mask or helmet it is simply hidden)
     { const ey = buildEyes({ hr, hy, hq }); if (ey) head.add(ey); }   // eyes, eyebrows, eyeshadow and eyeliner
-    { const fc = buildFace({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (fc) head.add(fc); }
+    { const fc = buildFace({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (fc) head.add(fc); }   // blush and contour, face details, facial hair
     addEarrings(hm, hr, hq.hEar);   // on the ears, so hidden with them
-    { const pc = buildPiercings({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (pc) head.add(pc); }   // blush and contour, face details, facial hair
+    { const pc = buildPiercings({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (pc) head.add(pc); }   // piercings
     const skel = (S.xrayKind === 'robot' ? buildRobot : buildSkeleton)(b, head, hr, hy, footAt); skel.userData.bone = true; figure.add(skel);
     head.rotation.set(-S.headNod * PI / 180, S.headTurn * PI / 180, 0, 'YXZ'); head.scale.setScalar((b.M.head ?? 100) / 100); figure.add(head);
+    let locks = null;
     if (S.hair.style !== 'none' && HEAD_BASE && !(hw && hw.hideHair)) {
       // how far the neck, shoulders and body reach at each height and bearing, for the hair to lie on
       const yLow = Math.max(y.crotch, yTopN - 95), NY = Math.ceil((yTopN - yLow) / 1.5) + 1, NB = 64, tab = new Float32Array(NY * NB);
       for (let j = 0; j < NY; j++) { const yy = Math.min(yTopN, yLow + j * 1.5); for (let i = 0; i < 160; i++) { const P = vt(-PI + TAU * i / 160, yy), r = Math.hypot(P[0], P[2]), k = j * NB + Math.min(NB - 1, Math.floor((Math.atan2(P[0], P[2]) + PI) / TAU * NB)); if (r > tab[k]) tab[k] = r; } for (let i = 0; i < NB; i++) if (!tab[j * NB + i]) tab[j * NB + i] = tab[j * NB + (i + 1) % NB] || tab[j * NB + (i + NB - 1) % NB]; }
       const bodyAt = (th, yy) => { const fj = clamp((yy - yLow) / 1.5, 0, NY - 1), j0 = Math.floor(fj), j1 = Math.min(NY - 1, j0 + 1), i = Math.min(NB - 1, Math.floor((th + PI) / TAU * NB)); return lerp(tab[j0 * NB + i], tab[j1 * NB + i], fj - j0); };
       const hh = buildHair(S.hair, { hr, hy, hs: hq.head, hq, pos: head.position.clone(), quat: head.quaternion.clone(), bodyAt, yTop: yTopN, yLow, hooded, hat: hw && hw.hat });
-      head.add(hh.cap); if (hooded) hh.locks.geometry.dispose(); else figure.add(hh.locks);
+      head.add(hh.cap); if (hooded) hh.locks.geometry.dispose(); else { figure.add(hh.locks); locks = hh.locks; }
     }
+    if (HEADWEAR[S.hat] && HEADWEAR[S.hat].veil && !hooded && HEAD_BASE) figure.add(buildVeil({ head, locks, vt, y, turn: S.headTurn }));   // a veil hangs over all of it
   } else buildStand(b, y0);
   if (S.mode !== 'stand') { const pr = Math.max(30, footX + 20), plate = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr + 0.3, 0.16, 64), dark); plate.position.y = 0.08 - lift; /* a thin plate: the figure stands at floor level, so a thick one swallowed the soles and the feet of the heels */ plate.userData.floor = true; figure.add(plate); }
   turnG.position.y = lift;   // heels raise the whole figure

@@ -206,6 +206,26 @@ const HEADWEAR = {
       return [Math.max(0, mm) * rim(th), yb + hh * hc]; }), m.beret));
     const st = new THREE.Mesh(new THREE.CylinderGeometry(c(0.2), c(0.3), c(1.4), 10), m.beret); st.position.set(0, Ytop + c(0.6), 0); G.add(st);   // the little stalk in the middle
   } },
+  birdcage: { name: 'Black birdcage veil and a little felt hat', build(o) {
+    const { rad, c, G } = o, NT = 120, NY = 48, T0 = -2.2, T1 = 2.2, Y0 = -0.5, Y1 = 1.0, R = new Float32Array(NT * NY);
+    // the head's outline in each level slice (how far out it reaches at each bearing), and the net laid round it as a stiff
+    // net stands: at each bearing as far out as the head reaches anywhere near it, so it bridges the eyes and the nose
+    for (let j = 0; j < NY; j++) { const yy = lerp(Y0, Y1, j / (NY - 1)); for (let i = 0; i < NT; i++) { const th = lerp(T0, T1, i / (NT - 1)), ph = hwPhB(rad, () => yy, th); R[j * NT + i] = rad(th, ph) * Math.sin(ph); } }
+    const Rat = (th, yy) => { const fi = clamp((th - T0) / (T1 - T0) * (NT - 1), 0, NT - 1), fj = clamp((yy - Y0) / (Y1 - Y0) * (NY - 1), 0, NY - 1), i = Math.min(NT - 2, Math.floor(fi)), j = Math.min(NY - 2, Math.floor(fj)), a = fi - i, b = fj - j; return lerp(lerp(R[j * NT + i], R[j * NT + i + 1], a), lerp(R[(j + 1) * NT + i], R[(j + 1) * NT + i + 1], a), b); };
+    const reach = (th, yy) => { let m = 0; for (let d = -0.6; d <= 0.6001; d += 0.05) m = Math.max(m, Rat(th + d, yy) * Math.cos(d)); for (const dy of [-0.08, 0.08]) m = Math.max(m, Rat(th, yy + dy)); return m; };
+    const A = 1.5, yT = s => 0.62 + 0.22 * s * s, yB = s => -0.24 + 0.32 * s * s, gl = S.glasses && S.glasses !== 'none' ? c(1) : 0;   // from the forehead to the tip of the nose, rising to the temples
+    const g = gridGeo(110, 36, (u, v) => { const s = lerp(-1, 1, u), th = s * A, yy = lerp(yT(s), yB(s), v), r = reach(th, yy) + c(0.5 + (o.hair ? 0.6 : 0) * s * s) + (c(1.3) + gl) * Math.pow(Math.cos(th), 2) + c(0.7) * v; return [r * Math.sin(th), yy, r * Math.cos(th)]; });
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x2 = cv.getContext('2d'); x2.strokeStyle = '#000'; x2.lineWidth = 3.2;
+    for (const [a, b, c2, d] of [[0, 0, 64, 64], [64, 0, 0, 64], [-32, 32, 32, 96], [32, -32, 96, 32], [32, 96, 96, 32], [-32, 32, 32, -32]]) { x2.beginPath(); x2.moveTo(a, b); x2.lineTo(c2, d); x2.stroke(); }   // a diamond net, one diamond to the tile
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.round(2 * A * 0.9 * o.hr / 1.3), Math.round(0.9 * o.hr / 1.3)); t.anisotropy = 4;
+    G.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#141216', map: t, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.7 })));
+    // the hat: a small felt disc pinned on the left of the head, where the net is gathered, and a curled feather
+    const m = hwMats(), th = 0.95, ph = 0.6, D = new THREE.Vector3(...hwDir(th, ph)), P = D.clone().multiplyScalar(rad(th, ph) + c(o.hair ? 1.1 : 0.5)), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(c(3.6), c(3.9), c(1.4), 40), m.beret); hat.position.copy(P).addScaledVector(D, c(0.6)); hat.quaternion.copy(q); G.add(hat);
+    const back = new THREE.Vector3(0, 0, -1).projectOnPlane(D).normalize(), side = new THREE.Vector3().crossVectors(D, back), top = P.clone().addScaledVector(D, c(1.4));
+    G.add(new THREE.Mesh(gridGeo(30, 4, (u, v) => { const L = c(11), w = c(1.6) * Math.sin(PI * Math.pow(u, 0.7)) * (v - 0.5), cu = Math.sin(u * 2.2); return top.clone().addScaledVector(back, L * u - c(2)).addScaledVector(D, c(4) * cu).addScaledVector(side, w + c(1.5) * u * u).toArray(); }), m.grosgrain));
+  } },
+  weddingveil: { name: 'Long white wedding veil', veil: true },
   helmet: { name: 'Red full-face motorbike helmet', cover: true, hideHair: true, hideEars: true, noGlasses: true, build(o) {
     const { c, G } = o, m = hwMats(); let xm = 0, zf = 0, zb = 0; for (const P of HEAD_BASE) { xm = Math.max(xm, Math.abs(P[0])); if (P[1] > -0.8) zf = Math.max(zf, P[2]); zb = Math.min(zb, P[2]); }
     const cy = -0.08, cz = 0.1, mg = c(2.6), ax = xm + 0.1 + mg, ayT = 1.04 - cy + mg, ayB = cy + 1.35, azF = zf - cz + c(2.2), azB = cz - zb + mg, p = 2.15;
@@ -275,6 +295,30 @@ function buildHeadwear(id, o) {
   const band = it.band ? hwBand(...it.band) : null;
   return { G, hideHair: !!it.hideHair, hideEars: !!it.hideEars, hat: band ? { band: (x, z) => band(Math.atan2(x, z)), rad } : null };
 }
+// The wedding veil hangs from a comb on the crown down the back, over the head, the hair and the body: so it is built in the
+// figure's own frame, once they are. At each height and bearing round the body it lies as far out as anything above it
+// reaches (it falls straight from the back of the head and flares a little), plus a soft fold. o: { head, locks, vt, y, turn }
+function buildVeil(o) {
+  const pts = [], inv = new THREE.Matrix4(), v = new THREE.Vector3(); o.head.parent.updateMatrixWorld(true); inv.copy(o.head.parent.matrixWorld).invert();
+  const take = mesh => { const P = mesh.geometry.attributes.position, M = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld); for (let k = 0; k < P.count; k += 2) { v.fromBufferAttribute(P, k).applyMatrix4(M); pts.push(v.x, v.y, v.z); } };
+  o.head.traverse(m => { if (!m.isMesh || !m.visible) return; for (let p = m; p; p = p.parent) if (p.userData.bone) return; take(m); });
+  if (o.locks) take(o.locks);
+  let yTop = -1e9; for (let k = 1; k < pts.length; k += 3) yTop = Math.max(yTop, pts[k]);
+  const yBot = o.y.hip - 4, NB = 96, NY = Math.ceil(yTop - yBot) + 2, env = new Float32Array(NB * NY), bin = th => Math.min(NB - 1, Math.floor((th + PI) / TAU * NB));
+  const put = (x, yy, z) => { const j = Math.round(yy - yBot); if (j < 0 || j >= NY) return; const k = j * NB + bin(Math.atan2(x, z)), r = Math.hypot(x, z); if (r > env[k]) env[k] = r; };
+  for (let k = 0; k < pts.length; k += 3) put(pts[k], pts[k + 1], pts[k + 2]);
+  for (let yy = yBot; yy <= o.y.neck + 6; yy += 0.5) for (let i = 0; i < 160; i++) { const P = o.vt(-PI + TAU * i / 160, yy); put(P[0], yy, P[2]); }
+  for (let j = NY - 2; j >= 0; j--) for (let i = 0; i < NB; i++) env[j * NB + i] = Math.max(env[j * NB + i], env[(j + 1) * NB + i] + 0.05);   // falls, never tucks in
+  for (let pass = 0; pass < 3; pass++) { const t = env.slice(); for (let j = 0; j < NY; j++) for (let i = 0; i < NB; i++) env[j * NB + i] = Math.max(t[j * NB + i], (t[j * NB + (i + NB - 1) % NB] + 2 * t[j * NB + i] + t[j * NB + (i + 1) % NB]) / 4); }
+  const at = (th, yy) => { const fj = clamp(yy - yBot, 0, NY - 1), j = Math.min(NY - 2, Math.floor(fj)), b = fj - j, f = ((th + PI) / TAU * NB - 0.5 + NB) % NB, i0 = Math.floor(f) % NB, i1 = (i0 + 1) % NB, a = f - Math.floor(f);
+    return lerp(lerp(env[j * NB + i0], env[j * NB + i1], a), lerp(env[(j + 1) * NB + i0], env[(j + 1) * NB + i1], a), b); };
+  const yC = yTop - 3, turn = o.turn * PI / 180, G = new THREE.Group();
+  const g = gridGeo(90, 140, (u, s) => { const yy = lerp(yC, yBot, s), w = lerp(0.8, 2.5, Math.pow(s, 0.3)), th = PI + turn * Math.pow(1 - s, 2) + (u - 0.5) * w, r = at(hwWrap(th), yy) + 0.4 + 1.6 * s + 1.1 * s * Math.sin(u * TAU * 6 + 1.3) * Math.sin(PI * u); return [r * Math.sin(th), yy, r * Math.cos(th)]; });
+  G.add(new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: '#fbf8f2', transparent: true, opacity: 0.36, roughness: 0.85, sheen: 0.8, sheenColor: new THREE.Color('#ffffff'), side: THREE.DoubleSide, depthWrite: false })));
+  // the comb: a row of small pearls along the top
+  const pm = jwMats('veil').pearl; for (let k = 0; k < 9; k++) { const u = 0.1 + 0.8 * k / 8, th = PI + turn + (u - 0.5) * 0.7, r = at(hwWrap(th), yC) + 0.5; G.add(jwBall(pm, 0.32, new THREE.Vector3(r * Math.sin(th), yC + 0.1, r * Math.cos(th)))); }
+  return G;
+}
 // -------- glasses
 // Worn on the face, with or without a hat; under the full-face helmet they are left off. The front is drawn in a gently
 // wrapped plane in front of the eyes, far enough out to clear the brow and cheeks of the face as the Head sliders leave it;
@@ -324,12 +368,37 @@ const GLASSES = {
   neonshades: { name: 'Neon pink sunglasses, thick trapezoid frame', sun: true, cx: 0.3, cy: 0.07, rim: 0.34, frame: 'neonpink', lens: 'smoke', arm: 0.24, shape: f => { const [x, y] = glSuper(0.25, 0.185, 4.5)(f), up = Math.max(0, Math.sin(f)); return [x * (1 + 0.17 * up) + 0.03 * up * Math.max(0, Math.cos(f)), y]; } },   // wider along the brow than below, the outer top corners standing out
   shutters: { name: 'White shutter shades', sun: true, cx: 0.3, cy: 0.06, rim: 0.32, frame: 'white', slats: 5, arm: 0.24, shape: glSuper(0.27, 0.17, 5) },   // bars across where the lenses would be
   oversized: { name: 'Oversized tortoiseshell glasses, rose-tinted', cx: 0.32, cy: 0.02, rim: 0.2, frame: 'tortoise', lens: 'rose', arm: 0.16, shape: f => { const [x, y] = glSuper(0.3, 0.27, 2.7)(f); return [x, y - 0.03 * Math.max(0, -Math.sin(f)) * Math.max(0, Math.cos(f))]; } },   // lenses from above the brow to the cheekbone
+  patch: { name: 'Black eye patch', build({ G, c, hq, face, rad, o }) {
+    const ex = 0.3 * hq.hEyeD + 0.02, ey = 0.06, tent = hwTent(face, 0.07, 0.7), lift = c(0.3 + (o.under || 0)), mat = new THREE.MeshStandardMaterial({ color: '#0e0d0f', roughness: 0.5, side: THREE.DoubleSide });
+    const xy = (a, k) => [ex + k * 0.2 * Math.cos(a) * (1 + 0.1 * Math.cos(a)), ey + k * (Math.sin(a) > 0 ? 0.15 : 0.17) * Math.sin(a)], zz = (x, y, k) => tent(x, y) + lift + c(0.35) * (1 - k * k);
+    G.add(new THREE.Mesh(gridGeo(64, 8, (u, v) => { const [x, y] = xy(TAU * u, v); return [x, y, zz(x, y, v)]; }, true), mat));   // a little domed, over the eye
+    const ring = []; for (let i = 0; i < 64; i++) { const [x, y] = xy(TAU * i / 64, 1); ring.push([x, y, zz(x, y, 1)]); } G.add(new THREE.Mesh(hwCord(ring, c(0.12), true), mat));
+    // the strap: from the patch's inner top corner up across the forehead, round the back of the head above the ears, and
+    // back to its outer edge
+    const [ix, iy] = xy(0.62 * PI, 1), [ox, oy] = xy(0, 1), off = c(o.hair ? 0.9 : 0.25), ti = Math.atan2(ix, 0.8), to = Math.atan2(ox, 0.5) - TAU;
+    const key = [[ti, iy], [-0.5, 0.42], [-PI / 2, 0.5], [-PI, 0.42], [-1.5 * PI, 0.3], [to, oy]], hAt = th => { for (let k = 0; k < key.length - 1; k++) { const [a, ya] = key[k], [b, yb] = key[k + 1]; if (th <= a && th >= b) { const t = (a - th) / (a - b); return lerp(ya, yb, t * t * (3 - 2 * t)); } } return oy; };
+    const pts = [[ix, iy, zz(ix, iy, 1)]]; for (let k = 1; k < 60; k++) { const th = lerp(ti, to, k / 60), yy = hAt(th), ph = hwPhB(rad, () => yy, th), r = rad(th, ph) + off, Dd = hwDir(th, ph); pts.push([r * Dd[0], r * Dd[1], r * Dd[2]]); } pts.push([ox, oy, zz(ox, oy, 1)]);
+    G.add(new THREE.Mesh(hwCord(pts, c(0.18)), mat));
+  } },
+  monocle: { name: 'Gold monocle on a chain', build({ G, c, hq, face, rad, m }) {
+    const ex = -(0.3 * hq.hEyeD + 0.02), ey = 0.06, R = 0.17; let z0 = 0;
+    for (let i = 0; i < 32; i++) for (const k of [0, 0.5, 1, 1.15]) { const a = TAU * i / 32; z0 = Math.max(z0, face(ex + k * R * Math.cos(a), ey + k * R * Math.sin(a))); }
+    z0 += c(0.25);
+    G.add(new THREE.Mesh(gridGeo(48, 4, (u, v) => { const a = TAU * u; return [ex + v * R * Math.cos(a), ey + v * R * Math.sin(a), z0 + c(0.1) * (1 - v * v)]; }, true), m.clear));
+    const ring = []; for (let i = 0; i < 64; i++) { const a = TAU * i / 64; ring.push([ex + R * Math.cos(a), ey + R * Math.sin(a), z0]); } G.add(new THREE.Mesh(hwCord(ring, c(0.16), true), m.gold));
+    // a fine chain from a loop on its outer edge, hanging in a curve down the cheek and up to the top of the ear, hooked behind it
+    const lp = [ex - R - c(0.3), ey, z0], loop = new THREE.Mesh(new THREE.TorusGeometry(c(0.25), c(0.06), 8, 16), m.gold); loop.position.set(...lp); G.add(loop);
+    const ear = [-(0.75 * hq.hW + 0.03), 0.17, -0.08 * hq.hD], pts = [];
+    for (let k = 0; k <= 40; k++) { const t = k / 40, P = new THREE.Vector3(lerp(lp[0], ear[0], Math.pow(t, 0.7)), lerp(lp[1], ear[1], t) - 0.75 * Math.sin(PI * t) * (1 - 0.3 * t), lerp(lp[2], ear[2], t * t)), l = P.length(), Rh = rad(Math.atan2(P.x, P.z), Math.acos(clamp(P.y / l, -1, 1))) + c(0.35); if (l < Rh) P.multiplyScalar(Rh / l); pts.push(P.toArray()); }
+    pts.push([ear[0] + 0.01, ear[1] - 0.06, ear[2] - 0.1]); G.add(new THREE.Mesh(hwCord(pts, c(0.05)), m.gold));
+  } },
   browline: { name: 'Tortoiseshell browline glasses', cx: 0.29, cy: 0.07, rim: 0.06, frame: 'gold', lens: 'clear', pads: true, arm: 0.17, armMat: 'tortoise', brow: [0.15, PI - 0.25], browMat: 'tortoise',
     shape: f => { const [x, y] = glSuper(0.24, 0.18, 3)(f); return [x, Math.sin(f) > 0 ? y * 0.8 : y]; } },   // a heavy top along the brows over thin gold rims
 };
 function buildGlasses(id, o) {
-  const it = GLASSES[id]; if (!it || !it.shape || !HEAD_BASE) return null;
+  const it = GLASSES[id]; if (!it || !(it.shape || it.build) || !HEAD_BASE) return null;
   const { hr, hq } = o, c = cm => cm / hr, m = glMats(), face = hwFace(), rad = hwRad(), G = new THREE.Group(); G.position.set(0, o.hy, 0.5); G.scale.setScalar(hr);
+  if (it.build) { it.build({ G, c, hq, face, rad, m, o }); return { G }; }   // an eye patch, a monocle
   const cx = it.cx * hq.hEyeD + 0.02, cy = it.cy, wrap = x => 0.26 * Math.pow(x / 0.6, 2), rimR = c(it.rim / 2 + 0.03);
   const at = (sx, f, k = 1) => { const [ox, oy] = it.shape(f); return [sx * (cx + k * ox), cy + k * oy]; };
   // how far forward the front stands: clear of the face everywhere behind the lenses, and of the nose under the bridge
