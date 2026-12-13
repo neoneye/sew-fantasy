@@ -9,7 +9,7 @@ const S = {
 S.M = { ...SF.FORMS[S.form] };
 // The face: eyes, eyebrows and makeup. Each is a look picked from a list and a colour, empty for the look's own; in a link
 // as &eyes=doll&eyec=3c7fbf (six hex digits, no #).
-const LOOK_KEYS = [['lips', 'lipC', 'lipc'], ['eyes', 'eyeC', 'eyec'], ['brows', 'browC', 'browc'], ['shadow', 'shadowC', 'shadowc'], ['liner', 'linerC', 'linerc'], ['nails', 'nailC', 'nailc'], ['toeNails', 'toeNailC', 'toenailc', 'toenails']];   // setting, its colour, the colour's name in a link, the setting's name in a link (without it, the setting's)
+const LOOK_KEYS = [['lips', 'lipC', 'lipc'], ['eyes', 'eyeC', 'eyec'], ['brows', 'browC', 'browc'], ['shadow', 'shadowC', 'shadowc'], ['liner', 'linerC', 'linerc'], ['nails', 'nailC', 'nailc'], ['toeNails', 'toeNailC', 'toenailc', 'toenails'], ['cheeks', 'cheekC', 'cheekc'], ['details', 'detailC', 'detailc'], ['beard', 'beardC', 'beardc']];   // setting, its colour, the colour's name in a link, the setting's name in a link (without it, the setting's)
 for (const [k, c, q, ql] of LOOK_KEYS) { S[k] = Q.get(ql || k) || 'none'; S[c] = /^[0-9a-f]{6}$/i.test(Q.get(q) || '') ? '#' + Q.get(q) : ''; }
 // the nails' shape and the length of their free edge in mm (&nailshape=almond&naillen=8), checked against the tables where the Nails card is made
 S.nailShape = Q.get('nailshape') || 'oval'; S.nailLen = Q.has('naillen') ? +Q.get('naillen') : 3;
