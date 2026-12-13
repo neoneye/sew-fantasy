@@ -180,7 +180,7 @@ function footPartsBent(b, sgn, heel, shoe, cover, legs) {
     for (let k = 0; k < P.count; k++) { const p = [P.getX(k), P.getY(k), P.getZ(k)], q = b.poseLow(sgn, p); lowR = Math.min(lowR, p[1]); lowP = Math.min(lowP, q[1]); P.setXYZ(k, q[0], q[1], q[2]);
       if (N) { const n = mul(turn(p[1]), [N.getX(k), N.getY(k), N.getZ(k)]); N.setXYZ(k, n[0], n[1], n[2]); } }
     P.needsUpdate = true; if (N) N.needsUpdate = true; g.computeBoundingSphere(); };
-  for (const g of R.parts) carry(g); for (const w of R.worn) carry(w.geo);
+  for (const g of R.parts) carry(g); for (const g of R.nails) carry(g); for (const w of R.worn) carry(w.geo);
   if (lowR === Infinity) lowR = lowP = 0;
   // back to the resting leg: a few steps, each undoing what is left over by the turn the leg has there
   const back = Q => { let P = Q.slice(); for (let i = 0; i < 8; i++) { const C = b.poseLow(sgn, P), E = [Q[0] - C[0], Q[1] - C[1], Q[2] - C[2]]; if (Math.hypot(...E) < 1e-4) break; const M = turn(P[1]), d = [M[0] * E[0] + M[3] * E[1] + M[6] * E[2], M[1] * E[0] + M[4] * E[1] + M[7] * E[2], M[2] * E[0] + M[5] * E[1] + M[8] * E[2]]; P = [P[0] + d[0], P[1] + d[1], P[2] + d[2]]; } return P; };
@@ -188,7 +188,7 @@ function footPartsBent(b, sgn, heel, shoe, cover, legs) {
   if (R.tuck) { let top = -Infinity; for (const w of R.worn) { const a = w.geo.attributes.position.array; for (let k = 1; k < a.length; k += 3) top = Math.max(top, a[k]); }
     tuck = Q => { const P = back(Q), T = R.tuck(P); return T === P ? Q : b.poseLow(sgn, T); }; tuck.top = Math.max(top, R.tuck.top || -Infinity); }
   const A = b.poseLow(sgn, [sgn * b.legSect(hA).cx, hA, b.legSect(hA).cz]);
-  return { parts: R.parts, worn: R.worn, tuck, lift: R.lift - (lowP - lowR), footX: Math.max(R.footX, Math.hypot(A[0], A[2])), balls: R.balls.map(P => b.poseLow(sgn, P)), at: (d, w, h) => b.poseLow(sgn, R.at(d, w, h)) };
+  return { parts: R.parts, nails: R.nails, nailMat: R.nailMat, worn: R.worn, tuck, lift: R.lift - (lowP - lowR), footX: Math.max(R.footX, Math.hypot(A[0], A[2])), balls: R.balls.map(P => b.poseLow(sgn, P)), at: (d, w, h) => b.poseLow(sgn, R.at(d, w, h)) };
 }
 function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cover: loose trouser legs come down to this height, over the boot; legs: the trousers themselves (hem, and sect: the leg at a height)
   if (b.footFrame && b.footFrame(sgn)) return footPartsBent(b, sgn, heel, shoe, cover, legs);
@@ -237,6 +237,7 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
   const toes = [[-3.1, 5.6, 1.3], [-1.05, 5.5, 1.05], [0.65, 5.0, 1.0], [2.2, 4.4, 0.95], [3.6, 3.7, 0.9]];   // z, length, radius: big toe on the inside
   /* in a pointed shoe the toes are pressed together inside the toe box; drawn at their natural spread they would stand out through it */
   /* shoe.tuckToes: the toes are left out but the rest of the foot is drawn, for a pointed shoe whose top is cut low enough to show the foot */
+  const nails = [], toeMat = shoe && shoe.kind === 'boot' ? null : toeNailMat();
   if (!(shoe && (shoe.hideToes || shoe.tuckToes))) for (const [tz, tl, tr] of toes) {
     const x0 = rootX(tz * k + mid(0.84)) - 2.2 * k;   // rooted well inside the foot, so no edge shows where a toe begins
     parts.push(gridGeo(14, 18, (u, v) => {
@@ -244,6 +245,7 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
       const ph = (sgn > 0 ? u : 1 - u) * TAU, x = v * tl * k, t0 = 1 - tr / tl, e = Math.max(0, (v - t0) / (1 - t0)), r = tr * k * Math.sqrt(Math.max(0, 1 - e * e));
       return place([x0 + x, tr * k * 0.8 + r * Math.sin(ph) * 0.8 + 0.2 * k * Math.sin(PI * v), tz * k + mid(0.84) + r * Math.cos(ph)]);
     }, true));
+    if (toeMat) nails.push(toeNailGeo(x0, tl * k, tr * k, tz * k + mid(0.84), k, tz === toes[0][0], place, sgn < 0));   // in a closed shoe the toenails are hidden: none are drawn
   }
   /* such a boot hides the whole foot, ankle included, so the foot itself is not drawn: its blunt front end showed in the crease of the pointed toe box */
   if (shoe && shoe.hideToes) { for (const g of parts) g.dispose(); parts.length = 0; }
@@ -740,7 +742,7 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
     }
   }
   const extra = shoe && shoe.kind ? shoe.sole + shoe.platform : 0;
-  return { parts, worn, tuck: tuckLegs, lift: lift - up + extra, footX: Math.abs(K[0]), balls: [], at: (d, w, h) => place([xa + d, h, w]) };   // at: a point in the posed foot, from the ankle along the foot, sideways and up from the sole (for the bones)
+  return { parts, nails, nailMat: toeMat, worn, tuck: tuckLegs, lift: lift - up + extra, footX: Math.abs(K[0]), balls: [], at: (d, w, h) => place([xa + d, h, w]) };   // at: a point in the posed foot, from the ankle along the foot, sideways and up from the sole (for the bones)
 }
 
 // A boot under a skirt. A tight skirt or dress that ends below the top of a tall boot goes over the boot, and the boot's shaft

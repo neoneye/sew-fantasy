@@ -267,23 +267,27 @@ function initUI() {
   // The face: eyes, eyebrows, eyeshadow, eyeliner and lipstick. Each is a row of looks with a Randomize button, and a colour
   // that starts as the look's own and is put back when another look is chosen. The colour is only a setting of the look's
   // material, so changing it rebuilds nothing.
-  for (const [key, ck, T, apply] of [['eyes', 'eyeC', EYES, eyeApply], ['brows', 'browC', EYEBROWS, browApply], ['shadow', 'shadowC', EYESHADOWS, () => eyeMakeupApply()], ['liner', 'linerC', EYELINERS, () => eyeMakeupApply()], ['lips', 'lipC', LIPSTICKS, () => lipShade(S.lips, S.lipC)], ['nails', 'nailC', NAILS, nailApply]]) {
+  const nailRandom = {};   // the nails' and the toenails' own Randomize, for the shape and the length (below)
+  for (const [key, ck, T, apply] of [['eyes', 'eyeC', EYES, eyeApply], ['brows', 'browC', EYEBROWS, browApply], ['shadow', 'shadowC', EYESHADOWS, () => eyeMakeupApply()], ['liner', 'linerC', EYELINERS, () => eyeMakeupApply()], ['lips', 'lipC', LIPSTICKS, () => lipShade(S.lips, S.lipC)], ['nails', 'nailC', NAILS, nailApply], ['toeNails', 'toeNailC', TOENAILS, toeNailApply]]) {
     const box = $('lk-' + key), inp = $('lk-' + key + '-c'), own = it => it && (it.c || it.iris);
-    const paint = () => { for (const c of box.querySelectorAll('button')) c.className = c.dataset.lk === S[key] ? 'on' : ''; const it = T[S[key]]; $('lk-' + key + '-row').style.display = own(it) ? '' : 'none'; if (own(it)) inp.value = S[ck] || own(it); if (key === 'nails') $('nail-more').style.display = S.nails === 'none' ? 'none' : ''; };
+    const paint = () => { for (const c of box.querySelectorAll('button')) c.className = c.dataset.lk === S[key] ? 'on' : ''; const it = T[S[key]]; $('lk-' + key + '-row').style.display = own(it) ? '' : 'none'; if (own(it)) inp.value = S[ck] || own(it); const more = { nails: 'nail-more', toeNails: 'toenail-more' }[key]; if (more) $(more).style.display = S[key] === 'none' ? 'none' : ''; };
     for (const [id, it] of Object.entries(T)) { const b = document.createElement('button'); b.textContent = it.name; b.dataset.lk = id; b.onclick = () => { S[key] = id; S[ck] = ''; needBody = true; paint(); uiMeasures(); }; box.appendChild(b); }
     if (!T[S[key]]) S[key] = 'none'; paint();
     inp.oninput = e => { S[ck] = e.target.value; apply(); wake(400); saveSettings(); };
-    $('lk-' + key + '-rnd').onclick = () => { const b = box.querySelector(`[data-lk="${deal(key, Object.keys(T), id => id !== S[key] && (key !== 'nails' || id !== 'none'))}"]`); if (b) b.click(); if (key === 'nails') nailRandom(); };
+    $('lk-' + key + '-rnd').onclick = () => { const b = box.querySelector(`[data-lk="${deal(key, Object.keys(T), id => id !== S[key] && (!nailRandom[key] || id !== 'none'))}"]`); if (b) b.click(); if (nailRandom[key]) nailRandom[key](); };
   }
-  // The nails' shape and length, under their polish: changing either rebuilds the nails (the figure, which takes no longer).
-  if (!NAIL_SHAPES[S.nailShape]) S.nailShape = 'oval';
-  if (!(S.nailLen >= NAIL_LEN.min && S.nailLen <= NAIL_LEN.max)) S.nailLen = NAIL_LEN.def;
-  const paintShape = () => { for (const c of $('nail-shape').querySelectorAll('button')) c.className = c.dataset.ns === S.nailShape ? 'on' : ''; };
-  for (const [id, sh] of Object.entries(NAIL_SHAPES)) { const b = document.createElement('button'); b.textContent = sh.name; b.dataset.ns = id; b.onclick = () => { S.nailShape = id; needBody = true; paintShape(); saveSettings(); }; $('nail-shape').appendChild(b); }
-  paintShape();
-  const nailLenIn = slider($('nail-len'), { label: 'Length past the fingertip', ...NAIL_LEN, step: 1, unit: 'mm' }, () => S.nailLen, v => { S.nailLen = v; needBody = true; saveSettings(); });
-  // Randomize picks the shape and the length too: mostly short to medium, sometimes long
-  function nailRandom() { S.nailShape = deal('nailShape', Object.keys(NAIL_SHAPES), id => id !== S.nailShape); S.nailLen = Math.round(Math.random() < 0.7 ? 1 + Math.random() * 7 : 8 + Math.random() * 14); nailLenIn.value = S.nailLen; nailLenIn.dispatchEvent(new Event('input')); paintShape(); saveSettings(); }
+  // The nails' shape and length, under their polish, for the fingers and for the toes: changing either rebuilds the nails (the
+  // figure, which takes no longer). Randomize picks the shape and the length too: mostly short, sometimes long.
+  for (const [key, shK, lenK, LEN, id, label, rnd] of [['nails', 'nailShape', 'nailLen', NAIL_LEN, 'nail', 'Length past the fingertip', () => Math.random() < 0.7 ? 1 + Math.random() * 7 : 8 + Math.random() * 14],
+    ['toeNails', 'toeNailShape', 'toeNailLen', TOENAIL_LEN, 'toenail', 'Length past the toe, big toe', () => Math.random() < 0.7 ? Math.random() * 3 : 3 + Math.random() * 6]]) {
+    if (!NAIL_SHAPES[S[shK]]) S[shK] = key === 'nails' ? 'oval' : 'square';
+    if (!(S[lenK] >= LEN.min && S[lenK] <= LEN.max)) S[lenK] = LEN.def;
+    const paintShape = () => { for (const c of $(id + '-shape').querySelectorAll('button')) c.className = c.dataset.ns === S[shK] ? 'on' : ''; };
+    for (const [ns, sh] of Object.entries(NAIL_SHAPES)) { const b = document.createElement('button'); b.textContent = sh.name; b.dataset.ns = ns; b.onclick = () => { S[shK] = ns; needBody = true; paintShape(); saveSettings(); }; $(id + '-shape').appendChild(b); }
+    paintShape();
+    const lenIn = slider($(id + '-len'), { label, ...LEN, step: 1, unit: 'mm' }, () => S[lenK], v => { S[lenK] = v; needBody = true; saveSettings(); });
+    nailRandom[key] = () => { S[shK] = deal(shK, Object.keys(NAIL_SHAPES), ns => ns !== S[shK]); S[lenK] = Math.round(rnd()); lenIn.value = S[lenK]; lenIn.dispatchEvent(new Event('input')); paintShape(); saveSettings(); };
+  }
   // On the Accessories tab the left and right arrow keys step through the shoes, wrapping round at the ends.
   window.addEventListener('keydown', e => {
     if (S.stage !== 3 || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;

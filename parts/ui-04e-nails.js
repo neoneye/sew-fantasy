@@ -68,8 +68,8 @@ const NAIL_COLOUR = `
   }
 `;
 const _nailMats = {};
-function nailMat(id) {
-  if (_nailMats[id]) return _nailMats[id];
+function nailMat(id, grp = '') {   // grp: '' for the fingers, 'toe' for the toes, each with its own colour
+  if (_nailMats[grp + id]) return _nailMats[grp + id];
   const it = NAILS[id], col = v => new THREE.Color(v || '#000000');
   const u = { nlC: { value: col(it.c) }, nlC2: { value: col(it.c2) }, nlSkin: { value: skin.color }, nlK: { value: new THREE.Vector4(it.kind || 0, it.sheer || 0, it.glitter || 0, 0) } };
   const m = new THREE.MeshPhysicalMaterial({ roughness: it.rough ?? 0.3, metalness: it.metal || 0, clearcoat: it.coat || 0, clearcoatRoughness: 0.14, envMap: metalEnv(), envMapIntensity: it.env ?? 0.7, side: THREE.DoubleSide,
@@ -83,10 +83,11 @@ function nailMat(id) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (nlFl > 0.0) normal = normalize(normal + (vec3(nlH(nlFr * 1301.0), nlH(nlFr * 2903.0), nlH(nlFr * 577.0)) - 0.5) * 1.2);');   // each flake at its own angle
   };
   m.customProgramCacheKey = () => 'nail';
-  return (_nailMats[id] = m);
+  return (_nailMats[grp + id] = m);
 }
 // the polish's colour, or another for it
 function nailApply() { const it = NAILS[S.nails]; if (it && it.c) nailMat(S.nails).userData.u.nlC.value.set(S.nailC || it.c); }
+function toeNailApply() { const it = NAILS[S.toeNails]; if (it && it.c) nailMat(S.toeNails, 'toe').userData.u.nlC.value.set(S.toeNailC || it.c); }
 
 // One nail, for a row of the table of fingers (SF.HAND_FINGERS as the pose has curled it); Lf: the free edge in cm; roll:
 // how far round its finger the nail is turned (the thumb's nail faces out to the side, not back as the fingers' do).
@@ -110,25 +111,63 @@ function nailGeo(spec, shape, Lf, roll) {
   const r0 = rad(t0), tE = T + 0.3, ease = t => rT + (r0 - rT) * (1 - clamp((t - t0) / (tE - t0), 0, 1)) ** 2;
   let lift = 0; for (let t = t0; t <= T; t += 0.02) lift = Math.max(lift, rad(t) - ease(t));
   const rho = t => ease(t) + lift;
-  const phi = 0.95, hw = rB * Math.sin(phi), sh = NAIL_SHAPES[shape] || NAIL_SHAPES.oval;
+  const phi = 0.95;
+  return nailShell(shape, Lf, S, sB, rB * Math.sin(phi), s => {
+    const [p, a] = at(s), d = [Math.sin(a), Math.cos(a) * cy, Math.cos(a) * sy], n = [-Math.cos(a), Math.sin(a) * cy, Math.sin(a) * sy];
+    return { p, n, b: [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]], r: rho(t0 + s), rB, under: smooth(T - t0 - 0.05, sB, s), th: v => roll + v * phi, flat: 1 };
+  });
+}
+// The shell of a nail, from the cuticle (s = 0) to the end of the free edge (S), the free edge starting at sB; hw: the nail's
+// half-width. F(s) gives the frame there: the centre line's point p, n and b across it (n towards the middle of the nail), r
+// the nail's distance from the centre line, rB its distance at the free edge, under how far past the bed it is (0 to 1), th(v)
+// the angle round the centre line of a point v (-1 to 1) of the way across, and flat, how much flatter than round the toe or
+// finger is from side to side (the nail follows it). Returns the geometry: the top, the underside and the strip round the
+// edge, with nl = (s, w, sB, S); mirror: the points have been mirrored since (a left foot), so the faces are turned round.
+function nailShell(shape, Lf, S, sB, hw, F, place = null, mirror = false) {
+  const sh = NAIL_SHAPES[shape] || NAIL_SHAPES.oval;
   // the outline: its half-width (0 to 1) at s; round at the cuticle, the chosen shape at the free end
   const zone = Math.min(S * 0.85, sh.Z * hw + (sh.L || 0) * Lf), zc = 0.5 * hw;
   const Wd = s => { const x = clamp((s - (S - zone)) / zone, 0, 1), tip = sh.coffin ? 1 - 0.5 * Math.pow(x, 1.25) : Math.pow(Math.max(0, 1 - Math.pow(x, sh.p)), sh.q), c = s < zc ? Math.sqrt(Math.max(0, 1 - (1 - s / zc) ** 2)) : 1; return tip * c; };
   const NU = 56, NV = 28, top = [], bot = [], nl = [];
-  for (let i = 0; i <= NU; i++) { const s = S * i / NU, [p, a] = at(s), t = t0 + s, W = Wd(s), r = rho(t);
-    const d = [Math.sin(a), Math.cos(a) * cy, Math.cos(a) * sy], n = [-Math.cos(a), Math.sin(a) * cy, Math.sin(a) * sy], b = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]];
-    const up = 0.008 + 0.034 * smooth(0, 0.35, s), k = smooth(T - t0 - 0.05, sB, s), lo = lerp(r - 0.05, rB + up - 0.045, k);   // the underside: inside the finger on the bed, a nail's thickness under the top past it
-    for (let j = 0; j <= NV; j++) { const v = j / NV * 2 - 1, th = roll + v * W * phi, e = [0, 1, 2].map(q => n[q] * Math.cos(th) + b[q] * Math.sin(th));
-      top.push(p.map((c, q) => c + e[q] * (r + up))); bot.push(p.map((c, q) => c + e[q] * lo)); nl.push([s, v * W * hw, sB, S]); } }
-  const pos = [], att = [], idx = [], W1 = NV + 1, part = (P, flip) => { const o = pos.length; for (let k = 0; k < P.length; k++) { pos.push(P[k]); att.push(nl[k]); }
-    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = o + i * W1 + j, b2 = a + 1, c = a + W1, d2 = c + 1; idx.push(...(flip ? [a, d2, b2, a, c, d2] : [a, b2, d2, a, d2, c])); } };
+  for (let i = 0; i <= NU; i++) { const s = S * i / NU, W = Wd(s), { p, n, b, r, rB, under, th: thA, flat } = F(s);
+    const up = 0.008 + 0.034 * smooth(0, 0.35, s), lo = lerp(r - 0.05, rB + up - 0.045, under);   // the underside: inside the finger on the bed, a nail's thickness under the top past it
+    for (let j = 0; j <= NV; j++) { const v = j / NV * 2 - 1, th = thA(v * W), c = Math.cos(th), sn = Math.sin(th), at = R => p.map((q, k) => q + n[k] * c * (flat * r + R - r) + b[k] * sn * R);   // the point at distance R, out from the (flattened) surface by R - r
+      top.push(at(r + up)); bot.push(at(lo)); nl.push([s, v * W * hw, sB, S]); } }
+  if (place) for (const P of [top, bot]) for (let k = 0; k < P.length; k++) P[k] = place(P[k]);
+  const pos = [], att = [], idx = [], W1 = NV + 1, tri = (a, b2, c) => idx.push(...(mirror ? [a, c, b2] : [a, b2, c]));
+  const part = (P, flip) => { const o = pos.length; for (let k = 0; k < P.length; k++) { pos.push(P[k]); att.push(nl[k]); }
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = o + i * W1 + j, b2 = a + 1, c = a + W1, d2 = c + 1; if (flip) { tri(a, d2, b2); tri(a, c, d2); } else { tri(a, b2, d2); tri(a, d2, c); } } };
   part(top, false); part(bot, true);
   // the edge: the two sides and the free end, from the top down to the underside
-  const rim = ks => { const o = pos.length; for (const k of ks) { pos.push(top[k], bot[k]); att.push(nl[k], nl[k]); } for (let q = 0; q < ks.length - 1; q++) { const a = o + 2 * q; idx.push(a, a + 2, a + 3, a, a + 3, a + 1); } };
+  const rim = ks => { const o = pos.length; for (const k of ks) { pos.push(top[k], bot[k]); att.push(nl[k], nl[k]); } for (let q = 0; q < ks.length - 1; q++) { const a = o + 2 * q; tri(a, a + 2, a + 3); tri(a, a + 3, a + 1); } };
   rim(Array.from({ length: NU + 1 }, (_, i) => i * W1)); rim(Array.from({ length: NU + 1 }, (_, i) => i * W1 + NV)); rim(Array.from({ length: W1 }, (_, j) => NU * W1 + j));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos.flat(), 3)); g.setAttribute('nl', new THREE.Float32BufferAttribute(att.flat(), 4)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
+// Toenails: a separate polish, colour, shape and length (S.toeNails, S.toeNailC, S.toeNailShape, S.toeNailLen).
+const TOENAIL_LEN = { min: 0, max: 15, def: 1 };   // the big toe's free edge in mm (the others in proportion)
+const TOENAILS = { ...NAILS, none: { name: 'None: plain toes' } };   // the same polishes
+// One toenail, for a toe as footParts draws it: in the foot's frame (x towards the toes, y up, z across), its centre line
+// from x0 for len cm at height 0.8 R plus a slight hump (kk: the foot's scale), at zc across, round with radius R but 0.8
+// as high as wide, the last R of it rounding off to the tip. big: the big toe, whose nail is longer and wider. place: from
+// the foot's frame to the figure's; mirror: place mirrors it (a left foot).
+function toeNailGeo(x0, len, R, zc, kk, big, place, mirror) {
+  const L = clamp(S.toeNailLen ?? TOENAIL_LEN.def, TOENAIL_LEN.min, TOENAIL_LEN.max) / 10 * R / 1.3;
+  const eB = 0.35, xT = x0 + len - R, xc = xT - (big ? 0.95 : 0.7) * R, xB = xT + eB * R, sB = xB - xc, Sn = sB + L, phi = big ? 0.72 : 0.78;
+  const hump = x => 0.2 * kk * Math.sin(PI * (x - x0) / len), slope = x => 0.2 * kk * PI / len * Math.cos(PI * (x - x0) / len);
+  // On the toe the nail follows it, over the start of its rounded tip as far as the bed goes (r: the toe's radius there);
+  // the free edge then goes straight on at the angle the top of the toe had there, curving down a little more.
+  const rr = x => { const e = clamp((x - xT) / R, 0, eB); return R * Math.sqrt(1 - e * e); }, rB = rr(xB), tip = 0.8 * -eB / Math.sqrt(1 - eB * eB);
+  const yc = x => x <= xB ? 0.8 * R + hump(Math.min(x, xT)) + (x > xT ? slope(xT) * (x - xT) : 0) : yc(xB) + (slope(xT) + tip) * (x - xB) - 0.06 * (x - xB) ** 2;
+  const dTop = x => x <= xT ? slope(x) : x <= xB ? slope(xT) - 0.8 * ((x - xT) / R) / Math.sqrt(1 - ((x - xT) / R) ** 2) : slope(xT) + tip - 0.12 * (x - xB);   // the slope of the top of the nail
+  return nailShell(S.toeNailShape, L, Sn, sB, R * Math.sin(phi), s => {
+    const x = xc + s, g = dTop(x), l = Math.hypot(1, g);
+    return { p: [x, yc(x), zc], n: [-g / l, 1 / l, 0], b: [0, 0, 1], r: rr(x), rB, under: smooth(xT - xc - 0.05, sB, s), th: v => v * phi, flat: 0.8 };
+  }, place, mirror);
+}
+// The toenails' material, for the toes footParts draws (null: none)
+function toeNailMat() { const it = TOENAILS[S.toeNails]; if (!it || S.toeNails === 'none') return null; toeNailApply(); return nailMat(S.toeNails, 'toe'); }
+
 // The nails of one hand, in the hand's frame, for the pose's curl and ring (rounded as the hand's surface is); null for none.
 // The x-ray hides them (userData.nails).
 function buildNails(curl, ring) {
