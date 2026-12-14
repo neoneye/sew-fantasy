@@ -455,14 +455,32 @@
     return piece;
   }
 
-  // Seam allowance: push a closed outline outwards by d (simple vertex-normal offset).
+  // Seam allowance: push a closed outline outwards by d, the cut line round a piece. d is one allowance for every edge, or
+  // a function of the edge (its index i and its two ends) for one that differs, a hem. Each edge's line is moved out by its
+  // own allowance and the corner is where two of them meet, so a right-angled corner gets a square one (a point moved out
+  // along its bisector alone ends up short of both lines). Where they would meet far out, at a sharp point, the corner is
+  // squared off instead: each line runs on past the point by the other's allowance and a straight cut joins them, as a
+  // pattern maker does. A sharp inward corner keeps both of its points.
   SF.offsetOutline = function (o, d) {
-    let A = 0; const n = o.length;
-    for (let i = 0; i < n; i++) { const a = o[i], b = o[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
-    const sg = A > 0 ? 1 : -1, out = [];
+    const P = [];
+    for (const q of o) { const l = P[P.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 1e-6) P.push(q); }
+    while (P.length > 3 && Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < 1e-6) P.pop();
+    const n = P.length, dd = typeof d === 'function' ? i => d(i, P[i], P[(i + 1) % n]) : () => d;
+    if (n < 3) return P.map(q => q.slice());
+    let A = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
+    const sg = A > 0 ? 1 : -1, out = [], lim = 2;   // lim: the furthest a corner may stand out, in allowances
+    const dir = i => { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
     for (let i = 0; i < n; i++) {
-      const a = o[(i + n - 1) % n], b = o[(i + 1) % n]; let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1;
-      out.push([o[i][0] + sg * ty / l * d, o[i][1] - sg * tx / l * d]);
+      const ip = (i + n - 1) % n, u = dir(ip), v = dir(i), b = P[i], d1 = dd(ip), d2 = dd(i);
+      const n1 = [sg * u[1], -sg * u[0]], n2 = [sg * v[1], -sg * v[0]], cr = u[0] * v[1] - u[1] * v[0], convex = sg * cr > 0;
+      const p1 = [b[0] + d1 * n1[0], b[1] + d1 * n1[1]], p2 = [b[0] + d2 * n2[0], b[1] + d2 * n2[1]];
+      if (Math.abs(cr) < 1e-9) { out.push(p1); if (Math.abs(d1 - d2) > 1e-9) out.push(p2); continue; }
+      // where the two moved lines meet: p1 + s u = p2 + t v
+      const s = ((p2[0] - p1[0]) * v[1] - (p2[1] - p1[1]) * v[0]) / cr, m = [p1[0] + s * u[0], p1[1] + s * u[1]];
+      const far = Math.hypot(m[0] - b[0], m[1] - b[1]) > lim * Math.max(d1, d2);
+      if (!far) out.push(m);
+      else if (convex) out.push([p1[0] + d2 * u[0], p1[1] + d2 * u[1]], [p2[0] - d1 * v[0], p2[1] - d1 * v[1]]);
+      else out.push(p1, p2);
     }
     return out;
   };

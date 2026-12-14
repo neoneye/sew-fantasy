@@ -678,7 +678,19 @@
     if (D.status === 'ready' || !D.coverage.open.some(e => e.id === 'band')) throw new Error('a garment with its waistband step removed still came out ready');
   });
   SewTests.add('offsetOutline: a square grows by the allowance', () => {
-    const o = SF.offsetOutline([[0, 0], [10, 0], [10, 10], [0, 10]], 1);
-    assertNear(o[0][0], -Math.SQRT1_2, 1e-6); assertNear(o[2][1], 10 + Math.SQRT1_2, 1e-6);
+    const o = SF.offsetOutline([[0, 0], [10, 0], [10, 10], [0, 10]], 1);   // square corners stay square
+    assertNear(o[0][0], -1, 1e-6); assertNear(o[0][1], -1, 1e-6); assertNear(o[2][0], 11, 1e-6); assertNear(o[2][1], 11, 1e-6);
+    const c = SF.offsetOutline([[0, 10], [10, 10], [10, 0], [0, 0]], 1);   // the other way round, the same
+    assertNear(c[0][0], -1, 1e-6); assertNear(c[0][1], 11, 1e-6);
+  });
+  SewTests.add('offsetOutline: a hem takes its own allowance, a sharp point is squared off', () => {
+    const o = SF.offsetOutline([[0, 0], [10, 0], [10, 10], [0, 10]], i => i === 0 ? 4 : 1);   // the bottom edge a 4 cm hem
+    assertNear(o[0][1], -4, 1e-6); assertNear(o[0][0], -1, 1e-6); assertNear(o[1][0], 11, 1e-6); assertNear(o[1][1], -4, 1e-6); assertNear(o[2][1], 11, 1e-6);
+    const t = SF.offsetOutline([[0, 0], [20, 1], [0, 2]], 1);   // a thin point: two points instead of one far out
+    if (t.length !== 4) throw new Error(`a sharp point should be squared off into two points, got ${t.length}`);
+    for (const q of t) if (q[0] > 22.5) throw new Error(`the cut line runs ${q[0].toFixed(1)} cm out past a sharp point`);
+    const seg = (q, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(q[0] - a[0] - k * dx, q[1] - a[1] - k * dy); };
+    const tri = [[0, 0], [20, 1], [0, 2]];
+    for (const q of t) { const m = Math.min(...tri.map((a, i) => seg(q, a, tri[(i + 1) % 3]))); if (m < 0.99) throw new Error(`a point of the cut line is ${m.toFixed(2)} cm from the stitching line`); }
   });
 })();

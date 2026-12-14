@@ -299,6 +299,7 @@ function initUI() {
   $('homeBtn').onclick = () => setStage(9, false, true); $('homeStart').onclick = () => setStage(9);
   $('exHtml').onclick = () => saveText(`sew-fantasy-${S.garment}.html`, docFile(false), 'text/html');
   $('exMd').onclick = () => saveText(`sew-fantasy-${S.garment}.md`, docMD(docModel()), 'text/markdown');
+  $('patPdf').onclick = savePatternPDF;
   $('exJson').onclick = () => saveText(`sew-fantasy-${S.garment}.json`, docJSON(docModel()), 'application/json');
   $('exPrint').onclick = () => { const w = window.open(URL.createObjectURL(new Blob([docFile(true)], { type: 'text/html' })), '_blank'); if (!w) saveText(`sew-fantasy-${S.garment}.html`, docFile(false), 'text/html'); };
   // On Cloth → Categories the left and right arrow keys step through the group the garment was picked from, wrapping round at the ends.

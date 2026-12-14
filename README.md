@@ -3,7 +3,7 @@
 A mannequin, 252 garments and a lot of sliders. Set the figure's measurements, pose it, give it hair and shoes, pick a
 garment or let Randomize pick one, and change the cloth, print and fit of every piece. Each garment is a real pattern:
 the pieces are unrolled from the body, laid out on a cutting table, checked against each other and sewn step by step on
-the machines a factory would use. Instructions for sewing it can be exported.
+the machines a factory would use. Instructions for sewing it can be exported, and the pattern printed at full size.
 
 **[Open Sew Fantasy](https://neoneye.github.io/sew-fantasy/)** ·
 **[Documentation](https://neoneye.github.io/sew-fantasy/documentation/)**
