@@ -38,13 +38,31 @@ function docFile(print) {
 function saveText(name, text, type) { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type })); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
 // Save image: the view exactly as it is on screen, from where the camera stands now and with the figure turned as it
 // is, drawn again at a larger size on the bare canvas (no panel, labels or hint are part of it).
-function viewURL(type = 'image/png', max = 2400) {
+function viewURL(type = 'image/png', max = 2400, clear = false) {
   const pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2()), k = Math.min(4, Math.max(1, max / Math.max(size.x, size.y)));
+  // clear: no studio, only what is worn and what holds it up (the figure or the dress form, a hanging rail); the floor
+  // goes with its shadows and the dark disc under the figure, and the background and the fog with it
+  const plates = figure.children.filter(o => o.userData.floor), hide = clear ? [backdrop, floor, blob, tableG, ...plates].filter(o => o.visible) : [], bg = scene.background, fog = scene.fog;
+  for (const o of hide) o.visible = false; if (clear) { scene.background = null; scene.fog = null; }
   renderer.setPixelRatio(1); renderer.setSize(Math.round(size.x * k), Math.round(size.y * k), false);
   controls.update(); applyXray(); turnG.updateMatrixWorld(); renderer.render(scene, camera);
-  const url = canvas.toDataURL(type, 0.9);
+  const url = clear ? croppedURL(canvas, 0.04) : canvas.toDataURL(type, 0.9);
+  for (const o of hide) o.visible = true; scene.background = bg; scene.fog = fog;
   renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false);
   return url;
 }
+// A PNG of the canvas cut to what is drawn on it (whatever is not fully transparent) with a margin of that fraction of
+// its larger side all round, so the subject is in the middle of it. Read at once, before the browser clears the canvas.
+function croppedURL(cv, margin) {
+  const W = cv.width, H = cv.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0);
+  const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0, i = y * W * 4 + 3; x < W; x++, i += 4) if (d[i] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return c.toDataURL('image/png');   // nothing drawn
+  const m = Math.round(margin * Math.max(x1 - x0, y1 - y0)), o = document.createElement('canvas'); o.width = x1 - x0 + 1 + 2 * m; o.height = y1 - y0 + 1 + 2 * m;
+  o.getContext('2d').drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, m, m, x1 - x0 + 1, y1 - y0 + 1);
+  return o.toDataURL('image/png');
+}
 function saveImage() { const a = document.createElement('a'); a.href = viewURL(); a.download = `sew-fantasy-${S.garment}.png`; a.click(); }
+function saveCutout() { const a = document.createElement('a'); a.href = viewURL('image/png', 2400, true); a.download = `sew-fantasy-${S.garment}-transparent.png`; a.click(); }
 

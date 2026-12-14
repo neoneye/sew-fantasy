@@ -384,6 +384,7 @@ function initUI() {
   $('xray').checked = S.xray; $('xray').oninput = e => { S.xray = e.target.checked; };
   $('turn').oninput = e => (S.turn = e.target.checked);
   $('save').onclick = saveImage;
+  $('saveT').onclick = saveCutout;
   // Studio backdrop: a row of backdrops, then its colours and its sliders in groups (paint, cloth, print, light, vignette),
   // and a button for another pattern of the same kind. The print's own colours and repeat show only when there is a print.
   const uiBackdrop = () => {
