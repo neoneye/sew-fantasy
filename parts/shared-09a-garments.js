@@ -924,6 +924,9 @@
   // redrafts a coat four to ten times as fast. (A fresh build on a posed figure finds the very same grid, and the same flat
   // pattern but for one piece: the trench coat's back flap, with the feet far apart, came out bent by the pose.)
   // poseRest: the measurements with the pose taken back to rest, and whether that is a change.
+  // The measurements or fit in a key: the same values give the same key whatever order they were set in (a pose taken
+  // off and put back moves its keys to the end), so a garment drafted for them is found again.
+  const keyJSON = o => JSON.stringify(Object.keys(o).filter(k => o[k] !== undefined).sort().map(k => [k, o[k]]));
   const poseRest = M => { const R = { ...M }; let posed = false;
     for (const d of SF.POSE) { if ((M[d.key] ?? d.def) !== d.def) posed = true; R[d.key] = d.def; }
     for (const d of SF.POSE_R) { if (M[d.key] !== undefined && M[d.key] !== d.def) posed = true; delete R[d.key]; }
@@ -952,13 +955,13 @@
   let premade = null;
   SF.draftPlan = function (id, body, fit) {
     const all = { ...SF.defaultFit(id), ...fit }, raw = specsOf(id, body, all);
-    return { key: id + '|' + JSON.stringify(all) + '|' + JSON.stringify(body.M), raw, posed: poseRest(body.M).posed && SF.restKept, pieces: raw.pieces.filter(sp => !sp.ribbon).map(sp => [sp.id, ((sp.nu || 14) + 1) * ((sp.nv || 22) + 1)]) };
+    return { key: id + '|' + keyJSON(all) + '|' + keyJSON(body.M), raw, posed: poseRest(body.M).posed && SF.restKept, pieces: raw.pieces.filter(sp => !sp.ribbon).map(sp => [sp.id, ((sp.nu || 14) + 1) * ((sp.nv || 22) + 1)]) };
   };
   // A worker keeps the specs of the garment it drafts pieces of (drafting): they are made once for all the pieces it is given,
   // and tables they fill as they go are filled once, as when the garment is drafted in one go.
   let drafting = null;
   SF.draftPieces = function (id, M, fit, ids) {
-    const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(M), G = SF.GARMENTS[id], drafts = [], atRest = [];
+    const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + keyJSON(all) + '|' + keyJSON(M), G = SF.GARMENTS[id], drafts = [], atRest = [];
     if (!drafting || drafting.key !== key) { const rest = poseRest(M); drafting = { key, raw: specsOf(id, SF.makeBody(M), all), restRaw: rest.posed && SF.restKept ? specsOf(id, SF.makeBody(rest.M), all) : null }; }
     const spec = (raw, pid) => raw.pieces.find(sp => sp.id === pid && !sp.ribbon);
     for (const pid of ids) { const sp = spec(drafting.raw, pid); if (!sp) continue;
@@ -968,7 +971,7 @@
   };
   // For the page: the key a build of this garment has, whether the workers' pieces are waiting for it, and the pieces kept
   // from its last build at rest, if they are for this garment, fit and figure (then a new pose is quickly drafted).
-  const keyOf = (id, M, fit) => id + '|' + JSON.stringify({ ...SF.defaultFit(id), ...fit }) + '|' + JSON.stringify(M);
+  const keyOf = (id, M, fit) => id + '|' + keyJSON({ ...SF.defaultFit(id), ...fit }) + '|' + keyJSON(M);
   SF.garmentKey = (id, body, fit) => keyOf(id, body.M, fit);
   SF.premadeKey = () => premade && premade.key;
   SF.restFlats = (id, body, fit) => { const rest = poseRest(body.M); return rest.posed && flatsKept && flatsKept.key === keyOf(id, rest.M, fit) ? flatsKept.flats : null; };
@@ -976,9 +979,9 @@
   let flatsKept = null;   // { key, flats: piece id → its grid and flat pattern as drafted }, from the last build at rest
   SF.restKept = true;   // false: draft every piece afresh whatever the pose (a test compares the two)
   SF.buildGarment = function (id, body, fit, hold = false) {
-    const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(body.M), was = kept; kept = null;
+    const all = { ...SF.defaultFit(id), ...fit }, key = id + '|' + keyJSON(all) + '|' + keyJSON(body.M), was = kept; kept = null;
     if (was && was.key === key) return was.g;
-    const rest = poseRest(body.M), restKey = id + '|' + JSON.stringify(all) + '|' + JSON.stringify(rest.M);
+    const rest = poseRest(body.M), restKey = id + '|' + keyJSON(all) + '|' + keyJSON(rest.M);
     const pre = premade && premade.key === key ? premade : null; premade = null;
     if (pre && pre.rest) flatsKept = { key: restKey, flats: pre.rest };
     let flats = null; if (!pre && rest.posed && SF.restKept) { if (!flatsKept || flatsKept.key !== restKey) SF.buildGarment(id, SF.makeBody(rest.M), fit); if (flatsKept && flatsKept.key === restKey) flats = flatsKept.flats; }

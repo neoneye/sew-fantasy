@@ -1,7 +1,8 @@
 const POSE_KEYS = [...SF.POSE, ...SF.POSE_R].map(d => d.key);
 let galCache = { key: '', urls: [] }, galRun = 0;
 const galKey = () => JSON.stringify([S.garment, S.fit, S.M, S.fabric, S.over, S.form, S.shoe, S.mode, S.xray, S.xrayKind, S.thread]);
-// one picture: put the figure in the pose, take it, and put everything back as it was
+// one picture: put the figure in the pose, take it, and put everything back as it was; the figure itself is built again
+// as it was by the page's loop, not here: for a coat that is seconds of drafting, which the workers do off the page's thread
 function poseShot(i) {
   const keep = {}, head = [S.headTurn, S.headNod], anim = poseAnim; for (const k of POSE_KEYS) keep[k] = S.M[k];
   try {
@@ -12,14 +13,17 @@ function poseShot(i) {
 function galleryNow() {   // all of them at once, for a saved or printed file
   const key = galKey(); if (galCache.key !== key) galCache = { key, urls: [] };
   try { for (let i = 0; i < GALLERY.length; i++) if (!galCache.urls[i]) galCache.urls[i] = poseShot(i); } catch (e) { /* the gallery is optional */ }
-  settle(); return galCache.urls;
+  wake(); return galCache.urls;   // the figure as it was is built again by the page's own loop (a slow garment by the workers)
 }
 function gallerySoon() {   // one at a time, so the page stays responsive while they appear
   const key = galKey(), run = ++galRun; if (galCache.key !== key) galCache = { key, urls: [] };
-  const step = i => { if (run !== galRun || S.stage !== 8 || i >= GALLERY.length) { if (run === galRun) settle(); return; }
-    try { if (!galCache.urls[i]) { galCache.urls[i] = poseShot(i); settle(); } const im = $('docG' + i); if (im) im.src = galCache.urls[i]; } catch (e) { return; }
+  const step = i => { if (run !== galRun || S.stage !== 8 || i >= GALLERY.length) { if (run === galRun) wake(); return; }
+    try { if (!galCache.urls[i]) galCache.urls[i] = poseShot(i); const im = $('docG' + i); if (im) im.src = galCache.urls[i]; } catch (e) { return; }
     setTimeout(() => step(i + 1), 30); };
-  setTimeout(() => step(0), 60);
+  // The first pose may need the garment drafted afresh, which takes seconds for a coat: the workers draft it first, off the
+  // page's thread, and the picture then only finishes it (the other poses reuse its pieces as drafted at rest).
+  const go = () => { if (run === galRun) setTimeout(() => step(0), 60); }, M = { ...S.M }; for (const k of POSE_KEYS) delete M[k]; Object.assign(M, SF.POSES[GALLERY[0][1]]);
+  if (galCache.urls[0]) go(); else draftAhead(S.garment, SF.makeBody(SF.orderMeasures(M, S.mode)), S.fit).then(go, go);
 }
 function showDoc() {
   if (!garment) return;
@@ -30,7 +34,9 @@ function showDoc() {
 }
 // the picture shows the garment worn: if the pieces are still on their way to the figure, run the clock on until they have arrived
 let docTimer = 0;
-function settle() { try { tick(0); for (let i = 0; i < 40 && [...objs, ...trimObjs].some(o => o.f !== o.tf || o.w !== o.tw); i++) tick(0.25); } catch (e) { /* not ready yet: the next snapshot will be */ } }
+// Before a picture is taken: the figure and the garment built for what is set now, and the pieces in place. A garment
+// that is slow to draft is drafted here and now (draftHere), as a picture of the figure without it is no use.
+function settle() { draftHere++; try { tick(0); for (let i = 0; i < 40 && [...objs, ...trimObjs].some(o => o.f !== o.tf || o.w !== o.tw); i++) tick(0.25); } catch (e) { /* not ready yet: the next snapshot will be */ } finally { draftHere--; } }
 function docFile(print) {
   const D = docModel(); let img = ''; try { settle(); img = exportURL(560, 720, 'image/jpeg'); } catch (e) { img = ''; }
   return docPage(D, img, galleryNow(), print);

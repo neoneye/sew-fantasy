@@ -147,8 +147,9 @@ async function draftAhead(id, b, fit, plan = null) {
 // A new pose of a garment whose pieces are kept from its build at rest is drafted here: only how it is worn is worked out
 // then, a fifth of the work, and the workers would take longer to make the garment's specs than that takes.
 let drafting = false, triedKey = null, clothHeld = false;
+let draftHere = 0;   // while a picture is taken (settle): the garment is drafted at once, never left to the workers with the cloth hidden
 function later() {
-  if (STILL || !garment || garment.id !== S.garment || draftMs <= 150 || !workers()) return false;   // draftMs is for the garment shown
+  if (STILL || draftHere || !garment || garment.id !== S.garment || draftMs <= 150 || !workers()) return false;   // draftMs is for the garment shown
   const key = SF.garmentKey(S.garment, body, S.fit);
   if (SF.premadeKey() === key || triedKey === key || SF.restFlats(S.garment, body, S.fit)) return false;   // drafted by the workers: finish it; or they could not: draft it here
   if (!drafting) { drafting = true; draftAhead(S.garment, body, S.fit).then(ms => { drafting = false; if (ms) garmentMs = draftMs = ms; else triedKey = key; needGarment = true; wake(); }); }
