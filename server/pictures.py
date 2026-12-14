@@ -126,7 +126,7 @@ def models():
 PEOPLE = {"woman": "a woman", "man": "a man", "other": "a non-binary person, neither a man nor a woman", "": "a person"}
 
 
-def build_prompt(views, outfit, scene, aspect, person="", figure="", build=""):
+def build_prompt(views, outfit, scene, aspect, person="", figure="", build="", framed=False):
     sides = "; ".join(f"picture {i + 1}: {VIEWS[v]}" if v in SHEETS else f"picture {i + 1} from {VIEWS[v]}" for i, v in enumerate(views))
     one = len(views) == 1
     whole = [i + 1 for i, v in enumerate(views) if v not in SHEETS]   # the pictures of the whole figure; the sheets are not
@@ -155,15 +155,19 @@ Picture {i} shows the {v} part of the outfit alone, without the body, on a trans
     head_note = f"""
 Picture {head} is only there to show the head: four views of the head alone on one sheet, the front at the top left, its left side at the top right, the back at the bottom left and its right side at the bottom right, taken without the clothes and without a hat or hood. From it take the hairstyle (its cut, length, parting and colour, and where the hair lies: swept back or up off the face and the shoulders, or falling forward over them, as the sheet shows it), the face's makeup and what is worn in the ears; do not make a picture of four heads, and do not leave out the clothes because of it. In the picture to make, the outfit and any hat or hood are worn as {'the other pictures show' if whole or bare else 'the text says'}, over this hair: a hood worn up covers it, with only what would show at its opening.
 """ if head else ""
-    # the whole figure, said first: said later, Seedream still cut the boots off at the bottom edge
-    full = "" if re.search(r"close-?up|portrait|head and shoulders|half[- ]length|upper body|waist up", scene or "", re.I) else "full length, from head to toe, "
+    # framed: the picture's shape is the screen's, and it is framed as the view as on the screen is, if that is sent
+    shot = views.index("screen") + 1 if framed and "screen" in views else 0
+    # else the whole figure, said first: said later, Seedream still cut the boots off at the bottom edge; and a model copied
+    # the crop of a view as on the screen sent first, which showed the figure down to the thighs
+    full = "" if shot or re.search(r"close-?up|portrait|head and shoulders|half[- ]length|upper body|waist up", scene or "", re.I) else "full length, from head to toe, "
+    frame = f"""Frame the picture as picture {shot} frames the mannequin: from as near or as far, with as much of the figure in it and cut off where it is cut off, and the figure where it stands in that picture. This goes before what the scene says of how much of the figure to show.""" if shot else f"""Unless the scene asks for a closer view, show the whole figure in the frame, from the top of the head down to the soles of the shoes, with a little of the floor below them: nothing cut off at the edges{f', even where picture {views.index("screen") + 1} shows less of the mannequin' if "screen" in views else ''}."""
     prompt = f"""Make one picture, with the aspect ratio {aspect}, {full}of {PEOPLE[person]}{f', {build},' if build else ''} wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
 
 {f'''
 The body, measured: {figure}
 ''' if figure else ''}
 The scene: {scene or 'a plain studio, photographed in soft light'}
-Unless the scene asks for a closer view, show the whole figure in the frame, from the top of the head down to the soles of the shoes, with a little of the floor below them: nothing cut off at the edges.
+{frame}
 
 The outfit: {outfit or 'as shown'}
 {cam_note}{sides_note}{bare_note}{odd_note}{head_note}

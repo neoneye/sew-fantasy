@@ -330,7 +330,7 @@ async function picLoad() {
     for (const [kind, label] of [['images', 'Fixed price for each picture'], ['chat', 'Paid by the token']]) { const g = document.createElement('optgroup'); g.label = label; for (const m of st.models.filter(q => q.kind === kind)) { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; g.append(o); } if (g.children.length) M.append(g); }
     const o = picStored(); M.value = st.models.some(m => m.id === o.model) ? o.model : st.models.length ? st.models[0].id : '';
     $('picAspect').onchange = picKeep;
-    M.onchange = () => { const a = $('picAspect').value || o.aspect, m = picModel(); fill($('picAspect'), m ? m.aspects.map(x => [x, x]) : []); if (m && m.aspects.includes(a)) $('picAspect').value = a; picPaint(); };
+    M.onchange = () => { const a = $('picAspect').value || o.aspect, m = picModel(); fill($('picAspect'), m ? [['screen', 'As on the screen'], ...m.aspects.map(x => [x, x])] : []); if (m && (a === 'screen' || m.aspects.includes(a))) $('picAspect').value = a; else if (m) $('picAspect').value = m.aspects[0]; picPaint(); };
     M.onchange();
     PIC.made = await (await fetch('api/pictures')).json(); if (PIC.on < 0 && PIC.made.length) PIC.on = 0;
   } catch (e) { PIC.status = null; picSay('The server does not answer. Is server/app.py still running?', true); }
@@ -344,12 +344,20 @@ function showPicture() {
   picPaint();
   if (!PIC.warm) { PIC.warm = true; setTimeout(() => { PIC.shotKey = ''; if (S.stage === 10) showPicture(); }, 900); }   // once more, in case the page was still starting up
 }
+// The shape "as on the screen": of the shapes the model makes, the one nearest the 3D view's, which is the shape of the
+// view as on the screen; with it, the picture is also framed as that view is, when it is sent.
+function picScreenAspect(list) {
+  const v = renderer.getSize(new THREE.Vector2()), r = Math.log(v.x / v.y), d = a => { const [w, h] = a.split(':').map(Number); return Math.abs(Math.log(w / h) - r); };
+  return list.length ? list.reduce((b, a) => d(a) < d(b) ? a : b) : '';
+}
+function picAspect() { const v = $('picAspect').value, m = picModel(); return v === 'screen' ? picScreenAspect(m ? m.aspects : []) : v; }
 function picPaint() {
   const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])), sent = ids.filter(v => PIC.shots[v[0]] !== null); picKeep();
   $('picSent').innerHTML = ''; for (const [id, name] of ids) if (id in PIC.shots) { const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption'); if (PIC.shots[id]) { im.src = PIC.shots[id]; im.alt = name; c.textContent = name; if (id === 'upper' || id === 'lower') im.className = 'bare'; f.append(im, c); } else { c.textContent = `${name}: the outfit has none, not sent`; c.className = 'none'; f.append(c); } $('picSent').append(f); }
   for (const b of $('picPeople').children) b.className = b.dataset.p === PIC.person ? 'on' : '';
   const who = picPerson(); $('picPersonNote').textContent = PIC.person === 'auto' ? `As the mannequin: the picture shows a ${who}.` : who === 'other' ? 'The picture shows a person who is neither a man nor a woman.' : who ? `The picture shows a ${who}.` : 'The model is not told, and decides by itself.';
   for (const b of $('picScenes').children) b.className = PIC_SCENES[b.textContent] === $('picScene').value ? 'on' : '';
+  const so = $('picAspect').querySelector('option[value="screen"]'); if (so) so.textContent = `As on the screen, ${picScreenAspect(picModel() ? picModel().aspects : [])}`;
   const ready = PIC.status && PIC.status.key && sent.length && !PIC.busy; $('picGo').disabled = !ready;
   $('picGo').textContent = PIC.busy ? 'Waiting for the picture…' : 'Generate picture';
   const pm = picModel(), cents = pm && pm.price ? 100 * (pm.price.out + pm.price.view * sent.length) : 0;
@@ -372,7 +380,7 @@ function picPaint() {
 async function picGo() {
   if (PIC.busy) return;
   picShots(); const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0]) && PIC.shots[v[0]]).map(v => v[0]), t0 = performance.now();
-  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), figure: figureText(), build: buildText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: $('picAspect').value };
+  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), figure: figureText(), build: buildText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: picAspect(), frame: $('picAspect').value === 'screen' ? 'screen' : '' };
   PIC.busy = 1; picPaint(); const tell = () => picSay(`The model is at work: ${Math.round((performance.now() - t0) / 1000)} s`); tell(); PIC.timer = setInterval(tell, 1000);
   try {
     const r = await fetch('api/pictures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) }), d = await r.json().catch(() => ({}));

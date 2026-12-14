@@ -193,6 +193,18 @@ class Case(unittest.TestCase):
         prompt = Fake.seen[0][2]["prompt"]
         self.assertIn("show the person as picture 1 shows the mannequin: from the angle chosen on the screen", prompt)
         self.assertIn("the pose (as in picture 1)", prompt)
+        self.assertIn("even where picture 1 shows less of the mannequin", prompt)   # a model copied the crop of the view as on the screen
+        self.assertIn("full length, from head to toe", prompt)
+        Fake.seen.clear()   # the shape as on the screen: framed as that view is
+        self.assertEqual(self.ask(model=FLUX, views=views, frame="screen").status_code, 200)
+        prompt = Fake.seen[0][2]["prompt"]
+        self.assertIn("Frame the picture as picture 1 frames the mannequin", prompt)
+        self.assertNotIn("full length", prompt)
+        self.assertNotIn("soles of the shoes", prompt)
+        Fake.seen.clear()   # but not without that view: then it is the whole figure
+        self.assertEqual(self.ask(model=FLUX, views=views[1:], frame="screen").status_code, 200)
+        self.assertIn("full length, from head to toe", Fake.seen[0][2]["prompt"])
+        self.assertNotIn("Frame the picture", Fake.seen[0][2]["prompt"])
         Fake.seen.clear()   # wherever it comes
         self.assertEqual(self.ask(model=FLUX, views=views[::-1]).status_code, 200)
         self.assertIn("show the person as picture 2 shows the mannequin: from the angle chosen on the screen", Fake.seen[0][2]["prompt"])
