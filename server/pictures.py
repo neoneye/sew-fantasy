@@ -128,7 +128,18 @@ def build_prompt(views, outfit, scene, aspect, person="", figure="", build=""):
     one = len(views) == 1
     whole = [i + 1 for i, v in enumerate(views) if v != "head"]   # the pictures of the whole figure; the head's sheet is not one
     head = next((i + 1 for i, v in enumerate(views) if v == "head"), 0)
-    pose = "" if len(whole) < 2 and not head else f" (as in picture {whole[0]})" if whole else ""
+    # which picture is the camera's: the view as on the screen if it is sent, else the front, the turned one, the side, the back;
+    # its pose is the one to keep. A model shown the front and the back did not know which to make, and put the back's cloth
+    # on the front, and fell back to a standard standing pose.
+    order = ["screen", "front", "quarter", "side", "back"]
+    cam = next((views.index(v) + 1 for v in order if v in views), 0)
+    pose = f" (as in picture {cam})" if cam and (len(whole) > 1 or head) else ""
+    cam_note = f"""
+Unless the scene says otherwise, show the person as picture {cam} shows the mannequin: from {VIEWS[views[cam - 1]]}. Its pose is the pose to make: the same angles of the arms, the same bend at the elbows and the wrists, the hands and fingers as they are, the head turned and tilted as it is, and the legs standing as wide apart; not a standard standing pose.
+""" if cam else ""
+    sides_note = f"""
+Each picture shows the outfit from its own side, and its pieces are not all of one cloth: the front of the outfit is as the pictures from the front show it, its back as the picture from the back shows it. Put each cloth only where the pictures show it: never the cloth of the back on the front, nor the other way round, and do not mix the two.
+""" if len(whole) > 1 else ""
     head_note = f"""
 Picture {head} is only there to show the head: four views of the head alone on one sheet, the front at the top left, its left side at the top right, the back at the bottom left and its right side at the bottom right, taken without the clothes and without a hat or hood. From it take the hairstyle (its cut, length, parting and colour), the face's makeup and what is worn in the ears; do not make a picture of four heads, and do not leave out the clothes because of it. In the picture to make, the outfit and any hat or hood are worn as {'the other pictures show' if whole else 'the text says'}, over this hair: a hood worn up covers it, with only what would show at its opening.
 """ if head else ""
@@ -140,7 +151,7 @@ The body, measured: {figure}
 The scene: {scene or 'a plain studio, photographed in soft light'}
 
 The outfit: {outfit or 'as shown'}
-{head_note}
+{cam_note}{sides_note}{head_note}
 Keep the body exactly as the mannequin's: the same size and weight, not slimmer and not heavier. The same width at the waist, the hips, the thighs and the upper arms; the same belly, bust and bottom; the same fullness of the face, the jaw, the chin and the neck; the same height and length of the legs. Image models tend to turn every body into a slender, toned fashion model's: do not do that here, and do not retouch or idealise the body or the face. Do not narrow the waist or carve it into an hourglass curve, do not slim the limbs or tone the thighs, do not open a gap between the thighs where the mannequin's nearly touch, do not slim the neck, sharpen the jaw or take away a full or double chin, do not lengthen the legs, and do not add or take away muscle. Show this body as a real person of this size and shape looks, and the clothes on it fitted as on the mannequin, no tighter and no looser.
 Keep from the mannequin also: the pose{pose}, the hairstyle if it has one (its cut, length and colour), the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
 The colours and prints in the pictures are the true ones: each cloth is to come out in the colour and with the print it has there and as named above, not in another colour or a lighter or darker one, and not in a colour a garment of this kind usually has. Each piece keeps its own cloth: where the pictures show pieces in different colours, so does the picture.

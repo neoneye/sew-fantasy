@@ -182,7 +182,13 @@ class Case(unittest.TestCase):
         self.assertIn("picture 3: the head alone, from four sides", prompt)
         self.assertIn("Picture 3 is only there to show the head", prompt)
         self.assertIn("the pose (as in picture 1)", prompt)
+        self.assertIn("show the person as picture 1 shows the mannequin: from the front", prompt)   # which view is the camera's
+        self.assertIn("never the cloth of the back on the front", prompt)
         self.assertEqual(len(Fake.seen[0][2]["input_references"]), 3)
+        Fake.seen.clear()
+        views = [{"view": "front", "image": JPG_URL}, {"view": "screen", "image": JPG_URL}]
+        self.assertEqual(self.ask(model=FLUX, views=views).status_code, 200)   # the view as on the screen is the camera's when sent
+        self.assertIn("show the person as picture 2 shows the mannequin: from the angle chosen on the screen", Fake.seen[0][2]["prompt"])
         Fake.seen.clear()
         self.assertEqual(self.ask(model=FLUX).status_code, 200)   # without it, nothing is said of it
         self.assertNotIn("show the head", Fake.seen[0][2]["prompt"])
