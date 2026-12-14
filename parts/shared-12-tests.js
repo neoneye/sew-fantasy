@@ -175,6 +175,19 @@
       const hi = F.handK > 1.5 ? 1.2 : 1.08; assert(span > 0.96 && span < hi, `${id}: arm span ${span.toFixed(3)} of the height`);
     }
   });
+  SewTests.add('body: fat on the inside of the thigh swells it inwards only, and the trousers with it', () => {
+    for (const id of ['w', 'm', 'wl']) {
+      const F = SF.FORMS[id], a = SF.makeBody(F), b = SF.makeBody({ ...F, thighIn: 4 }), up = a.y.crotch - 0.25 * (a.y.crotch - a.y.knee);
+      assert(b.lower(1, 0, up)[0] < a.lower(1, 0, up)[0] - 3, `${id}: the inside comes in`);
+      for (const [p, q] of [[0.5, up], [0.25, up], [0.75, up], [0, a.y.crotch], [0.5, a.y.crotch + 3], [0, a.y.knee], [0.3, a.y.knee - 10]]) {
+        const P = a.lower(1, p, q), Q = b.lower(1, p, q); assert(Math.hypot(P[0] - Q[0], P[2] - Q[2]) < 0.05, `${id}: unchanged at p ${p}, ${q.toFixed(0)} cm`); }
+      assert(b.legGirth(up) > a.legGirth(up) + 4, `${id}: the thigh's girth grows with it`); assertNear(b.legGirth(a.y.knee), a.legGirth(a.y.knee), 1e-9, `${id}: the knee's does not`);
+      for (let k = 0; k <= 16; k++) { const q = a.y.knee + (a.y.crotch - a.y.knee) * k / 16, d = b.lower(1, 0, q)[0] - a.lower(1, 0, q)[0]; assert(d <= 1e-9, `${id}: it never comes out at ${q.toFixed(0)} cm`); }
+      const ja = SF.buildGarment('straightlegjeans', a, {}), jb = SF.buildGarment('straightlegjeans', b, {});
+      const across = (g, v) => ['frontL', 'backL'].reduce((t, k) => t + Math.abs(g.byId[k].flatAt(1, v)[0] - g.byId[k].flatAt(0, v)[0]), 0);
+      assert(across(jb, 0.75) > across(ja, 0.75) + 2, `${id}: the jeans' legs are cut wider for it, high on the thigh: ${across(ja, 0.75).toFixed(1)} → ${across(jb, 0.75).toFixed(1)} cm`);
+    }
+  });
   SewTests.add('body: an arm hanging close to the side rests against it, and is not swung in', () => {
     for (const [id, F] of Object.entries(SF.FORMS)) for (const out of [3, 17, 40]) {
       const b = SF.makeBody({ ...F, armOut: out, armFwd: 3, elbow: 0 });

@@ -89,6 +89,7 @@ const SF = {};
     { key: 'pouch', label: 'Front of the crotch: fullness', min: 0, max: 3, step: 0.1, def: 0, keep: true },   // keep: Randomize leaves it as the figure has it (a man's, or none)
     { key: 'gap', label: 'Gap between the thighs, as a share of the hip width', min: 0, max: 24, step: 1, def: 8, unit: '%' },
     { key: 'thigh', label: 'Thigh', min: 70, max: 150, step: 1, def: 100, unit: '%' },
+    { key: 'thighIn', label: 'Thigh: fat on the inside', min: 0, max: 6, step: 0.5, def: 0 },
     { key: 'knee', label: 'Knee', min: 70, max: 150, step: 1, def: 100, unit: '%' },
     { key: 'calf', label: 'Calf', min: 70, max: 150, step: 1, def: 100, unit: '%' },
     { key: 'ankle', label: 'Ankle', min: 70, max: 150, step: 1, def: 100, unit: '%' },
@@ -174,7 +175,7 @@ const SF = {};
   // body-dimension tables (women: drop −16 cm; men: drop −12 cm, which has no hip column, so the men's hip is ours),
   // heights are EN 13402 design heights, and arm lengths are straight, shoulder point to wrist (the standard's, for men 65 and 67, are taped over a bent elbow). Shoulder width, inside
   // leg and the shape sliders are this page's own proportions.
-  const shape = (o = {}) => ({ bust: 0, bustDist: 18, bustHeight: 0, bustSpread: 100, bustLow: 5, bustHigh: 6.5, underRatio: 92, seat: 2, seatApart: 45, seatHeight: 0, seatSpread: 100, seatHigh: 9, seatLow: 7, seatCleft: 1.2, pouch: 0, gap: 8, thigh: 100, knee: 100, calf: 100, ankle: 100, head: 100, ...o });
+  const shape = (o = {}) => ({ bust: 0, bustDist: 18, bustHeight: 0, bustSpread: 100, bustLow: 5, bustHigh: 6.5, underRatio: 92, seat: 2, seatApart: 45, seatHeight: 0, seatSpread: 100, seatHigh: 9, seatLow: 7, seatCleft: 1.2, pouch: 0, gap: 8, thigh: 100, thighIn: 0, knee: 100, calf: 100, ankle: 100, head: 100, ...o });
   SF.FORMS = {
     w: { name: 'Woman M', sex: 'Woman', size: 'Medium', std: 'EN 13402: bust 92', height: 168, chest: 92, waist: 76, hip: 100, shoulder: 38.5, inseam: 78, arm: 58, ...shape({ bust: 3.6, bustDist: 17.5, underRatio: 85, seat: 2.6 }) },
     m: { name: 'Man M', sex: 'Man', size: 'Medium', std: 'EN 13402: chest 100', height: 176, chest: 100, waist: 88, hip: 102, shoulder: 45, inseam: 81, arm: 62, ...shape({ bustDist: 20, underRatio: 95, seat: 2, seatHeight: 1, pouch: 1, seatSpread: 90, seatLow: 6.5, seatCleft: 1 }) },
@@ -339,7 +340,7 @@ const SF = {};
     const frx = SF.pchip(lys, [lA[0], lA2[0], lC[0], lK[0], lT[0], legTop.rx]);
     const frz = SF.pchip(lys, [lA[1], lA2[1], lC[1], lK[1], lT[1], legTop.rz]);
     const fxi = SF.pchip(lys, [0.19 * c0[1], 0.19 * c0[1], 0.08 * c0[1], 0.085 * c0[1], Math.max(0.3, 0.8 * gapH), gapH]);
-    const legGirth = yy => PI * (frx(yy) + frz(yy));
+    let legGirth = yy => PI * (frx(yy) + frz(yy));   // with fat on the inside, made larger below
     let legQ = NaN, legS = null;
     const legSect = yy => { if (yy !== legQ) { legS = Object.freeze(legSectAt(yy)); legQ = yy; } return legS; };   // kept, like sect
     const legSectAt = yy => {
@@ -522,7 +523,21 @@ const SF = {};
       if (male) return shiftIn(q + dropAt(sn));
       const w = sn > 0 && apexDrop > 0 ? smooth(0.1, 0.7, sn) * pouchK : 0; if (w <= 0) return shiftIn(q);
       const h = archH * lerp(1, archF, w), t = clamp((q - (y.crotch - apexDrop * w - h)) / h, 0, 1); return (gapH + inF * legTop.rx) * t * t * (3 - 2 * t); };
-    const ringX = (S, cs, q, lo = 0, sn = 0) => { const d = S.cx - S.rx * cs - shiftAt(q, sn) * smooth(0, 0.45, cs) + 0.5 - lo; return lo + (d <= 0 ? 0 : d * d / (d + 0.5)); };
+    // Fat on the inside of the thigh (thighIn, cm): Thigh widens the thigh outwards, its inner edge kept; this swells its
+    // inside in towards the other thigh, as the inside of the crotch swells in above (shiftAt), fullest over the upper third
+    // of the thigh and gone by the crotch line and the knee, so the crotch the seams are fitted to stays as it was. It is not
+    // flattened against the centre plane, as the crotch is: the two thighs then go into each other a little where they
+    // touch, and look pressed together standing; flattened, they showed a flat face on the inside once the feet were apart,
+    // as the stance turns the legs after they are made. The cloth over it does the same, so a pattern gets the girth.
+    const thIn = clamp(M.thighIn || 0, 0, 12), fatIn = q => { if (!thIn) return 0; const h = (y.crotch - q) / (y.crotch - y.knee); return h <= 0 || h >= 1 ? 0 : thIn * smooth(0, 0.18, h) * (1 - smooth(0.4, 1, h)); };
+    const ringX = (S, cs, q, lo = 0, sn = 0) => { const w = smooth(0, 0.45, cs), d = S.cx - S.rx * cs - shiftAt(q, sn) * w + 0.5 - lo; return lo + (d <= 0 ? 0 : d * d / (d + 0.5)) - fatIn(q) * w; };
+    // The thigh's girth with that fat: by as much as the ring round it, as the tape would go round it, is longer with it
+    // than without.
+    if (thIn) { const plain = legGirth, ring = (yy, fat) => { const S = legSect(yy); let L = 0, P = null;
+        for (let i = 0; i <= 96; i++) { const th = TAU * i / 96, cs = Math.cos(th), sn = Math.sin(th), w = smooth(0, 0.45, cs), d = S.cx - S.rx * cs - shiftAt(yy, sn) * w + 0.5, Q = [(d <= 0 ? 0 : d * d / (d + 0.5)) - fat * w, S.cz + S.rz * sn];
+          if (P) L += Math.hypot(Q[0] - P[0], Q[1] - P[1]); P = Q; }
+        return L; };
+      legGirth = yy => { const f = fatIn(Math.min(yy, y.crotch)); return f ? plain(yy) * ring(Math.min(yy, y.crotch), f) / ring(Math.min(yy, y.crotch), 0) : plain(yy); }; }
     // angle round the hip section for ring position p: at the crotch line the part of the ring lying on the centre
     // plane belongs to centre front and centre back; by the top of the transition the ring is spread evenly again
     const thOf = (p, q) => { const even = p * PI; return q >= y.crotch + CAPH ? even : lerp(PI * clamp((p - pStar) / (1 - 2 * pStar), 0, 1), even, smooth(y.crotch, y.crotch + CAPH, q)); };
@@ -611,11 +626,11 @@ const SF = {};
     // Everything that does not change with p is worked out once. Must give exactly what lower gives.
     const lowerX = q => {
       const qc = Math.min(q, y.crotch), S = legUp(q), up = q > y.crotch, s = (q - y.crotch) / CAPH, F = up ? sect(q, true) : null, u6 = smooth(0, 0.6, q - y.crotch);
-      const even = q >= y.crotch + CAPH, wTh = smooth(y.crotch, y.crotch + CAPH, q), sh = shiftIn(qc), s0 = s * s * (3 - 2 * s), s1 = 1 - Math.pow(1 - s, 2.4);
+      const even = q >= y.crotch + CAPH, wTh = smooth(y.crotch, y.crotch + CAPH, q), sh = shiftIn(qc), fq = fatIn(qc), s0 = s * s * (3 - 2 * s), s1 = 1 - Math.pow(1 - s, 2.4);
       return p => {
         const pe = up ? lerp(p, clamp(p, pStar, 1 - pStar), u6) : p, cs = Math.cos(TAU * pe);
         if (even && up) return F.a * spow(Math.sin(p * PI), E);
-        const sd = apexDrop > 0 ? dropAt(Math.sin(TAU * pe)) : 0, d = S.cx - S.rx * cs - (sd > 0 ? shiftAt(qc, Math.sin(TAU * pe)) : sh) * smooth(0, 0.45, cs) + 0.5 - 0; let lx = 0 + (d <= 0 ? 0 : d * d / (d + 0.5)); if (!up) return lx;
+        const sd = apexDrop > 0 ? dropAt(Math.sin(TAU * pe)) : 0, d = S.cx - S.rx * cs - (sd > 0 ? shiftAt(qc, Math.sin(TAU * pe)) : sh) * smooth(0, 0.45, cs) + 0.5 - 0; let lx = 0 + (d <= 0 ? 0 : d * d / (d + 0.5)) - fq * smooth(0, 0.45, cs); if (!up) return lx;
         lx *= lerp(1, smooth(pStar, pStar + 0.07, Math.min(pe, 1 - pe)), u6);
         const th = lerp(PI * clamp((p - pStar) / (1 - 2 * pStar), 0, 1), p * PI, wTh), Tx = F.a * spow(Math.sin(th), E), b = lerp(s0, s1, smooth(-0.3, 0.7, Math.cos(TAU * p)));
         return lerp(lx, Tx, b);
