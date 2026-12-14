@@ -188,8 +188,13 @@ class Case(unittest.TestCase):
         self.assertNotIn("Do not make it symmetric", prompt)
         self.assertEqual(len(Fake.seen[0][2]["input_references"]), 3)
         Fake.seen.clear()
-        views = [{"view": "front", "image": JPG_URL}, {"view": "screen", "image": JPG_URL}]
+        views = [{"view": "screen", "image": JPG_URL}, {"view": "front", "image": JPG_URL}]   # first, as the page sends it
         self.assertEqual(self.ask(model=FLUX, views=views).status_code, 200)   # the view as on the screen is the camera's when sent
+        prompt = Fake.seen[0][2]["prompt"]
+        self.assertIn("show the person as picture 1 shows the mannequin: from the angle chosen on the screen", prompt)
+        self.assertIn("the pose (as in picture 1)", prompt)
+        Fake.seen.clear()   # wherever it comes
+        self.assertEqual(self.ask(model=FLUX, views=views[::-1]).status_code, 200)
         self.assertIn("show the person as picture 2 shows the mannequin: from the angle chosen on the screen", Fake.seen[0][2]["prompt"])
         Fake.seen.clear()
         odd = "Purple one-legged catsuit. Not cut alike on both sides: the wearer's left leg down to the ankle, the right to mid-thigh."

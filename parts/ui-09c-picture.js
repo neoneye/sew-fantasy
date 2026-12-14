@@ -1,6 +1,8 @@
 // -------- Finished → Picture: a generated picture of somebody in the outfit. Only there when the page is served by the
 // Flask server in server/, which marks the page; everything else works without it.
-const PIC_VIEWS = [['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['screen', 'As on the screen', null], ['head', 'Head, from four sides', null], ['upper', 'Upper part, without the body', null], ['lower', 'Lower part, without the body', null]];
+// In this order they are sent and numbered. The view as on the screen comes first: when it is sent, it is the picture the
+// model is to make, from that angle and in that pose, and a model follows picture 1 most.
+const PIC_VIEWS = [['screen', 'As on the screen', null], ['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['head', 'Head, from four sides', null], ['upper', 'Upper part, without the body', null], ['lower', 'Lower part, without the body', null]];
 const PIC_SCENES = {
   'Studio photo': 'An unretouched photograph in a photo studio, in front of the backdrop seen behind the mannequin in the pictures, with its colour and texture, in soft light. Full figure.',
   'Street': 'A photograph on a city street on a bright overcast day, the background a little out of focus. Full figure.',
