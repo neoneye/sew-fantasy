@@ -161,6 +161,7 @@ Picture {head} is only there to show the head: four views of the head alone on o
 The body, measured: {figure}
 ''' if figure else ''}
 The scene: {scene or 'a plain studio, photographed in soft light'}
+Unless the scene asks for a closer view, show the whole figure in the frame, from the top of the head down to the soles of the shoes, with a little of the floor below them: nothing cut off at the edges.
 
 The outfit: {outfit or 'as shown'}
 {cam_note}{sides_note}{bare_note}{odd_note}{head_note}

@@ -15,7 +15,7 @@ const OLD_STUDIO = ['A fashion photograph in a photo studio with a plain light g
 // Who the model is asked to show: as the mannequin (Woman or Man in Model), chosen here, or left to the model.
 const PIC_PEOPLE = [['auto', 'Auto'], ['woman', 'Woman'], ['man', 'Man'], ['other', 'Other'], ['', 'Leave out']];
 const picPerson = () => PIC.person === 'auto' ? (SF.FORMS[S.form].sex === 'Man' ? 'man' : 'woman') : PIC.person;
-const PIC = { person: 'auto', views: new Set(['front', 'back', 'head']), shots: {}, shotKey: '', made: [], on: -1, busy: 0, timer: 0, status: null };
+const PIC = { person: 'auto', views: new Set(['front', 'quarter', 'head', 'upper', 'lower']), shots: {}, shotKey: '', made: [], on: -1, busy: 0, timer: 0, status: null };
 
 // The choices on this page are kept in the browser: the views, the person, the scene, the model and the shape.
 const PIC_KEY = 'sew-fantasy:picture:v1';
@@ -196,22 +196,72 @@ function tightShot(rot, W = 1200, H = 1600) {
 // piece in one flat colour, red on the arms and green elsewhere. null when the outfit has nothing in that part but the
 // band where the two meet: jeans have no upper part.
 const CLOTH_GAP = 0.04, ID_ARM = new THREE.MeshBasicMaterial({ color: '#ff0000' }), ID_REST = new THREE.MeshBasicMaterial({ color: '#00ff00' });
-// a piece is on an arm if most of it lies near the arm's line, past the shoulder (the posed arm, as the piece is posed)
-function onArm(p) {
-  const L = body.armLen, R = t => (typeof body.armR === 'function' ? body.armR(t) : 5), lines = [1, -1].map(sgn => Array.from({ length: 19 }, (_, k) => { const t = L * (k + 2) / 20; return [body.armFrame(sgn, t).c, 2 * R(t) + 4]; }));
-  const P = p.pos, n = P.length / 3, step = Math.max(1, Math.floor(n / 400)); let near = 0, all = 0;
-  for (let k = 0; k < n; k += step, all++) { const x = P[3 * k], y = P[3 * k + 1], z = P[3 * k + 2]; if (lines.some(line => line.some(([c, r]) => (x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2 < r * r))) near++; }
-  return all > 0 && near > 0.6 * all;
+// Which pieces are on the arms: those named a sleeve or a glove, and those most of which lie nearest the skin of an arm or a
+// hand (each piece's points go with the skin they lie nearest). Measured from the cloth to its own skin, not to a line along the arm: arms folded
+// over the chest lie as close to the bodice as to the sleeves, and a sleeve is still nearer its own arm. The skin is the
+// figure as it is drawn, posed; a part of it is an arm's when most of its points are about as far from the arm's line as the
+// arm is thick, past the shoulder, or near the hand.
+function armPieces() {
+  const L = body.armLen, hand = typeof body.handLen === 'number' ? body.handLen : 18;
+  const arms = [1, -1].map(sgn => {
+    const line = Array.from({ length: 20 }, (_, k) => { const t = L * (0.12 + 0.88 * k / 19); return [body.armFrame(sgn, t).c, 1.25 * body.armR(t) + 1.5]; });
+    const w = body.armFrame(sgn, L).c, e = body.armFrame(sgn, L - 6).c, n = Math.hypot(w[0] - e[0], w[1] - e[1], w[2] - e[2]) || 1;
+    for (let k = 1; k <= 6; k++) line.push([[0, 1, 2].map(i => w[i] + (w[i] - e[i]) / n * hand * k / 6), 6]);   // the hand, on along the forearm's way, however its fingers curl
+    return line;
+  });
+  const onArm = (x, y, z) => arms.some(line => line.some(([c, r]) => (x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2 < r * r));
+  const toLocal = new THREE.Matrix4().copy(turnG.matrixWorld).invert(), v = new THREE.Vector3(), C = 3, cells = new Map(), cell = (a, b, c) => `${a},${b},${c}`;
+  figure.updateMatrixWorld(true);
+  figure.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    for (let q = o; q && q !== figure; q = q.parent) if (q.userData.floor || q.userData.bone || q.userData.head || q.userData.locks || q.visible === false) return;
+    // a part of the skin is an arm's (the arm, its join to the shoulder, the hand) when most of it is: point by point, the chest
+    // under a folded forearm would be too
+    const P = o.geometry.attributes.position, step = Math.max(1, Math.floor(P.count / 3000)), m = new THREE.Matrix4().multiplyMatrices(toLocal, o.matrixWorld), pts = [];
+    for (let k = 0; k < P.count; k += step) { v.fromBufferAttribute(P, k).applyMatrix4(m); pts.push([v.x, v.y, v.z]); }
+    const isArm = pts.filter(q => onArm(...q)).length > 0.5 * pts.length;
+    for (const q of pts) { const id = cell(Math.floor(q[0] / C), Math.floor(q[1] / C), Math.floor(q[2] / C)); if (!cells.has(id)) cells.set(id, []); cells.get(id).push([...q, isArm]); }
+  });
+  // the skin nearest a point: looked for in shells of cells round it, until one is found no farther than the shells searched
+  const nearest = (x, y, z) => {
+    const cx = Math.floor(x / C), cy = Math.floor(y / C), cz = Math.floor(z / C); let best = null, bd = Infinity;
+    for (let R = 0; R <= 8; R++) {
+      for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) for (let c = -R; c <= R; c++) {
+        if (Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) !== R) continue;
+        const list = cells.get(cell(cx + a, cy + b, cz + c)); if (list) for (const q of list) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (d < bd) { bd = d; best = q; } }
+      }
+      if (best && Math.sqrt(bd) <= R * C) return best;
+    }
+    return best;
+  };
+  const out = new Set();
+  for (const p of garment.pieces) {
+    // by its name too: a loose sleeve bent down to the knees lies nearer the legs. A zip only by its name: one down the side
+    // seam lies nearest the arm hanging beside it
+    const nm = (p.name || '').toLowerCase(); if (/\b(sleeve|glove|mitten)s?\b/.test(nm) && !/chest/.test(nm)) { out.add(p.id); continue; }
+    if (p.spec.kind === 'zip' && !/\b(arm|forearm)\b/.test(nm)) continue;
+    const P = p.pos, n = P.length / 3, step = Math.max(1, Math.floor(n / 300)); let arm = 0, all = 0;
+    for (let k = 0; k < n; k += step) { const q = nearest(P[3 * k], P[3 * k + 1], P[3 * k + 2]); if (!q) continue; all++; if (q[3]) arm++; }
+    if (all && arm > 0.5 * all) out.add(p.id);
+  }
+  return out;
 }
 function clothSheet(part, W = 1200, H = 1600) {
-  const shown = figure.visible, got = [], arm = new Set(garment.pieces.filter(onArm).map(p => p.id));
+  const got = [], arm = armPieces(), shown = figure.visible;
   try {
     figure.visible = false;
     for (const rot of [0, PI]) {
       let F = null, r = 0;
       exportURL(W, H, 'image/png', rot, { clear: true, draw: cv => { F = alphaBox(cv).c; r = Math.round((1 - new THREE.Vector3(0, body.y.waist, 0).project(camera).y) / 2 * H); } });
       const swapped = [];
-      for (const o of cloth.children) { if (o.userData.piece && o.isMesh) { swapped.push([o, o.material, o.visible]); o.material = arm.has(o.userData.piece) ? ID_ARM : ID_REST; } else if (o.visible) { swapped.push([o, null, true]); o.visible = false; } }
+      // what goes with a piece (a sleeve's lining, added after it) takes its colour; a stitch line is left out, and goes with
+      // the piece round it below
+      let last = null;
+      for (const o of cloth.children) {
+        if (o.userData.piece && o.isMesh) { last = arm.has(o.userData.piece) ? ID_ARM : ID_REST; swapped.push([o, o.material, o.visible]); o.material = last; }
+        else if (o.isLineSegments2 || o.type === 'LineSegments2' || !last) { if (o.visible) { swapped.push([o, null, true]); o.visible = false; } }
+        else o.traverse(m => { if (m.isMesh) { swapped.push([m, m.material, m.visible]); m.material = last; } });
+      }
       let I = null;
       try { exportURL(W, H, 'image/png', rot, { clear: true, draw: cv => { I = alphaBox(cv).c; } }); }
       finally { for (const [o, m, v] of swapped) { if (m) o.material = m; o.visible = v; } }

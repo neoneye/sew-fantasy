@@ -201,6 +201,7 @@ class Case(unittest.TestCase):
         self.assertIn("picture 2: the upper part of the outfit alone, without the body", prompt)
         self.assertIn("Picture 3 shows the lower part of the outfit alone", prompt)
         self.assertIn("do not show an empty garment", prompt)
+        self.assertIn("from the top of the head down to the soles of the shoes", prompt)   # the boots were cut off at the bottom
         self.assertIn("never the cloth of the back on the front", prompt)
         self.assertIn("show the person as picture 1 shows the mannequin", prompt)
         Fake.seen.clear()
