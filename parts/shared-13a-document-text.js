@@ -5,6 +5,7 @@ const DOC_CSS = `
 .sheet h2 { font-size: 16px; text-transform: uppercase; letter-spacing: .06em; color: #8a5a12; border-bottom: 1px solid #d8d2c4; padding-bottom: 4px; margin: 26px 0 10px; }
 .sheet p { margin: 0 0 8px; } .sheet ul { margin: 0 0 8px; padding-left: 20px; } .sheet li { margin: 2px 0; }
 .sheet .top { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 22px; align-items: start; }
+.top.one { grid-template-columns: minmax(0, 1fr); }
 .sheet .top img { width: 100%; border-radius: 4px; border: 1px solid #d8d2c4; display: block; background: #2a2d35; min-height: 120px; }
 .sheet table { border-collapse: collapse; width: 100%; } .sheet td { padding: 2px 10px 2px 0; vertical-align: top; } .sheet td:last-child { text-align: right; padding-right: 0; }
 .sheet .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } .sheet .gal figure { margin: 0; } .sheet .gal img { width: 100%; aspect-ratio: 3 / 4; display: block; border-radius: 4px; border: 1px solid #d8d2c4; background: #2a2d35; } .sheet .gal figcaption { font-size: 12.5px; color: #5c5c62; margin-top: 3px; }

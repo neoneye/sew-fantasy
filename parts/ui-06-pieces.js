@@ -1,6 +1,5 @@
 // -------- fabric textures
 const texCache = new Map();
-function fabKey(f) { return `${f.cloth}|${f.print}|${f.colour}`; }
 // The demonstration cloth of The Dress: where the lamp falls on it, it takes the colours the overexposed 2015 photo
 // gave (blue turns blue-white, black turns golden brown); in shade it keeps its own. Every cloth material carries the
 // same small addition to its shader, switched by one number, so changing cloth never needs a new program.
@@ -558,7 +557,7 @@ async function rebuildAsync(step, steps, plan = null) {
 }
 function* rebuildSteps(waited = false) {   // waited: the caller has had the workers draft it already (rebuildAsync)
   const fresh = needBody;
-  if (needBody) { saveSettings(); body = SF.makeBody(S.mode === 'stand' ? { ...S.M, ...Object.fromEntries(SF.POSE.map(d => [d.key, d.def])), ...Object.fromEntries(SF.POSE_R.map(d => [d.key, undefined])) } : S.M);   // a dress form has no limbs to pose
+  if (needBody) { saveSettings(); body = SF.makeBody(SF.orderMeasures(S.M, S.mode));
     needBody = false; needGarment = true; }   // the figure is built after the garment: its boots depend on the trouser legs
   if (fresh && $('legsOut')) $('legsOut').textContent = `Girths now: thigh ${Math.round(body.legGirth(body.yMidThigh))} cm, knee ${Math.round(body.legGirth(body.y.knee))} cm, calf ${Math.round(body.legGirth(body.y.calf))} cm, ankle ${Math.round(body.legGirth(body.y.ankle))} cm.`;
   // While an arm, a leg or the head is being dragged on the Pose page, a garment that takes long to draft is not drafted

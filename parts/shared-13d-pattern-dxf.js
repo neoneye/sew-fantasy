@@ -4,8 +4,8 @@
 // once for the file. Written as DXF R12 (AC1009), the version such programs read most widely, in millimetres. Each
 // block is inserted where patternLayout puts it on a strip 150 cm wide, the width of a common cloth, so the file also
 // opens in any CAD program as the pieces laid out.
-function patternDXF() {
-  const PM = patternModel(); if (!PM.pieces.length) return null;
+function patternDXF(PM, opt = {}) {
+  if (!PM.pieces.length) return null;
   const L = patternLayout(PM, 150), mm = v => (Math.abs(v) < 5e-5 ? 0 : v * 10).toFixed(2), o = [];
   const g = (code, v) => o.push(String(code), String(v));
   const ascii = s => String(s).replace(/[·–—]/g, '-').replace(/[×]/g, 'x').replace(/[^\x20-\x7e]/g, '?');
@@ -32,10 +32,9 @@ function patternDXF() {
   }
   g(0, 'ENDSEC');
   g(0, 'SECTION'); g(2, 'ENTITIES');
-  [`Style Name: ${PM.title}`, `Sample Size: ${PM.figure}`, 'Units: METRIC', `Creation Date: ${new Date().toISOString().slice(0, 10)}`, 'Author: Sew Fantasy', 'Seam allowance: 1 cm, more at hems; cut line on layer 1, stitching line on layer 14']
+  [`Style Name: ${PM.title}`, `Sample Size: ${PM.figure}`, 'Units: METRIC', `Creation Date: ${opt.date || new Date().toISOString().slice(0, 10)}`, 'Author: Sew Fantasy', 'Seam allowance: 1 cm, more at hems; cut line on layer 1, stitching line on layer 14']
     .forEach((s, i) => text(15, s, [0, L.h + 6 - i * 1.2], 0.6));
   for (const a of L.at) { if (a.test) continue; const p = a.p; g(0, 'INSERT'); g(8, 0); g(2, blockName(p)); g(10, mm(a.x - p.box.x0)); g(20, mm(L.h - a.y - a.h - p.box.y0)); g(30, 0); }
   g(0, 'ENDSEC'); g(0, 'EOF');
   return o.join('\r\n') + '\r\n';
 }
-function savePatternDXF() { const t = patternDXF(); if (t) saveText(`sew-fantasy-${S.garment}-pattern.dxf`, t, 'application/dxf'); }

@@ -693,4 +693,13 @@
     const tri = [[0, 0], [20, 1], [0, 2]];
     for (const q of t) { const m = Math.min(...tri.map((a, i) => seg(q, a, tri[(i + 1) % 3]))); if (m < 0.99) throw new Error(`a point of the cut line is ${m.toFixed(2)} cm from the stitching line`); }
   });
+  SewTests.add('order: a spec makes the same pattern again, also from the JSON the instructions are saved as', () => {
+    const O = SF.order, X = SF.buildOrder({ garment: 'straightlegjeans', form: 'm', measures: { waist: 91.37 }, thread: '#123456' });
+    assert(X.spec.measures.waist === 91.37 && X.spec.measures.height === SF.FORMS.m.height && X.spec.fabric.cloth === SF.GARMENTS.straightlegjeans.cloth && X.spec.thread === '#123456', 'what the spec leaves out is the figure\'s and the garment\'s own');
+    const D = O.docModel(X), dxf = O.patternDXF(O.patternModel(X, D), { date: '2026-01-01' }), saved = JSON.parse(O.docJSON(D));
+    assert(saved.spec.measures.waist === 91.37, 'the spec in the saved JSON is not rounded');
+    assert(O.patternDXF(O.patternModel(SF.buildOrder(saved.spec)), { date: '2026-01-01' }) === dxf, 'the spec saved in the JSON makes the same DXF');
+    const pdf = O.patternPDF(O.patternModel(X, D), 'a4'); assert(pdf && pdf.sheets > 1 && String.fromCharCode(...pdf.bytes.subarray(0, 5)) === '%PDF-', 'a PDF of several sheets');
+    let threw = false; try { SF.buildOrder({ garment: 'nosuch' }); } catch (e) { threw = true; } assert(threw, 'an unknown garment is refused');
+  });
 })();
