@@ -60,7 +60,7 @@ def create_app(folder=None):
 
     @app.get("/api/status")
     def status():
-        return jsonify(key=bool(pictures.api_key()), models=pictures.models())
+        return jsonify(key=bool(pictures.api_key()), models=pictures.models(), views=list(pictures.VIEWS), max_views=MAX_VIEWS)   # views: so a page newer than this server can tell
 
     @app.get("/api/pictures")
     def earlier():
@@ -88,8 +88,13 @@ def create_app(folder=None):
             return jsonify(error="The request is not JSON."), 400
         views, model, aspect, person = q.get("views"), q.get("model"), q.get("aspect"), q.get("person") or ""
         texts = {k: q.get(k) or "" for k in ("title", "outfit", "scene", "figure")}
-        if not isinstance(views, list) or not 1 <= len(views) <= MAX_VIEWS or not all(isinstance(v, dict) and v.get("view") in pictures.VIEWS for v in views):
-            return jsonify(error=f"Between 1 and {MAX_VIEWS} views of the mannequin are needed."), 400
+        if not isinstance(views, list) or not all(isinstance(v, dict) for v in views):
+            return jsonify(error="The views of the mannequin are not given as they should be."), 400
+        if not 1 <= len(views) <= MAX_VIEWS:
+            return jsonify(error=f"Between 1 and {MAX_VIEWS} views of the mannequin are needed; {len(views)} were sent."), 400
+        unknown = [str(v.get("view")) for v in views if v.get("view") not in pictures.VIEWS]
+        if unknown:
+            return jsonify(error=f"This server does not know the view {', '.join(unknown)}: it is older than the page. Stop server/app.py and start it again."), 400
         if not all(isinstance(t, str) and len(t) <= 4000 for t in texts.values()):
             return jsonify(error="The text is too long."), 400
         if not isinstance(person, str) or person not in pictures.PEOPLE:
@@ -123,5 +128,8 @@ def create_app(folder=None):
 if __name__ == "__main__":
     load_dotenv(ROOT / ".env")
     port = int(os.environ.get("PORT") or 5050)
-    print(f"Sew Fantasy: http://127.0.0.1:{port}" + ("" if pictures.api_key() else "   (no OPENROUTER_API_KEY in .env, so no pictures yet)"))
-    create_app().run(host="127.0.0.1", port=port, threaded=True)
+    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":   # once, not again in the process the reloader starts
+        print(f"Sew Fantasy: http://127.0.0.1:{port}" + ("" if pictures.api_key() else "   (no OPENROUTER_API_KEY in .env, so no pictures yet)"))
+    # The page is joined anew for every request, but the server's own code is read once: with the reloader it starts again by
+    # itself when that changes (after a git pull), and a newer page never meets an older server.
+    create_app().run(host="127.0.0.1", port=port, threaded=True, use_reloader=True, reloader_type="stat")

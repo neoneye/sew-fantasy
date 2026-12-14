@@ -184,9 +184,13 @@ function picPaint() {
   $('picGo').textContent = PIC.busy ? 'Waiting for the picture…' : 'Generate picture';
   const pm = picModel(), cents = pm && pm.price ? 100 * (pm.price.out + pm.price.view * ids.length) : 0;
   $('picCost').textContent = !pm ? '' : pm.price ? `About ${cents < 10 ? cents.toFixed(1) : Math.round(cents)} US cents for the picture${pm.price.view ? `, of which ${(100 * pm.price.view).toFixed(0)} for each view sent` : ''}.` : pm.kind === 'chat' ? 'The price depends on the answer: about 4 to 13 US cents, sometimes more.' : 'See openrouter.ai for this model\u2019s price.';
-  if (PIC.status && !PIC.status.key) picSay('There is no OpenRouter key yet. Copy .env.example to .env, put your key in it and start the server again.', true);
+  // The page is joined anew for each request, the server's code is read when it starts: a server started before a change
+  // to the views does not know a new one. An older server says nothing of its views: it knew these five.
+  const knows = PIC.status && (PIC.status.views || ['front', 'quarter', 'side', 'back', 'screen']), stale = knows && ids.filter(v => !knows.includes(v[0])).map(v => v[1]);
+  if (stale && stale.length) { $('picGo').disabled = true; picSay(`The server is older than this page and does not know the view ${stale.join(', ')}. Stop server/app.py and start it again, then reload the page.`, true); }
+  else if (PIC.status && !PIC.status.key) picSay('There is no OpenRouter key yet. Copy .env.example to .env, put your key in it and start the server again.', true);
   else if (PIC.status && !ids.length) picSay('Choose at least one view.', true);
-  else if (/^Choose at least/.test($('picSay').textContent)) picSay('');
+  else if (/^(Choose at least|The server is older)/.test($('picSay').textContent)) picSay('');
   const m = PIC.made[PIC.on]; $('picSave').hidden = !m; $('picNone').hidden = !!m; $('picBig').hidden = !m;
   if (m) { const src = 'pictures/' + m.file; if ($('picBig').getAttribute('src') !== src) $('picBig').src = src; }
   $('picBig').alt = m ? `Generated picture: ${m.title}` : '';

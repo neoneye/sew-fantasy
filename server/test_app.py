@@ -248,6 +248,16 @@ class Case(unittest.TestCase):
             self.assertIn("error", r.json)
         self.assertEqual(Fake.seen, [])
 
+    def test_a_view_the_server_does_not_know(self):
+        # a page newer than the server (it joins the page anew, but its own code is read when it starts): say so, and what to do
+        self.assertIn("head", self.get("/api/status").json["views"])
+        r = self.ask(views=[{"view": "front", "image": PNG_URL}, {"view": "elbow", "image": PNG_URL}])
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("does not know the view elbow", r.json["error"])
+        self.assertIn("start it again", r.json["error"])
+        self.assertIn("7 were sent", self.ask(views=[{"view": "front", "image": PNG_URL}] * 7).json["error"])
+        self.assertEqual(Fake.seen, [])
+
     def test_no_other_files_are_served(self):
         for p in ("/.env", "/pictures/..%2f..%2f.env", "/pictures/x.json", "/server/app.py", "/pictures/20260101-000000-abcdef.png"):
             self.assertEqual(self.get(p).status_code, 404, p)
