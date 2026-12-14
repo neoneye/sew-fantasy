@@ -407,6 +407,7 @@ function buildFigure() {
     { const pc = buildPiercings({ hr, hy, hq, cover: !!(hw && HEADWEAR[S.hat].cover) }); if (pc) head.add(pc); }   // piercings
     const skel = (S.xrayKind === 'robot' ? buildRobot : buildSkeleton)(b, head, hr, hy, footAt); skel.userData.bone = true; figure.add(skel);
     head.rotation.set(-S.headNod * PI / 180, S.headTurn * PI / 180, 0, 'YXZ'); head.scale.setScalar((b.M.head ?? 100) / 100); figure.add(head);
+    fitEarrings(hm, figure, vt);   // hanging earrings tilted out where the head or the neck is in their way
     let locks = null;
     if (S.hair.style !== 'none' && HEAD_BASE && !(hw && hw.hideHair)) {
       // how far the neck, shoulders and body reach at each height and bearing, for the hair to lie on

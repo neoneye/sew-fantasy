@@ -68,34 +68,71 @@ function jwRod(mat, r, a, b) { const d = b.clone().sub(a), m = new THREE.Mesh(ne
 // a teardrop, point up, hanging from c
 function jwDrop(mat, h, w, c) { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, rr = w * Math.sin(PI * t) * Math.pow(t, 0.6); pts.push(new THREE.Vector2(rr, -h * t)); } const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), mat); m.position.copy(c); return m; }
 
-// The earrings for one ear, in cm, with the hole in the lobe at the origin, x out from the ear, y up, z along it (forward on
-// the right ear, back on the left one). sx: which ear (1 the figure's right).
+// The part of the earrings for one ear that sits on the ear, in cm, with the hole in the lobe at the origin, x out from the
+// ear, y up, z along it (forward on the right ear, back on the left one): studs, cuffs, and the tops that drops hang from.
+// sx: which ear (1 the figure's right).
 function earringFor(id, sx, k) {
   const M = jwMats('ear'), G = new THREE.Group(), it = EARRINGS[id], main = M[it.mat], X = 0.32;   // X: the outer face of the lobe
-  const hoop = (R, r) => G.add(jwRing(main, R, r, jwV(0, -R + r, 0), jwV(0, 0, 1)));
   if (id === 'goldstuds') G.add(jwBall(main, 0.22, jwV(X, 0, 0)));
   if (id === 'pearlstuds') G.add(jwBall(main, 0.33, jwV(X + 0.08, 0, 0)));
-  if (id === 'smallhoops') hoop(0.75, 0.1);
-  if (id === 'bighoops') hoop(2.4, 0.13);
-  if (id === 'drops' || (id === 'mismatch' && sx < 0)) {
-    const pearl = id === 'mismatch', top = jwV(X, 0, 0), bot = jwV(X + 0.1, pearl ? -1.4 : -3.2, 0);
-    G.add(jwBall(main, 0.15, top), jwRod(main, 0.04, top, bot));
-    if (pearl) G.add(jwBall(jwMats('ear').pearl, 0.42, bot.clone().add(jwV(0, -0.38, 0))));
-    else G.add(jwDrop(main, 1.3, 0.42, bot));
-  }
-  if (id === 'mismatch' && sx > 0) hoop(1.2, 0.11);
-  if (id === 'diamond') { G.add(gemMesh(M.gem, 0.3, [X + 0.05, 0, 0], jwV(1, 0, 0), 0.7)); const a = jwV(X + 0.05, -0.3, 0), b = jwV(X + 0.05, -1.3, 0); G.add(jwRod(M.gold, 0.035, a, b)); G.add(gemMesh(M.gem, 0.42, [b.x, b.y - 0.35, b.z], jwV(1, 0, 0), 0.7)); }
+  if (id === 'drops' || (id === 'mismatch' && sx < 0)) G.add(jwBall(main, 0.15, jwV(X, 0, 0)));
+  if (id === 'diamond') G.add(gemMesh(M.gem, 0.3, [X + 0.05, 0, 0], jwV(1, 0, 0), 0.7));
   // cuffs: two open rings clipped on the back rim of the ear, their gap towards the middle of the ear (k: cm in the ear's own units)
   if (id === 'cuffs') for (const dy of [0.5, 0.25]) { const yl = 0.22 * dy, zr = -sx * 0.125 * Math.pow(1 - Math.pow(dy, 2.8), 1 / 2.8) + sx * 0.004;
     G.add(jwRing(main, 0.42, 0.08, jwV(0, (yl + 0.165) * k, (zr - 0.01) * k), jwV(0, 1, 0), 1.45 * PI, sx > 0 ? -0.225 * PI : -1.225 * PI)); }
   G.userData.xrayHide = true;
   return G;
 }
+// The part that hangs from the lobe, or null: in cm from the point it hangs from, x out from the head, y up, z along it
+// (forward on the right ear, back on the left one), upright as the head stands rather than tilted with the ear. at: that
+// point, in earringFor's frame. yaw: how far a hoop is turned from facing forward towards lying along the side of the head,
+// its inner half back, as a large hoop lies against the neck; a small one stays round the lobe.
+function earHang(id, sx) {
+  const M = jwMats('ear'), it = EARRINGS[id], main = M[it.mat], X = 0.32, P = new THREE.Group(), O = jwV(0, 0, 0);
+  const hoop = (R, r, yaw) => { P.add(jwRing(main, R, r, jwV(0, -R + r, 0), jwV(0, 0, 1))); return { P, at: O, yaw }; };
+  if (id === 'smallhoops') return hoop(0.75, 0.1, 0.9);
+  if (id === 'bighoops') return hoop(2.4, 0.13, 1.35);
+  if (id === 'mismatch' && sx > 0) return hoop(1.2, 0.11, 1.15);
+  if (id === 'drops' || id === 'mismatch') { const pearl = id === 'mismatch', bot = jwV(0.1, pearl ? -1.4 : -3.2, 0); P.add(jwRod(main, 0.04, O, bot)); P.add(pearl ? jwBall(M.pearl, 0.42, bot.clone().add(jwV(0, -0.38, 0))) : jwDrop(main, 1.3, 0.42, bot)); return { P, at: jwV(X, 0, 0), yaw: 0 }; }
+  if (id === 'diamond') { const b = jwV(0, -1.0, 0); P.add(jwRod(M.gold, 0.035, O, b)); P.add(gemMesh(M.gem, 0.42, [0, b.y - 0.35, 0], jwV(1, 0, 0), 0.7)); return { P, at: jwV(X + 0.05, -0.3, 0), yaw: 0 }; }
+  return null;
+}
 // Earrings on both ears of the head mesh hm (its children are the ears); hr: the head's half-height in cm, hEar the ear size.
+// What hangs is kept in hm.userData.earHangs for fitEarrings, once the head is in place on the figure.
 function addEarrings(hm, hr, hEar) {
-  const it = EARRINGS[S.earrings]; if (!it || !it.c) return;
-  hm.children.forEach((ear, i) => { if (!ear.isMesh) return; const sx = i === 0 ? 1 : -1, g = earringFor(S.earrings, sx, hr * hEar); g.position.set(0, -0.165, 0.01); g.scale.setScalar(1 / (hr * hEar)); ear.add(g); });
+  const it = EARRINGS[S.earrings]; hm.userData.earHangs = []; if (!it || !it.c) return;
+  const B = new THREE.Matrix4();
+  hm.children.forEach((ear, i) => { if (!ear.isMesh) return; const sx = i === 0 ? 1 : -1, s = 1 / (hr * hEar), on = g => { g.position.set(0, -0.165, 0.01); g.scale.setScalar(s); g.userData.xrayHide = true; ear.add(g); return g; };
+    on(earringFor(S.earrings, sx, hr * hEar));
+    const h = earHang(S.earrings, sx); if (!h) return;
+    const g = on(new THREE.Group()), T = new THREE.Group(); g.position.addScaledVector(h.at, s);
+    B.makeBasis(jwV(sx, 0, 0), jwV(0, 1, 0), jwV(0, 0, sx)); g.quaternion.setFromRotationMatrix(B).premultiply(ear.quaternion.clone().invert());   // upright in the head's frame
+    h.P.rotation.y = -sx * h.yaw; T.add(h.P); g.add(T); hm.userData.earHangs.push({ g, T }); });
   jewelApply();
+}
+// Each hanging earring is tilted out at its foot (about the head's forward line through the lobe) as little as lets it clear
+// the head, the neck and the shoulders: straight down where nothing is in its way, and resting against them, turned out,
+// where something is, so a large hoop no longer goes through the jaw and the neck. The figure's own frame: fig; vt its torso.
+function fitEarrings(hm, fig, vt) {
+  const hs = hm.userData.earHangs; if (!hs || !hs.length || hm.children.some(e => e.isMesh && !e.visible)) return;
+  fig.updateMatrixWorld(true); const inv = fig.matrixWorld.clone().invert(), v = new THREE.Vector3(), M = new THREE.Matrix4(), Rz = new THREE.Matrix4();
+  // the points of each, in its tilt group's frame (cm), leaving out its top, which the lobe holds: the lobe sits all but on the head
+  const sets = hs.map(({ g, T }) => { T.rotation.z = 0; T.updateMatrixWorld(true); const ti = T.matrixWorld.clone().invert(), out = [];
+    T.traverse(m => { if (!m.isMesh) return; const P = m.geometry.attributes.position; M.multiplyMatrices(ti, m.matrixWorld); const st = Math.max(1, Math.floor(P.count / 300));
+      for (let k = 0; k < P.count; k += st) { v.fromBufferAttribute(P, k).applyMatrix4(M); if (v.y < -0.9) out.push(v.clone()); } });
+    return { g, T, pts: out, G: new THREE.Matrix4().multiplyMatrices(inv, g.matrixWorld) }; });
+  let y0 = 1e9, y1 = -1e9; for (const s of sets) { v.setFromMatrixPosition(s.G); y0 = Math.min(y0, v.y - 9); y1 = Math.max(y1, v.y + 2); }
+  // how far the head and the body reach from the figure's axis at each height (every half cm) and bearing
+  const NB = 180, NY = Math.ceil((y1 - y0) / 0.5) + 1, env = new Float32Array(NB * NY), bin = (x, z) => Math.min(NB - 1, Math.floor((Math.atan2(x, z) + PI) / TAU * NB));
+  const put = (x, yy, z) => { const j = Math.round((yy - y0) / 0.5); if (j < 0 || j >= NY) return; const k = j * NB + bin(x, z), r = Math.hypot(x, z); if (r > env[k]) env[k] = r; };
+  { const P = hm.geometry.attributes.position; M.multiplyMatrices(inv, hm.matrixWorld); for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k).applyMatrix4(M); put(v.x, v.y, v.z); } }
+  for (let yy = y0; yy <= y1; yy += 0.25) for (let i = 0; i < 360; i++) { const p = vt(-PI + TAU * i / 360, yy); put(p[0], yy, p[2]); }
+  { const t = env.slice(); for (let j = 0; j < NY; j++) for (let i = 0; i < NB; i++) env[j * NB + i] = Math.max(t[j * NB + i], t[j * NB + (i + 1) % NB], t[j * NB + (i + NB - 1) % NB]); }   // fills the gaps between the head's points
+  const inside = p => { const j = Math.round((p.y - y0) / 0.5); return j >= 0 && j < NY && Math.hypot(p.x, p.z) < env[j * NB + bin(p.x, p.z)] + 0.12; };
+  for (const s of sets) { let best = 0, fewest = Infinity;
+    for (let a = 0; a <= 1.4; a += 0.035) { Rz.makeRotationZ(a); M.multiplyMatrices(s.G, Rz); let n = 0; for (const p of s.pts) if (inside(v.copy(p).applyMatrix4(M))) n++;
+      if (n < fewest) { fewest = n; best = a; } if (!n) break; }
+    s.T.rotation.z = best; }
 }
 
 // Piercings on the face, in the head's half-heights, placed and scaled as the head is. o: { hr, hy, hq, cover }
