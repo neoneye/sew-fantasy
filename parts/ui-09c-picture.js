@@ -2,7 +2,7 @@
 // Flask server in server/, which marks the page; everything else works without it.
 const PIC_VIEWS = [['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['screen', 'As on the screen', null], ['head', 'Head, from four sides', null]];
 const PIC_SCENES = {
-  'Studio photo': 'A fashion photograph in a photo studio, in front of the backdrop seen behind the mannequin in the pictures, with its colour and texture, in soft light. Full figure.',
+  'Studio photo': 'An unretouched photograph in a photo studio, in front of the backdrop seen behind the mannequin in the pictures, with its colour and texture, in soft light. Full figure.',
   'Street': 'A photograph on a city street on a bright overcast day, the background a little out of focus. Full figure.',
   'Runway': 'A photograph of a fashion show: the person walks down the runway towards the camera, the audience in the dark on both sides.',
   'Beach': 'A photograph on a beach late in the afternoon, the low sun from the side and the sea behind. Full figure.',
@@ -10,7 +10,8 @@ const PIC_SCENES = {
   'Oil painting': 'An oil painting in the manner of a formal 19th century portrait, full length, in a dim interior.',
   'Dream': 'A surreal dream: the person floats above an endless chequered plain, and huge spools of thread drift in a pink sky.',
 };
-const OLD_STUDIO = 'A fashion photograph in a photo studio with a plain light grey background and soft light. Full figure.';   // kept from before: the backdrop was not asked for
+const OLD_STUDIO = ['A fashion photograph in a photo studio with a plain light grey background and soft light. Full figure.',   // kept from before: the backdrop was not asked for,
+  'A fashion photograph in a photo studio, in front of the backdrop seen behind the mannequin in the pictures, with its colour and texture, in soft light. Full figure.'];   // and "a fashion photograph" called up a slim fashion model
 // Who the model is asked to show: as the mannequin (Woman or Man in Model), chosen here, or left to the model.
 const PIC_PEOPLE = [['auto', 'Auto'], ['woman', 'Woman'], ['man', 'Man'], ['other', 'Other'], ['', 'Leave out']];
 const picPerson = () => PIC.person === 'auto' ? (SF.FORMS[S.form].sex === 'Man' ? 'man' : 'woman') : PIC.person;
@@ -31,7 +32,7 @@ function colourWords(hex, isHair) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;   // as the colour is written, not in linear light
   const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)), h = d === 0 ? 0 : (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
   if (isHair && s < 0.25) return l < 0.12 ? 'black' : l < 0.3 ? 'very dark brown' : l < 0.6 ? 'grey' : l < 0.82 ? 'silver grey' : 'white';
-  if (isHair && h >= 12 && h < 55 && s >= 0.2 && !(s > 0.8 && l > 0.4)) return l < 0.14 ? 'very dark brown' : l < 0.3 ? 'dark brown' : l < 0.45 ? (h < 25 && s > 0.45 ? 'auburn' : 'brown') : h >= 28 ? (l < 0.8 ? 'golden blonde' : 'pale blonde') : l < 0.6 ? (h < 28 && s > 0.5 ? 'copper red' : 'light brown') : 'strawberry blonde';   /* a very bright colour is dyed: said as it is */
+  if (isHair && h >= 12 && h < 55 && s >= 0.2 && !(s > 0.8 && l > 0.4)) return l < 0.14 ? 'very dark brown' : l < 0.3 ? 'dark brown' : l < 0.4 || (l < 0.45 && h < 28) ? (h < 25 && s > 0.45 ? 'auburn' : 'brown') : h >= 28 ? (l < 0.52 ? 'dark blonde' : l < 0.8 ? 'golden blonde' : 'pale blonde') : l < 0.6 ? (h < 28 && s > 0.5 ? 'copper red' : 'light brown') : 'strawberry blonde';   /* a very bright colour is dyed: said as it is */
   if (isHair && (h < 12 || h >= 345) && s >= 0.35 && l < 0.5) return l < 0.25 ? 'deep red-brown' : 'red';
   if (l < 0.1) return 'black';
   if (l > 0.93 && s < 0.5) return 'white';
@@ -39,6 +40,7 @@ function colourWords(hex, isHair) {
   let n = h < 12 || h >= 345 ? 'red' : h < 40 ? 'orange' : h < 64 ? 'yellow' : h < 85 ? 'yellow-green' : h < 160 ? 'green' : h < 190 ? 'teal' : h < 205 ? 'turquoise' : h < 250 ? 'blue' : h < 285 ? 'purple' : h < 320 ? 'magenta' : 'pink';
   if (l > 0.88 && h >= 20 && h < 65) n = 'ivory';
   else if (n === 'orange' && l < 0.45) n = h < 24 && s >= 0.5 && l >= 0.3 ? 'rust' : 'brown';
+  else if (n === 'orange' && s < 0.55 && l < 0.66) n = 'camel';
   else if (n === 'orange' && s < 0.45 && l >= 0.6) n = 'beige';
   else if (n === 'orange' && l > 0.6) n = h < 17 ? 'salmon pink' : 'peach';
   else if (n === 'yellow' && l < 0.4) n = 'olive';
@@ -49,8 +51,8 @@ function colourWords(hex, isHair) {
   else if (n === 'red' && l < 0.3) n = 'burgundy';
   else if (n === 'blue' && l < 0.25) n = 'navy blue';
   else if (n === 'purple' && l > 0.7) n = 'lilac';
-  const tone = ['ivory', 'peach', 'salmon pink', 'beige', 'cream', 'lilac', 'burgundy', 'navy blue', 'brown', 'olive', 'mustard yellow', 'turquoise'].includes(n) ? '' : l > 0.8 ? 'pale ' : l > 0.64 ? 'light ' : l < 0.22 ? 'very dark ' : l < 0.34 ? 'dark ' : '';
-  return (s < 0.18 && !['ivory', 'beige', 'cream', 'brown', 'olive'].includes(n) ? 'greyish ' : '') + tone + n;
+  const tone = ['ivory', 'camel', 'peach', 'salmon pink', 'beige', 'cream', 'lilac', 'burgundy', 'navy blue', 'brown', 'olive', 'mustard yellow', 'turquoise'].includes(n) ? '' : l > 0.8 ? 'pale ' : l > 0.64 ? 'light ' : l < 0.22 ? 'very dark ' : l < 0.34 ? 'dark ' : '';
+  return (s < 0.18 && !['ivory', 'camel', 'beige', 'cream', 'brown', 'olive'].includes(n) ? 'greyish ' : '') + tone + n;
 }
 const colourOf = (hex, isHair) => `${colourWords(hex, isHair)} (${hex})`;
 // The garment's name says the cloth and the colour it was designed in ("Peach satin bridesmaid dress"). Once its main cloth
@@ -82,6 +84,7 @@ function outfitText() {
 // The figure's body in numbers and words, so that the picture keeps its size and build: image models tend to slim a full
 // figure into a fashion model's (and to trim or add muscle), and the views alone do not stop them. The build follows the
 // waist as a share of the height; the shape compares bust, waist and hips.
+const TAU_ = 2 * PI;
 function figureText() {
   const M = body.M, man = SF.FORMS[S.form].sex === 'Man', h = M.height, r = M.waist / h, cm = v => `${Math.round(v)} cm`;
   const muscled = M.chest - M.waist >= (man ? 32 : 40) || M.upperArmG >= (man ? 42 : 36);
@@ -89,8 +92,18 @@ function figureText() {
   const tall = h >= 200 ? 'very tall' : h >= (man ? 188 : 178) ? 'tall' : h <= (man ? 166 : 157) ? 'petite' : '';
   const hourglass = Math.abs(M.chest - M.hip) <= 6 && Math.min(M.chest, M.hip) - M.waist >= 24;
   const shape = hourglass ? 'an hourglass shape: a narrow waist, with bust and hips of about the same girth' : M.hip - M.chest >= 8 ? 'fuller at the hips than at the bust' : M.waist >= Math.min(M.chest, M.hip) - 6 ? 'carrying weight round the middle, with little or no waist' : M.chest - M.hip >= 8 ? 'broader at the chest than at the hips' : '';
-  const girths = [[man ? 'chest' : 'bust', M.chest], ['waist', M.waist], ['hips', M.hip], ['thigh', body.legGirth(body.yMidThigh)], ['upper arm', M.upperArmG], ['neck', M.neckG || 2 * PI * body.neckR]].filter(g => g[1] > 0);
-  return `${cm(h)} tall${tall ? ` (${tall} for a ${man ? 'man' : 'woman'})` : ''}; ${build}${shape ? '; ' + shape : ''}. Girths: ${girths.map(([k, v]) => `${k} ${cm(v)}`).join(', ')}. Shoulders ${cm(M.shoulder)} across, inside leg ${cm(M.inseam)}.`;
+  const neck = M.neckG || 2 * PI * body.neckR, thigh = body.legGirth(body.yMidThigh);
+  const girths = [[man ? 'chest' : 'bust', M.chest], ['waist', M.waist], ['hips', M.hip], ['thigh', thigh], ['upper arm', M.upperArmG], ['neck', neck]].filter(g => g[1] > 0);
+  // What the models slim most, said for this body: the neck, the jaw and the chin; the waist; the space between the thighs
+  // (measured at mid-thigh, where on every figure they nearly touch: models open a gap there)
+  let gap = Infinity; for (let i = 0; i < 48; i++) gap = Math.min(gap, Math.abs(body.leg(1, TAU_ * i / 48, body.yMidThigh)[0])); gap *= 2;
+  const full = r >= 0.52 && !muscled, inCurve = Math.min(M.chest, M.hip) - M.waist;
+  const traits = [
+    muscled && neck >= (man ? 44 : 38) ? 'a thick, muscular neck' : full ? `a full, soft neck${r >= 0.59 ? ', a round, full face with soft cheeks, a soft, rounded jawline and a double chin' : ', a soft, rounded jawline and a full chin'}` : neck >= (man ? 43 : 39) ? 'a full neck' : '',
+    !full || hourglass ? '' : inCurve < 12 ? 'a straight, thick middle with no waist curving in' : man ? 'a thick middle' : inCurve < 24 ? 'a thick waist that curves in only a little, not a carved hourglass' : '',
+    gap < 6 ? `${thigh >= (man ? 62 : 60) ? 'full ' : ''}thighs that nearly touch at mid-thigh (about ${Math.max(1, Math.round(gap))} cm apart there), with no wider gap between them` : `thighs about ${Math.round(gap)} cm apart at mid-thigh`,
+  ].filter(Boolean);
+  return `${cm(h)} tall${tall ? ` (${tall} for a ${man ? 'man' : 'woman'})` : ''}; ${build}${shape ? '; ' + shape : ''}. ${traits.length ? traits.join('; ').replace(/^./, c => c.toUpperCase()) + '. ' : ''}Girths: ${girths.map(([k, v]) => `${k} ${cm(v)}`).join(', ')}. Shoulders ${cm(M.shoulder)} across, inside leg ${cm(M.inseam)}.`;
 }
 
 // The views that are sent: the whole figure, never the dress form on its stand or the x-ray. They are lit softly, as with a
@@ -146,7 +159,7 @@ function initPicture() {
   for (const [id, name] of PIC_VIEWS) { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'ck'; c.type = 'checkbox'; c.checked = PIC.views.has(id); c.onchange = () => { if (c.checked) PIC.views.add(id); else PIC.views.delete(id); showPicture(); }; l.append(c, name); $('picViews').append(l); }
   for (const [name, text] of Object.entries(PIC_SCENES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { $('picScene').value = text; picPaint(); }; $('picScenes').append(b); }
   for (const [id, name] of PIC_PEOPLE) { const b = document.createElement('button'); b.textContent = name; b.dataset.p = id; b.onclick = () => { PIC.person = id; picPaint(); }; $('picPeople').append(b); }
-  $('picScene').value = typeof o.scene === 'string' && o.scene.length <= 4000 && o.scene !== OLD_STUDIO ? o.scene : PIC_SCENES['Studio photo']; $('picScene').oninput = picPaint;
+  $('picScene').value = typeof o.scene === 'string' && o.scene.length <= 4000 && !OLD_STUDIO.includes(o.scene) ? o.scene : PIC_SCENES['Studio photo']; $('picScene').oninput = picPaint;
   $('picGo').onclick = picGo;
   $('picSave').onclick = () => { const m = PIC.made[PIC.on]; if (!m) return; const a = document.createElement('a'); a.href = 'pictures/' + m.file; a.download = `sew-fantasy-${m.file}`; document.body.appendChild(a); a.click(); a.remove(); };
   picLoad();

@@ -161,6 +161,8 @@ class Case(unittest.TestCase):
         prompt = Fake.seen[0][2]["prompt"]
         self.assertIn("The body, measured: 168 cm tall, plus-size. Bust 140 cm, waist 124 cm, hips 142 cm.", prompt)
         self.assertIn("not slimmer and not heavier", prompt)
+        self.assertIn("do not open a gap between the thighs", prompt)   # what the models slim most, said each
+        self.assertIn("take away a full or double chin", prompt)
         Fake.seen.clear()
         self.assertEqual(self.ask(model=FLUX).status_code, 200)   # without one, as from an older page
         self.assertNotIn("The body, measured", Fake.seen[0][2]["prompt"])
