@@ -1,6 +1,6 @@
 // -------- Finished → Picture: a generated picture of somebody in the outfit. Only there when the page is served by the
 // Flask server in server/, which marks the page; everything else works without it.
-const PIC_VIEWS = [['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['screen', 'As on the screen', null], ['head', 'Head, from four sides', null]];
+const PIC_VIEWS = [['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['screen', 'As on the screen', null], ['head', 'Head, from four sides', null], ['upper', 'Upper part, without the body', null], ['lower', 'Lower part, without the body', null]];
 const PIC_SCENES = {
   'Studio photo': 'An unretouched photograph in a photo studio, in front of the backdrop seen behind the mannequin in the pictures, with its colour and texture, in soft light. Full figure.',
   'Street': 'A photograph on a city street on a bright overcast day, the background a little out of focus. Full figure.',
@@ -188,6 +188,53 @@ function tightShot(rot, W = 1200, H = 1600) {
   } });
   return out;
 }
+// The outfit alone, without the body, on nothing (a PNG that is transparent round it): its upper part or its lower part,
+// from the front and from the back side by side. With nobody in it the cut and the cloth of each piece are seen whole,
+// where on the figure the arms, the hair and the pose hide some of them. Cut at the height of the waist as it is drawn,
+// a little below it for the upper part and a little above for the lower, but what is on the arms, the sleeves, cuffs and
+// gloves, belongs to the upper part whole, however low the arms hang: which piece is seen where is drawn once more, each
+// piece in one flat colour, red on the arms and green elsewhere. null when the outfit has nothing in that part but the
+// band where the two meet: jeans have no upper part.
+const CLOTH_GAP = 0.04, ID_ARM = new THREE.MeshBasicMaterial({ color: '#ff0000' }), ID_REST = new THREE.MeshBasicMaterial({ color: '#00ff00' });
+// a piece is on an arm if most of it lies near the arm's line, past the shoulder (the posed arm, as the piece is posed)
+function onArm(p) {
+  const L = body.armLen, R = t => (typeof body.armR === 'function' ? body.armR(t) : 5), lines = [1, -1].map(sgn => Array.from({ length: 19 }, (_, k) => { const t = L * (k + 2) / 20; return [body.armFrame(sgn, t).c, 2 * R(t) + 4]; }));
+  const P = p.pos, n = P.length / 3, step = Math.max(1, Math.floor(n / 400)); let near = 0, all = 0;
+  for (let k = 0; k < n; k += step, all++) { const x = P[3 * k], y = P[3 * k + 1], z = P[3 * k + 2]; if (lines.some(line => line.some(([c, r]) => (x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2 < r * r))) near++; }
+  return all > 0 && near > 0.6 * all;
+}
+function clothSheet(part, W = 1200, H = 1600) {
+  const shown = figure.visible, got = [], arm = new Set(garment.pieces.filter(onArm).map(p => p.id));
+  try {
+    figure.visible = false;
+    for (const rot of [0, PI]) {
+      let F = null, r = 0;
+      exportURL(W, H, 'image/png', rot, { clear: true, draw: cv => { F = alphaBox(cv).c; r = Math.round((1 - new THREE.Vector3(0, body.y.waist, 0).project(camera).y) / 2 * H); } });
+      const swapped = [];
+      for (const o of cloth.children) { if (o.userData.piece && o.isMesh) { swapped.push([o, o.material, o.visible]); o.material = arm.has(o.userData.piece) ? ID_ARM : ID_REST; } else if (o.visible) { swapped.push([o, null, true]); o.visible = false; } }
+      let I = null;
+      try { exportURL(W, H, 'image/png', rot, { clear: true, draw: cv => { I = alphaBox(cv).c; } }); }
+      finally { for (const [o, m, v] of swapped) { if (m) o.material = m; o.visible = v; } }
+      const o = Math.round(0.03 * H), g = F.getContext('2d'), img = g.getImageData(0, 0, W, H), d = img.data, id = I.getContext('2d').getImageData(0, 0, W, H).data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = 4 * (y * W + x); if (!d[i + 3]) continue;
+        // what is not a piece (a stitch line, a button) goes with the piece it lies on, the nearest one drawn round it
+        let j = i; if (!id[i + 3]) for (let q = 1; q <= 8 && !id[j + 3]; q++) for (let dy = -q; dy <= q && !id[j + 3]; dy++) for (let dx = -q; dx <= q; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue; const k = 4 * (yy * W + xx); if (id[k + 3]) { j = k; break; } }
+        const onA = id[j + 3] > 0 && id[j] > id[j + 1], keep = part === 'upper' ? onA || y <= r + o : !onA && y >= r - o;
+        if (!keep) d[i + 3] = 0;
+      }
+      g.putImageData(img, 0, 0);
+      const { box } = alphaBox(F); if (box && box.y1 - box.y0 > 3 * o) got.push({ c: F, box });
+    }
+  } finally { figure.visible = shown; }
+  if (got.length < 2) return null;
+  const y0 = Math.min(...got.map(g => g.box.y0)), y1 = Math.max(...got.map(g => g.box.y1)), ws = got.map(g => g.box.x1 - g.box.x0 + 1);
+  const m = Math.round(CLOTH_GAP * Math.max(y1 - y0, ...ws)), C = document.createElement('canvas'); C.width = ws[0] + ws[1] + 3 * m; C.height = y1 - y0 + 1 + 2 * m;
+  const g = C.getContext('2d'); let x = m;
+  got.forEach(({ c, box }, i) => { g.drawImage(c, box.x0, y0, ws[i], y1 - y0 + 1, x, m, ws[i], y1 - y0 + 1); x += ws[i] + m; });
+  const k = Math.min(1, 1400 / Math.max(C.width, C.height)); if (k === 1) return C.toDataURL('image/png');
+  const D = document.createElement('canvas'); D.width = Math.round(C.width * k); D.height = Math.round(C.height * k); D.getContext('2d').drawImage(C, 0, 0, D.width, D.height); return D.toDataURL('image/png');
+}
 function picShot(id, W = 768, H = 1024) {
   const keep = [S.mode, S.xray], swap = S.mode === 'stand' || S.xray, ground = hemi.groundColor.clone(), h = body.M.height;
   const lamp = PIC.lamp;
@@ -198,13 +245,13 @@ function picShot(id, W = 768, H = 1024) {
     if (swap) { S.mode = 'figure'; S.xray = false; needBody = true; }
     settle(); if (swap) render();
     if (id === 'screen') setGround(camera, true);   /* as the Finished view shows it, in the studio: the Picture tab itself draws the scene with no backdrop, and what was drawn last decided which one came out */
-    return id === 'head' ? headSheet(lamp) : id === 'screen' ? viewURL('image/jpeg', 1600) : tightShot(PIC_VIEWS.find(v => v[0] === id)[2]);
+    return id === 'head' ? headSheet(lamp) : id === 'upper' || id === 'lower' ? clothSheet(id) : id === 'screen' ? viewURL('image/jpeg', 1600) : tightShot(PIC_VIEWS.find(v => v[0] === id)[2]);
   } finally { hemi.groundColor.copy(ground); lamp.intensity = 0; if (swap) { [S.mode, S.xray] = keep; needBody = true; settle(); } }
 }
 function picShots() {
   const key = galKey() + JSON.stringify([S.hair, S.headTurn, S.headNod, S.skin, S.backdrop, S.hat, S.glasses, S.earrings, S.lips, S.lipC, S.eyes, S.brows, camera.position.toArray(), controls.target.toArray()]);
   if (PIC.shotKey !== key) PIC.shots = {}; PIC.shotKey = key;
-  for (const [id] of PIC_VIEWS) if (PIC.views.has(id) && !PIC.shots[id]) PIC.shots[id] = picShot(id);
+  for (const [id] of PIC_VIEWS) if (PIC.views.has(id) && !(id in PIC.shots)) PIC.shots[id] = picShot(id);   // null: nothing to show (no upper part)
 }
 
 function initPicture() {
@@ -246,21 +293,21 @@ function showPicture() {
   if (!PIC.warm) { PIC.warm = true; setTimeout(() => { PIC.shotKey = ''; if (S.stage === 10) showPicture(); }, 900); }   // once more, in case the page was still starting up
 }
 function picPaint() {
-  const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])); picKeep();
-  $('picSent').innerHTML = ''; for (const [id, name] of ids) if (PIC.shots[id]) { const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption'); im.src = PIC.shots[id]; im.alt = name; c.textContent = name; f.append(im, c); $('picSent').append(f); }
+  const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])), sent = ids.filter(v => PIC.shots[v[0]] !== null); picKeep();
+  $('picSent').innerHTML = ''; for (const [id, name] of ids) if (id in PIC.shots) { const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption'); if (PIC.shots[id]) { im.src = PIC.shots[id]; im.alt = name; c.textContent = name; if (id === 'upper' || id === 'lower') im.className = 'bare'; f.append(im, c); } else { c.textContent = `${name}: the outfit has none, not sent`; c.className = 'none'; f.append(c); } $('picSent').append(f); }
   for (const b of $('picPeople').children) b.className = b.dataset.p === PIC.person ? 'on' : '';
   const who = picPerson(); $('picPersonNote').textContent = PIC.person === 'auto' ? `As the mannequin: the picture shows a ${who}.` : who === 'other' ? 'The picture shows a person who is neither a man nor a woman.' : who ? `The picture shows a ${who}.` : 'The model is not told, and decides by itself.';
   for (const b of $('picScenes').children) b.className = PIC_SCENES[b.textContent] === $('picScene').value ? 'on' : '';
-  const ready = PIC.status && PIC.status.key && ids.length && !PIC.busy; $('picGo').disabled = !ready;
+  const ready = PIC.status && PIC.status.key && sent.length && !PIC.busy; $('picGo').disabled = !ready;
   $('picGo').textContent = PIC.busy ? 'Waiting for the picture…' : 'Generate picture';
-  const pm = picModel(), cents = pm && pm.price ? 100 * (pm.price.out + pm.price.view * ids.length) : 0;
+  const pm = picModel(), cents = pm && pm.price ? 100 * (pm.price.out + pm.price.view * sent.length) : 0;
   $('picCost').textContent = !pm ? '' : pm.price ? `About ${cents < 10 ? cents.toFixed(1) : Math.round(cents)} US cents for the picture${pm.price.view ? `, of which ${(100 * pm.price.view).toFixed(0)} for each view sent` : ''}.` : pm.kind === 'chat' ? 'The price depends on the answer: about 4 to 13 US cents, sometimes more.' : 'See openrouter.ai for this model\u2019s price.';
   // The page is joined anew for each request, the server's code is read when it starts: a server started before a change
   // to the views does not know a new one. An older server says nothing of its views: it knew these five.
   const knows = PIC.status && (PIC.status.views || ['front', 'quarter', 'side', 'back', 'screen']), stale = knows && ids.filter(v => !knows.includes(v[0])).map(v => v[1]);
   if (stale && stale.length) { $('picGo').disabled = true; picSay(`The server is older than this page and does not know the view ${stale.join(', ')}. Stop server/app.py and start it again, then reload the page.`, true); }
   else if (PIC.status && !PIC.status.key) picSay('There is no OpenRouter key yet. Copy .env.example to .env, put your key in it and start the server again.', true);
-  else if (PIC.status && !ids.length) picSay('Choose at least one view.', true);
+  else if (PIC.status && !sent.length) picSay('Choose at least one view.', true);
   else if (/^(Choose at least|The server is older)/.test($('picSay').textContent)) picSay('');
   const m = PIC.made[PIC.on]; $('picSave').hidden = !m; $('picNone').hidden = !!m; $('picBig').hidden = !m;
   if (m) { const src = 'pictures/' + m.file; if ($('picBig').getAttribute('src') !== src) $('picBig').src = src; }
@@ -272,7 +319,7 @@ function picPaint() {
 }
 async function picGo() {
   if (PIC.busy) return;
-  picShots(); const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])).map(v => v[0]), t0 = performance.now();
+  picShots(); const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0]) && PIC.shots[v[0]]).map(v => v[0]), t0 = performance.now();
   const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), figure: figureText(), build: buildText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: $('picAspect').value };
   PIC.busy = 1; picPaint(); const tell = () => picSay(`The model is at work: ${Math.round((performance.now() - t0) / 1000)} s`); tell(); PIC.timer = setInterval(tell, 1000);
   try {

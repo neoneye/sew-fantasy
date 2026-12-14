@@ -194,6 +194,15 @@ class Case(unittest.TestCase):
         odd = "Purple one-legged catsuit. Not cut alike on both sides: the wearer's left leg down to the ankle, the right to mid-thigh."
         self.assertEqual(self.ask(model=FLUX, outfit=odd).status_code, 200)   # an outfit not alike on both sides is kept so
         self.assertIn("Do not make it symmetric", Fake.seen[0][2]["prompt"])
+        Fake.seen.clear()   # the outfit alone, without the body: its parts are taken from it, but it is not a picture to make
+        views = [{"view": "front", "image": JPG_URL}, {"view": "upper", "image": PNG_URL}, {"view": "lower", "image": PNG_URL}]
+        self.assertEqual(self.ask(model=FLUX, views=views).status_code, 200)
+        prompt = Fake.seen[0][2]["prompt"]
+        self.assertIn("picture 2: the upper part of the outfit alone, without the body", prompt)
+        self.assertIn("Picture 3 shows the lower part of the outfit alone", prompt)
+        self.assertIn("do not show an empty garment", prompt)
+        self.assertIn("never the cloth of the back on the front", prompt)
+        self.assertIn("show the person as picture 1 shows the mannequin", prompt)
         Fake.seen.clear()
         self.assertEqual(self.ask(model=FLUX).status_code, 200)   # without it, nothing is said of it
         self.assertNotIn("show the head", Fake.seen[0][2]["prompt"])
@@ -257,7 +266,7 @@ class Case(unittest.TestCase):
 
     def test_bad_requests(self):
         v = {"view": "front", "image": PNG_URL}
-        for over in ({"views": []}, {"views": [v] * 7}, {"views": "x"}, {"views": [{"view": "inside", "image": PNG_URL}]}, {"views": [{"view": "front", "image": "http://x/y.png"}]},
+        for over in ({"views": []}, {"views": [v] * 9}, {"views": "x"}, {"views": [{"view": "inside", "image": PNG_URL}]}, {"views": [{"view": "front", "image": "http://x/y.png"}]},
                      {"views": [{"view": "front", "image": PNG_URL.replace("png", "jpeg", 1)}]}, {"views": [{"view": "front"}]}, {"model": "b/text"}, {"model": None}, {"aspect": "7:1"}, {"scene": "x" * 5000}, {"outfit": 3}, {"person": "robot"}, {"person": ["man"]}):
             r = self.ask(**over)
             self.assertEqual(r.status_code, 400, over)
@@ -271,7 +280,7 @@ class Case(unittest.TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn("does not know the view elbow", r.json["error"])
         self.assertIn("start it again", r.json["error"])
-        self.assertIn("7 were sent", self.ask(views=[{"view": "front", "image": PNG_URL}] * 7).json["error"])
+        self.assertIn("9 were sent", self.ask(views=[{"view": "front", "image": PNG_URL}] * 9).json["error"])
         self.assertEqual(Fake.seen, [])
 
     def test_no_other_files_are_served(self):

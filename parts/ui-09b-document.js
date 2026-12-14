@@ -60,11 +60,11 @@ function viewURL(type = 'image/png', max = 2400, clear = false) {
 // A PNG of the canvas cut to what is drawn on it (whatever is not fully transparent) with a margin of that fraction of
 // its larger side all round, so the subject is in the middle of it. Read at once, before the browser clears the canvas.
 // What is drawn on a canvas (whatever is not fully transparent): its box, or null if nothing is; and the canvas copied.
-function alphaBox(cv) {
+function alphaBox(cv, ya = 0, yb = cv.height - 1) {   // ya, yb: only these rows
   const W = cv.width, H = cv.height, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0);
   const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let y = 0; y < H; y++) for (let x = 0, i = y * W * 4 + 3; x < W; x++, i += 4) if (d[i] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  for (let y = Math.max(0, ya); y <= Math.min(H - 1, yb); y++) for (let x = 0, i = y * W * 4 + 3; x < W; x++, i += 4) if (d[i] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   return { c, box: x1 < 0 ? null : { x0, y0, x1, y1 } };
 }
 function croppedURL(cv, margin) {

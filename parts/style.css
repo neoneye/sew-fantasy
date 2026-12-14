@@ -35,7 +35,7 @@
   /* Finished → Picture, only there with the server in server/ */
   #pic { display: none; position: absolute; inset: 0; z-index: 6; overflow: auto; background: var(--bg); padding: 14px 18px 40px; } body[data-stage="10"] #pic { display: block; }
   #pic h2 { margin: 14px 0 8px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc); font-weight: 600; } #pic h2:first-child { margin-top: 0; } #pic p { margin: 6px 0; color: var(--dim); }
-  #picSent { display: flex; flex-wrap: wrap; gap: 10px; min-height: 60px; } #picSent figure { margin: 0; } #picSent img { display: block; height: 150px; max-width: 100%; border-radius: 6px; border: 1px solid var(--line); } #picSent figcaption { color: var(--dim); font-size: 11.5px; margin-top: 3px; }
+  #picSent { display: flex; flex-wrap: wrap; gap: 10px; min-height: 60px; } #picSent figure { margin: 0; } #picSent img { display: block; height: 150px; max-width: 100%; border-radius: 6px; border: 1px solid var(--line); } #picSent img.bare { background: repeating-conic-gradient(#3b3e46 0 25%, #2b2d33 0 50%) 0 0 / 16px 16px; } #picSent figcaption.none { max-width: 160px; opacity: 0.75; } #picSent figcaption { color: var(--dim); font-size: 11.5px; margin-top: 3px; }
   #picBig { display: block; max-width: 100%; max-height: 78vh; border-radius: 8px; border: 1px solid var(--line); } #picBig[hidden] { display: none; }
   #picPrompt { white-space: pre-wrap; max-width: 80ch; } #pic summary { cursor: pointer; color: var(--dim); }
   #picStrip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; } #picStrip button { padding: 2px; } #picStrip img { display: block; height: 92px; border-radius: 4px; }
