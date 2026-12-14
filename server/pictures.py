@@ -123,7 +123,7 @@ def models():
 PEOPLE = {"woman": "a woman", "man": "a man", "other": "a non-binary person, neither a man nor a woman", "": "a person"}
 
 
-def build_prompt(views, outfit, scene, aspect, person="", figure=""):
+def build_prompt(views, outfit, scene, aspect, person="", figure="", build=""):
     sides = "; ".join(f"picture {i + 1}: {VIEWS[v]}" if v == "head" else f"picture {i + 1} from {VIEWS[v]}" for i, v in enumerate(views))
     one = len(views) == 1
     whole = [i + 1 for i, v in enumerate(views) if v != "head"]   # the pictures of the whole figure; the head's sheet is not one
@@ -132,14 +132,15 @@ def build_prompt(views, outfit, scene, aspect, person="", figure=""):
     head_note = f"""
 Picture {head} is only there to show the head: four views of the head alone on one sheet, the front at the top left, its left side at the top right, the back at the bottom left and its right side at the bottom right, taken without the clothes and without a hat or hood. From it take the hairstyle (its cut, length, parting and colour), the face's makeup and what is worn in the ears; do not make a picture of four heads, and do not leave out the clothes because of it. In the picture to make, the outfit and any hat or hood are worn as {'the other pictures show' if whole else 'the text says'}, over this hair: a hood worn up covers it, with only what would show at its opening.
 """ if head else ""
-    return f"""Make one picture, with the aspect ratio {aspect}, of {PEOPLE[person]} wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
+    prompt = f"""Make one picture, with the aspect ratio {aspect}, of {PEOPLE[person]}{f', {build},' if build else ''} wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
 
+{f'''
+The body, measured: {figure}
+''' if figure else ''}
 The scene: {scene or 'a plain studio, photographed in soft light'}
 
 The outfit: {outfit or 'as shown'}
-{f'''
-The body, measured: {figure}
-''' if figure else ''}{head_note}
+{head_note}
 Keep the body exactly as the mannequin's: the same size and weight, not slimmer and not heavier. The same width at the waist, the hips, the thighs and the upper arms; the same belly, bust and bottom; the same fullness of the face, the jaw, the chin and the neck; the same height and length of the legs. Image models tend to turn every body into a slender, toned fashion model's: do not do that here, and do not retouch or idealise the body or the face. Do not narrow the waist or carve it into an hourglass curve, do not slim the limbs or tone the thighs, do not open a gap between the thighs where the mannequin's nearly touch, do not slim the neck, sharpen the jaw or take away a full or double chin, do not lengthen the legs, and do not add or take away muscle. Show this body as a real person of this size and shape looks, and the clothes on it fitted as on the mannequin, no tighter and no looser.
 Keep from the mannequin also: the pose{pose}, the hairstyle if it has one (its cut, length and colour), the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
 The colours and prints in the pictures are the true ones: each cloth is to come out in the colour and with the print it has there and as named above, not in another colour or a lighter or darker one, and not in a colour a garment of this kind usually has. Each piece keeps its own cloth: where the pictures show pieces in different colours, so does the picture.
@@ -148,6 +149,7 @@ The dark shading on the mannequin's face is only its shape in the light: it is n
 Make everything look real and finely detailed, in the manner of the scene: natural skin, a natural face and natural hands, real hair with fine strands that moves and catches the light, and cloth with its real texture, folds and shading. Show one person, once.
 The person is an adult and is invented: do not make the face resemble any real person.
 Do not add clothes, jewellery, bags, text or logos that are not shown, with one exception: where the outfit leaves the breasts or the lower body bare, as jeans without a top do, add a plain top or plain underwear in white."""
+    return re.sub(r"\n{3,}", "\n\n", prompt)   # no empty line twice, where a part is left out
 
 
 # ---- the call

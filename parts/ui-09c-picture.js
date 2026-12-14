@@ -85,11 +85,26 @@ function outfitText() {
 // figure into a fashion model's (and to trim or add muscle), and the views alone do not stop them. The build follows the
 // waist as a share of the height; the shape compares bust, waist and hips.
 const TAU_ = 2 * PI;
-function figureText() {
-  const M = body.M, man = SF.FORMS[S.form].sex === 'Man', h = M.height, r = M.waist / h, cm = v => `${Math.round(v)} cm`;
+function bodyBuild() {
+  const M = body.M, man = SF.FORMS[S.form].sex === 'Man', h = M.height, r = M.waist / h;
   const muscled = M.chest - M.waist >= (man ? 32 : 40) || M.upperArmG >= (man ? 42 : 36);
   const build = muscled && r < 0.52 ? "a bodybuilder's build, broad and very muscular" : (r >= 0.59 ? 'plus-size, with a full, heavy figure' : r >= 0.52 ? 'full-figured, heavier than average' : r >= 0.44 ? 'of average build' : r >= 0.38 ? 'slim' : 'very slim') + (muscled ? ', and very muscular' : '');
   const tall = h >= 200 ? 'very tall' : h >= (man ? 188 : 178) ? 'tall' : h <= (man ? 166 : 157) ? 'petite' : '';
+  // the clothing size the figure would buy: image models know what a size 54 looks like better than a girth in cm. A woman's
+  // by EN 13402 (size 38 for bust 88 and hips 96, a size more for each 4 cm up to 46 and each 6 cm above), the larger of the
+  // two; a man's jacket is half the chest, and in the US the chest in inches
+  const eu = (g, base) => { const d = g - base; return d <= 16 ? 38 + d / 2 : 46 + (d - 16) / 3; };
+  const size = man ? `about EU size ${2 * Math.round(M.chest / 4)} (US jacket ${Math.round(M.chest / 2.54)})` : (n => `about EU size ${n} (US ${n - 30}${n - 30 >= 14 ? 'W' : ''})`)(Math.max(32, 2 * Math.round(Math.max(eu(M.chest, 88), eu(M.hip, 96)) / 2)));
+  return { M, man, h, r, muscled, build, tall, size };
+}
+// The build in a few words, for the first line of the prompt: "a woman, plus-size, about EU size 54 (US 24W)".
+const buildText = () => {
+  const { man, r, muscled, tall, size } = bodyBuild();
+  const word = muscled && r < 0.52 ? "very muscular, with a bodybuilder's build" : (r >= 0.59 ? 'plus-size' : r >= 0.52 ? 'full-figured and heavier-set' : r >= 0.44 ? 'of average build' : r >= 0.38 ? 'slim' : 'very slim') + (muscled ? ' and very muscular' : '');
+  return [tall, word, size].filter(Boolean).join(', ');
+};
+function figureText() {
+  const { M, man, h, r, muscled, build, tall } = bodyBuild(), cm = v => `${Math.round(v)} cm`;
   const hourglass = Math.abs(M.chest - M.hip) <= 6 && Math.min(M.chest, M.hip) - M.waist >= 24;
   const shape = hourglass ? 'an hourglass shape: a narrow waist, with bust and hips of about the same girth' : M.hip - M.chest >= 8 ? 'fuller at the hips than at the bust' : M.waist >= Math.min(M.chest, M.hip) - 6 ? 'carrying weight round the middle, with little or no waist' : M.chest - M.hip >= 8 ? 'broader at the chest than at the hips' : '';
   const neck = M.neckG || 2 * PI * body.neckR, thigh = body.legGirth(body.yMidThigh);
@@ -101,6 +116,8 @@ function figureText() {
   const traits = [
     muscled && neck >= (man ? 44 : 38) ? 'a thick, muscular neck' : full ? `a full, soft neck${r >= 0.59 ? ', a round, full face with soft cheeks, a soft, rounded jawline and a double chin' : ', a soft, rounded jawline and a full chin'}` : neck >= (man ? 43 : 39) ? 'a full neck' : '',
     !full || hourglass ? '' : inCurve < 12 ? 'a straight, thick middle with no waist curving in' : man ? 'a thick middle' : inCurve < 24 ? 'a thick waist that curves in only a little, not a carved hourglass' : '',
+    full && M.hip / h >= 0.7 ? 'wide, heavy hips' : '',
+    full ? 'full, heavy upper arms' : '',
     gap < 6 ? `${thigh >= (man ? 62 : 60) ? 'full ' : ''}thighs that nearly touch at mid-thigh (about ${Math.max(1, Math.round(gap))} cm apart there), with no wider gap between them` : `thighs about ${Math.round(gap)} cm apart at mid-thigh`,
   ].filter(Boolean);
   return `${cm(h)} tall${tall ? ` (${tall} for a ${man ? 'man' : 'woman'})` : ''}; ${build}${shape ? '; ' + shape : ''}. ${traits.length ? traits.join('; ').replace(/^./, c => c.toUpperCase()) + '. ' : ''}Girths: ${girths.map(([k, v]) => `${k} ${cm(v)}`).join(', ')}. Shoulders ${cm(M.shoulder)} across, inside leg ${cm(M.inseam)}.`;
@@ -183,7 +200,7 @@ function picSay(text, bad) { $('picSay').textContent = text; $('picSay').classNa
 function showPicture() {
   if (!garment || !SERVER) return;
   try { picShots(); } catch (e) { console.warn(e); picSay('The views of the figure could not be drawn.', true); }
-  $('picOutfit').textContent = outfitText(); $('picFigure').textContent = figureText();
+  $('picOutfit').textContent = outfitText(); $('picFigure').textContent = `${buildText().replace(/^./, c => c.toUpperCase())}. ${figureText()}`;
   picPaint();
   if (!PIC.warm) { PIC.warm = true; setTimeout(() => { PIC.shotKey = ''; if (S.stage === 10) showPicture(); }, 900); }   // once more, in case the page was still starting up
 }
@@ -215,7 +232,7 @@ function picPaint() {
 async function picGo() {
   if (PIC.busy) return;
   picShots(); const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])).map(v => v[0]), t0 = performance.now();
-  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), figure: figureText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: $('picAspect').value };
+  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), figure: figureText(), build: buildText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: $('picAspect').value };
   PIC.busy = 1; picPaint(); const tell = () => picSay(`The model is at work: ${Math.round((performance.now() - t0) / 1000)} s`); tell(); PIC.timer = setInterval(tell, 1000);
   try {
     const r = await fetch('api/pictures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) }), d = await r.json().catch(() => ({}));

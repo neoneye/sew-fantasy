@@ -156,11 +156,13 @@ class Case(unittest.TestCase):
 
     def test_the_body_is_kept(self):
         # image models slim a full figure into a fashion model's: the prompt gives the figure's measurements and says not to
-        r = self.ask(model=FLUX, figure="168 cm tall, plus-size. Bust 140 cm, waist 124 cm, hips 142 cm.")
+        r = self.ask(model=FLUX, figure="168 cm tall, plus-size. Bust 140 cm, waist 124 cm, hips 142 cm.", build="plus-size, about EU size 58 (US 28W)", person="woman")
         self.assertEqual(r.status_code, 200, r.text)
         prompt = Fake.seen[0][2]["prompt"]
         self.assertIn("The body, measured: 168 cm tall, plus-size. Bust 140 cm, waist 124 cm, hips 142 cm.", prompt)
         self.assertIn("not slimmer and not heavier", prompt)
+        self.assertIn("of a woman, plus-size, about EU size 58 (US 28W), wearing exactly", prompt)   # the build in the first line
+        self.assertLess(prompt.index("The body, measured"), prompt.index("The outfit:"))
         self.assertIn("do not open a gap between the thighs", prompt)   # what the models slim most, said each
         self.assertIn("take away a full or double chin", prompt)
         Fake.seen.clear()
