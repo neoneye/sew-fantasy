@@ -148,6 +148,19 @@ function headSheet(lamp, N = 512) {
     return C.toDataURL('image/jpeg', 0.9);
   } finally { garment = g0; S.hat = hat; turnG.rotation.y = rot; buildFigure(); cloth.visible = shown; }   // the figure as it was: what the garment changes in it is in buildFigure (the pieces themselves were not touched)
 }
+// A view of the whole figure cut close round it, with a margin of 4 % and its backdrop: what the model is to look at is the
+// figure, not the studio round it. Drawn large, as the figure fills only part of the frame, once on nothing to find where
+// the figure is, and once in the studio, from which that part is taken.
+function tightShot(rot, W = 1200, H = 1600) {
+  let box = null, out = '';
+  exportURL(W, H, 'image/png', rot, { clear: true, draw: cv => { box = alphaBox(cv).box; } });
+  exportURL(W, H, 'image/jpeg', rot, { draw: cv => {
+    const b = box || { x0: 0, y0: 0, x1: W - 1, y1: H - 1 }, m = Math.round(0.04 * Math.max(b.x1 - b.x0, b.y1 - b.y0));
+    const x0 = Math.max(0, b.x0 - m), y0 = Math.max(0, b.y0 - m), w = Math.min(W, b.x1 + m + 1) - x0, h = Math.min(H, b.y1 + m + 1) - y0, c = document.createElement('canvas');
+    c.width = w; c.height = h; c.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, w, h); out = c.toDataURL('image/jpeg', 0.9);
+  } });
+  return out;
+}
 function picShot(id, W = 768, H = 1024) {
   const keep = [S.mode, S.xray], swap = S.mode === 'stand' || S.xray, ground = hemi.groundColor.clone(), h = body.M.height;
   const lamp = PIC.lamp;
@@ -158,7 +171,7 @@ function picShot(id, W = 768, H = 1024) {
     if (swap) { S.mode = 'figure'; S.xray = false; needBody = true; }
     settle(); if (swap) render();
     if (id === 'screen') setGround(camera, true);   /* as the Finished view shows it, in the studio: the Picture tab itself draws the scene with no backdrop, and what was drawn last decided which one came out */
-    return id === 'head' ? headSheet(lamp) : id === 'screen' ? viewURL('image/jpeg', 1600) : exportURL(W, H, 'image/jpeg', PIC_VIEWS.find(v => v[0] === id)[2]);
+    return id === 'head' ? headSheet(lamp) : id === 'screen' ? viewURL('image/jpeg', 1600) : tightShot(PIC_VIEWS.find(v => v[0] === id)[2]);
   } finally { hemi.groundColor.copy(ground); lamp.intensity = 0; if (swap) { [S.mode, S.xray] = keep; needBody = true; settle(); } }
 }
 function picShots() {

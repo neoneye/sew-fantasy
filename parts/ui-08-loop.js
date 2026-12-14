@@ -89,18 +89,20 @@ function frame() {
 wake(5000);
 
 // Export from a clean canvas: fixed size, figure centred, no panel offsets.
-function exportURL(W = 1400, H = 1800, type = 'image/png', rot0 = -0.45, aim = null) {   // aim: { y, d, draw }, the camera that far in front of the figure at that height (a close view), else the whole figure
+function exportURL(W = 1400, H = 1800, type = 'image/png', rot0 = -0.45, aim = null) {   // aim: { y, d, draw, clear }, the camera that far in front of the figure at that height (a close view), else the whole figure
   const pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2());
   const pos = camera.position.clone(), tg = controls.target.clone(), asp = camera.aspect, rot = turnG.rotation.y;
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
   const h = body.M.height; turnG.rotation.y = rot0; tableG.visible = false;
   // the pictures in the document are taken in the chosen studio: its backdrop, and no disc under the figure on one
   const bd = S.backdrop.style !== 'none', plates = figure.children.filter(o => o.userData.floor), was = [backdrop.visible, floor.visible, blob.visible, plates.map(o => o.visible)];
-  backdrop.visible = bd; floor.visible = !bd; blob.visible = !bd; for (const o of plates) o.visible = !bd; if (bd && bdBake.dirty) bdBake.run();
-  if (aim) { camera.position.set(0, aim.y, aim.d); camera.lookAt(0, aim.y, 0); } else { camera.position.set(0, h * 0.56, h * 2.25); camera.lookAt(0, h * 0.5, 0); }
+  const clear = aim && aim.clear, bg = scene.background, fog = scene.fog;   // clear: the figure alone, on nothing (to find where it is drawn)
+  backdrop.visible = bd && !clear; floor.visible = !bd && !clear; blob.visible = !bd && !clear; for (const o of plates) o.visible = !bd && !clear; if (bd && !clear && bdBake.dirty) bdBake.run();
+  if (clear) { scene.background = null; scene.fog = null; }
+  if (aim && aim.y != null) { camera.position.set(0, aim.y, aim.d); camera.lookAt(0, aim.y, 0); } else { camera.position.set(0, h * 0.56, h * 2.25); camera.lookAt(0, h * 0.5, 0); }
   applyXray(); turnG.updateMatrixWorld(); renderer.render(scene, camera);   // a body rebuilt for the picture has its skeleton showing until applyXray, which render() would do
   const url = aim && aim.draw ? (aim.draw(canvas), '') : type === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL(type, 0.88);   // aim.draw: to draw it on another canvas at once
-  backdrop.visible = was[0]; floor.visible = was[1]; blob.visible = was[2]; plates.forEach((o, i) => { o.visible = was[3][i]; });
+  scene.background = bg; scene.fog = fog; backdrop.visible = was[0]; floor.visible = was[1]; blob.visible = was[2]; plates.forEach((o, i) => { o.visible = was[3][i]; });
   tableG.visible = S.stage === 5; turnG.rotation.y = rot; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); camera.aspect = asp; camera.updateProjectionMatrix(); camera.position.copy(pos); controls.target.copy(tg); controls.update();
   return url;
 }

@@ -59,12 +59,17 @@ function viewURL(type = 'image/png', max = 2400, clear = false) {
 }
 // A PNG of the canvas cut to what is drawn on it (whatever is not fully transparent) with a margin of that fraction of
 // its larger side all round, so the subject is in the middle of it. Read at once, before the browser clears the canvas.
-function croppedURL(cv, margin) {
+// What is drawn on a canvas (whatever is not fully transparent): its box, or null if nothing is; and the canvas copied.
+function alphaBox(cv) {
   const W = cv.width, H = cv.height, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0);
   const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0, i = y * W * 4 + 3; x < W; x++, i += 4) if (d[i] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return c.toDataURL('image/png');   // nothing drawn
+  return { c, box: x1 < 0 ? null : { x0, y0, x1, y1 } };
+}
+function croppedURL(cv, margin) {
+  const { c, box } = alphaBox(cv); if (!box) return c.toDataURL('image/png');   // nothing drawn
+  const { x0, y0, x1, y1 } = box;
   const m = Math.round(margin * Math.max(x1 - x0, y1 - y0)), o = document.createElement('canvas'); o.width = x1 - x0 + 1 + 2 * m; o.height = y1 - y0 + 1 + 2 * m;
   o.getContext('2d').drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, m, m, x1 - x0 + 1, y1 - y0 + 1);
   return o.toDataURL('image/png');
