@@ -165,6 +165,7 @@ class Case(unittest.TestCase):
         self.assertLess(prompt.index("The body, measured"), prompt.index("The outfit:"))
         self.assertIn("do not open a gap between the thighs", prompt)   # what the models slim most, said each
         self.assertIn("take away a full or double chin", prompt)
+        self.assertTrue(prompt.rstrip().endswith("make that part as the mannequin's."))   # the body checked last of all
         Fake.seen.clear()
         self.assertEqual(self.ask(model=FLUX).status_code, 200)   # without one, as from an older page
         self.assertNotIn("The body, measured", Fake.seen[0][2]["prompt"])

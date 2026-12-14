@@ -148,7 +148,8 @@ Do not keep how the pictures are drawn: they are rough 3D renderings. Leave out 
 The dark shading on the mannequin's face is only its shape in the light: it is not a moustache or a beard.
 Make everything look real and finely detailed, in the manner of the scene: natural skin, a natural face and natural hands, real hair with fine strands that moves and catches the light, and cloth with its real texture, folds and shading. Show one person, once.
 The person is an adult and is invented: do not make the face resemble any real person.
-Do not add clothes, jewellery, bags, text or logos that are not shown, with one exception: where the outfit leaves the breasts or the lower body bare, as jeans without a top do, add a plain top or plain underwear in white."""
+Do not add clothes, jewellery, bags, text or logos that are not shown, with one exception: where the outfit leaves the breasts or the lower body bare, as jeans without a top do, add a plain top or plain underwear in white.
+Last, before the picture is done, look at the body once more beside the mannequin: the neck as wide and the chin as soft and full, the hips, the thighs and the upper arms as full, and the thighs as close together, with no more space between them than the mannequin's have. Wherever the person looks slimmer than the mannequin, make that part as the mannequin's."""
     return re.sub(r"\n{3,}", "\n\n", prompt)   # no empty line twice, where a part is left out
 
 

@@ -114,10 +114,11 @@ function figureText() {
   let gap = Infinity; for (let i = 0; i < 48; i++) gap = Math.min(gap, Math.abs(body.leg(1, TAU_ * i / 48, body.yMidThigh)[0])); gap *= 2;
   const full = r >= 0.52 && !muscled, inCurve = Math.min(M.chest, M.hip) - M.waist;
   const traits = [
-    muscled && neck >= (man ? 44 : 38) ? 'a thick, muscular neck' : full ? `a full, soft neck${r >= 0.59 ? ', a round, full face with soft cheeks, a soft, rounded jawline and a double chin' : ', a soft, rounded jawline and a full chin'}` : neck >= (man ? 43 : 39) ? 'a full neck' : '',
+    muscled && neck >= (man ? 44 : 38) ? 'a thick, muscular neck' : full ? `a full, soft neck${r >= 0.59 ? ` about as wide as the face (${Math.round(neck)} cm round), running down from the jaw with no narrowing; a round, full face with soft cheeks; a soft, rounded jawline and a double chin, a soft fold of flesh under the chin` : ', a soft, rounded jawline and a full chin'}` : neck >= (man ? 43 : 39) ? 'a full neck' : '',
     !full || hourglass ? '' : inCurve < 12 ? 'a straight, thick middle with no waist curving in' : man ? 'a thick middle' : inCurve < 24 ? 'a thick waist that curves in only a little, not a carved hourglass' : '',
     full && M.hip / h >= 0.7 ? 'wide, heavy hips' : '',
     full ? 'full, heavy upper arms' : '',
+    gap < 6 && full && thigh >= (man ? 62 : 60) ? `full, heavy thighs (${Math.round(thigh)} cm round) whose insides touch and press together from the crotch down to above the knee: no space at all between them, and full outer hips and seat` :
     gap < 6 ? `${thigh >= (man ? 62 : 60) ? 'full ' : ''}thighs that nearly touch at mid-thigh (about ${Math.max(1, Math.round(gap))} cm apart there), with no wider gap between them` : `thighs about ${Math.round(gap)} cm apart at mid-thigh`,
   ].filter(Boolean);
   return `${cm(h)} tall${tall ? ` (${tall} for a ${man ? 'man' : 'woman'})` : ''}; ${build}${shape ? '; ' + shape : ''}. ${traits.length ? traits.join('; ').replace(/^./, c => c.toUpperCase()) + '. ' : ''}Girths: ${girths.map(([k, v]) => `${k} ${cm(v)}`).join(', ')}. Shoulders ${cm(M.shoulder)} across, inside leg ${cm(M.inseam)}.`;
