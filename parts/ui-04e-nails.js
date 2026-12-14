@@ -73,7 +73,7 @@ function nailMat(id, grp = '') {   // grp: '' for the fingers, 'toe' for the toe
   const it = NAILS[id], col = v => new THREE.Color(v || '#000000');
   const u = { nlC: { value: col(it.c) }, nlC2: { value: col(it.c2) }, nlSkin: { value: skin.color }, nlK: { value: new THREE.Vector4(it.kind || 0, it.sheer || 0, it.glitter || 0, 0) } };
   const m = new THREE.MeshPhysicalMaterial({ roughness: it.rough ?? 0.3, metalness: it.metal || 0, clearcoat: it.coat || 0, clearcoatRoughness: 0.14, envMap: metalEnv(), envMapIntensity: it.env ?? 0.7, side: THREE.DoubleSide,
-    iridescence: it.irid || 0, iridescenceIOR: 1.7, iridescenceThicknessRange: [250, 900] });
+    iridescence: it.irid || 0, iridescenceIOR: 1.7, iridescenceThicknessMinimum: 250, iridescenceThicknessMaximum: 900 });
   m.userData.shared = true; m.userData.u = u;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = 'attribute vec4 nl; varying vec4 vNl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vNl = nl;');

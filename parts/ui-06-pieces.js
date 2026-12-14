@@ -176,7 +176,7 @@ const fabOf = id => S.over[id] || (garment && garment.byId[id] && garment.byId[i
 // The material of a piece's cloth: its texture, shine, relief and the extras of its shader. The swatch loops use it too.
 function clothMat(f, p) {
   const cl = SF.CLOTHS[f.cloth];
-  const mat = new THREE.MeshPhysicalMaterial({ iridescence: cl.irid || 0, iridescenceIOR: cl.metal ? 1.6 : 2.3, iridescenceThicknessRange: cl.metal ? [240, 520] : [250, 620], iridescenceThicknessMap: cl.irid && (!cl.metal || cl.flat) ? iridMap() : null, map: fabTex(f), roughness: cl.rough, metalness: cl.metal || 0, envMap: clothEnv(cl), envMapIntensity: 1.3, normalMap: clothRelief(cl, p), normalScale: FOIL_N, side: THREE.DoubleSide });
+  const mat = new THREE.MeshPhysicalMaterial({ iridescence: cl.irid || 0, iridescenceIOR: cl.metal ? 1.6 : 2.3, iridescenceThicknessMinimum: cl.metal ? 240 : 250, iridescenceThicknessMaximum: cl.metal ? 520 : 620, iridescenceThicknessMap: cl.irid && (!cl.metal || cl.flat) ? iridMap() : null, map: fabTex(f), roughness: cl.rough, metalness: cl.metal || 0, envMap: clothEnv(cl), envMapIntensity: 1.3, normalMap: clothRelief(cl, p), normalScale: FOIL_N, side: THREE.DoubleSide });
   photoCloth(mat, cl); clothGlow(mat, cl);
   if (p && p.spec.inside) { const ch = p.spec.chart || {}; mat.userData.uIn.value.set(p.spec.inside); mat.userData.uInK.value = (ch.face ?? ch.orient ?? 1) < 0 ? -1 : 1; }   // spec.inside: the colour of its inside face
   return mat;

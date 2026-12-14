@@ -65,7 +65,7 @@ function render() {
   flushDispose(); drawLabels();
   if (mv && S.stage === 6 && garment.ops[S.op].machine) mv.render();
 }
-const clock = new THREE.Clock();
+const clock = new THREE.Timer();   // update() once a frame, then getDelta() is the time since the last
 // The picture is only drawn while it can be changing: for a few seconds after anything is touched, and for as long as
 // something moves by itself (a rebuild, a pose or camera move, the turntable, the sewing line and its machine). At rest
 // nothing is drawn at all, so an open page that nobody is using leaves the graphics card alone. (Smoke that drifts keeps
@@ -82,7 +82,7 @@ function frame() {
   requestAnimationFrame(frame);
   if (holding) return;   // long work in steps is under way (busy): the page is between one garment and the next
   if (STILL || needBody || needGarment || poseAnim || tween || S.stage === 6 || (S.turn && (S.stage === 7 || S.stage === 9 || S.stage < 5)) || smokeDrifts()) wake(1500);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  clock.update(); const dt = Math.min(clock.getDelta(), 0.05);
   if (performance.now() > awakeUntil) return;
   resize(); tick(dt); render(); drawn++;
 }
