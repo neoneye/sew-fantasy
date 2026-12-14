@@ -181,6 +181,7 @@ class Case(unittest.TestCase):
         prompt = Fake.seen[0][2]["prompt"]
         self.assertIn("picture 3: the head alone, from four sides", prompt)
         self.assertIn("Picture 3 is only there to show the head", prompt)
+        self.assertIn("where the hair lies: swept back or up off the face", prompt)
         self.assertIn("the pose (as in picture 1)", prompt)
         self.assertIn("show the person as picture 1 shows the mannequin: from the front", prompt)   # which view is the camera's
         self.assertIn("never the cloth of the back on the front", prompt)
@@ -202,11 +203,15 @@ class Case(unittest.TestCase):
         self.assertIn("Picture 3 shows the lower part of the outfit alone", prompt)
         self.assertIn("do not show an empty garment", prompt)
         self.assertIn("from the top of the head down to the soles of the shoes", prompt)   # the boots were cut off at the bottom
+        self.assertIn("3:4, full length, from head to toe, of a ", prompt)   # said first too: said later, the boots were still cut off
         self.assertIn("never the cloth of the back on the front", prompt)
         self.assertIn("show the person as picture 1 shows the mannequin", prompt)
         Fake.seen.clear()
         self.assertEqual(self.ask(model=FLUX).status_code, 200)   # without it, nothing is said of it
         self.assertNotIn("show the head", Fake.seen[0][2]["prompt"])
+        Fake.seen.clear()   # a closer view asked for in the scene is not made full length
+        self.assertEqual(self.ask(model=FLUX, scene="A close-up portrait in soft light.").status_code, 200)
+        self.assertNotIn("full length", Fake.seen[0][2]["prompt"])
 
     def test_errors_from_an_image_model(self):
         for mode, word in ((401, "key"), (402, "credit"), (403, "limit reached"), (500, "limit reached"), ("words", "without a picture"), ("svg", "without a picture")):
