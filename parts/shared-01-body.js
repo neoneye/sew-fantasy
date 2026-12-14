@@ -651,18 +651,36 @@ const SF = {};
     const makeArms = pose => {
       const tE = 0.5 * armLen;
       const arm = sgn => {
-        const pv = k => (sgn < 0 && pose[k + 'R'] !== undefined ? pose[k + 'R'] : pose[k] ?? P0[k]) * PI / 180, a = pv('armOut'), f = pv('armFwd'), be = pv('elbow');   // the right arm may have its own values
+        const pv = k => (sgn < 0 && pose[k + 'R'] !== undefined ? pose[k + 'R'] : pose[k] ?? P0[k]) * PI / 180, f = pv('armFwd'), be = pv('elbow');   // the right arm may have its own values
         const tw = pv('armTwist'), ft = pv('forearmTurn'), wr = pv('wrist'), ws = pv('wristSide');
         const r0 = M.chest * 0.052, S = [sgn * (M.shoulder / 2 - r0 - 0.1), y.shoulder - armDrop, -0.2];   // the joint stays inside the shoulder whatever the arm's girth
-        const d = [sgn * Math.sin(a), -Math.cos(a) * Math.cos(f), Math.cos(a) * Math.sin(f)];
-        const u = [sgn * Math.cos(a), Math.sin(a) * Math.cos(f), -Math.sin(a) * Math.sin(f)];
-        const w = [-sgn * (u[1] * d[2] - u[2] * d[1]), -sgn * (u[2] * d[0] - u[0] * d[2]), -sgn * (u[0] * d[1] - u[1] * d[0])];
-        // The twist turns the arm about its own length, so the elbow bends in a turned plane: a positive twist brings the
-        // forearm in across the body (u points away from the body on both arms, so the same formula serves both sides).
-        // u and w stay the axes at the shoulder, which garments read there; uT and wT are the twisted ones, below the elbow.
-        const uT = tw ? u.map((v, i) => v * Math.cos(tw) + w[i] * Math.sin(tw)) : u, wT = tw ? w.map((v, i) => v * Math.cos(tw) - u[i] * Math.sin(tw)) : w;
-        const d2 = d.map((v, i) => v * Math.cos(be) + wT[i] * Math.sin(be));
-        return { S, d, u, w, uT, wT, d2, tE, be, tw, ft, wr, ws };
+        const axes = a => {
+          const d = [sgn * Math.sin(a), -Math.cos(a) * Math.cos(f), Math.cos(a) * Math.sin(f)];
+          const u = [sgn * Math.cos(a), Math.sin(a) * Math.cos(f), -Math.sin(a) * Math.sin(f)];
+          const w = [-sgn * (u[1] * d[2] - u[2] * d[1]), -sgn * (u[2] * d[0] - u[0] * d[2]), -sgn * (u[0] * d[1] - u[1] * d[0])];
+          // The twist turns the arm about its own length, so the elbow bends in a turned plane: a positive twist brings the
+          // forearm in across the body (u points away from the body on both arms, so the same formula serves both sides).
+          // u and w stay the axes at the shoulder, which garments read there; uT and wT are the twisted ones, below the elbow.
+          const uT = tw ? u.map((v, i) => v * Math.cos(tw) + w[i] * Math.sin(tw)) : u, wT = tw ? w.map((v, i) => v * Math.cos(tw) - u[i] * Math.sin(tw)) : w;
+          return { d, u, w, uT, wT, d2: d.map((v, i) => v * Math.cos(be) + wT[i] * Math.sin(be)) };
+        };
+        // An arm hanging close to the side rests against it: on a full figure the arms out as far as a slim one's passed
+        // through the torso, and a coat with room over the hips then covered the arms and their sleeves whole. The arm is
+        // swung out, never in, until along its length below the armpit it sinks into the side by no more than 1 cm (the
+        // flesh of the two giving a little), the side measured as far out as the torso reaches where the arm is.
+        const side = (yy, zc, r) => { let x = 0; for (let i = 0; i <= 12; i++) { const P = torso(sgn * lerp(0.75, 2.39, i / 12), yy, false, true); if (Math.abs(P[2] - zc) < r) x = Math.max(x, sgn * P[0]); } return x; };
+        const sink = a => {
+          const { d, d2 } = axes(a); let worst = -Infinity;
+          for (let k = 0; k <= 8; k++) {
+            const t = armLen * lerp(0.45, 1, k / 8), t1 = Math.min(t, tE), t2 = Math.max(0, t - tE), c = [0, 1, 2].map(i => S[i] + d[i] * t1 + d2[i] * t2);
+            if (c[1] > y.armpit - 2 || c[1] < y.crotch + 2) continue;
+            const r = armR(t); worst = Math.max(worst, side(c[1], c[2], r) - (sgn * c[0] - r) - 1.5);
+          }
+          return worst;
+        };
+        let a = pv('armOut');
+        if (f < 0.6 && be < 0.6 && sink(a) > 0) { let lo = a, hi = Math.min(a + 0.8, 1.5); if (sink(hi) <= 0) { for (let n = 0; n < 9; n++) { const m = (lo + hi) / 2; if (sink(m) > 0) lo = m; else hi = m; } } a = hi; }
+        return { S, ...axes(a), tE, be, tw, ft, wr, ws, out: a };
       };
       const arms = { 1: arm(1), '-1': arm(-1) };
       // frame of the arm at distance t from the shoulder: centre, direction, the outward axis u and the forward axis w.

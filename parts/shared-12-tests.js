@@ -167,10 +167,26 @@
   });
   SewTests.add('body: the arm tapes at its measurement from the shoulder point, and the arm span is about the height', () => {
     for (const [id, F] of Object.entries(SF.FORMS)) {
-      const b = SF.makeBody({ ...F, armOut: 0, armFwd: 0, elbow: 0 }), w = b.armFrame(1, b.armLen).c, s = [F.shoulder / 2, b.y.shoulder];
-      assertNear(s[1] - w[1], F.arm, 0.01, `${id}: shoulder point to wrist, arm hanging`);
+      // the arm hanging as close to the side as it can (a full figure's rests against its hips, a little out): from the shoulder
+      // point down to the joint, then along the straight arm
+      const b = SF.makeBody({ ...F, armOut: 0, armFwd: 0, elbow: 0 }), A = b.arms[1], w = b.armFrame(1, b.armLen).c, s = [F.shoulder / 2, b.y.shoulder];
+      assertNear(s[1] - A.S[1] + Math.hypot(w[0] - A.S[0], w[1] - A.S[1], w[2] - A.S[2]), F.arm, 0.01, `${id}: shoulder point to wrist, arm hanging`);
       const t = SF.makeBody({ ...F, armOut: 90, armFwd: 0, elbow: 0 }), span = 2 * (t.armFrame(1, t.armLen).c[0] + t.handLen) / F.height;
       const hi = F.handK > 1.5 ? 1.2 : 1.08; assert(span > 0.96 && span < hi, `${id}: arm span ${span.toFixed(3)} of the height`);
+    }
+  });
+  SewTests.add('body: an arm hanging close to the side rests against it, and is not swung in', () => {
+    for (const [id, F] of Object.entries(SF.FORMS)) for (const out of [3, 17, 40]) {
+      const b = SF.makeBody({ ...F, armOut: out, armFwd: 3, elbow: 0 });
+      for (const sgn of [1, -1]) {
+        const A = b.arms[sgn]; assert(A.out >= out * Math.PI / 180 - 1e-9, `${id}: an arm out ${out}° is never swung in`);
+        for (let k = 0; k <= 6; k++) {
+          const t = b.armLen * (0.45 + 0.55 * k / 6), c = b.armFrame(sgn, t).c, r = b.armR(t); if (c[1] > b.y.armpit - 2 || c[1] < b.y.crotch + 2) continue;
+          let x = 0; for (let i = 0; i <= 24; i++) { const P = b.torso(sgn * (0.75 + 1.64 * i / 24), c[1], false, true); if (Math.abs(P[2] - c[2]) < r) x = Math.max(x, sgn * P[0]); }
+          assert(sgn * c[0] - r > x - 2.2, `${id}, out ${out}°: the arm ${(x - (sgn * c[0] - r)).toFixed(1)} cm into the side at ${c[1].toFixed(0)} cm`);
+        }
+      }
+      if (out === 40) assertNear(b.arms[1].out, 40 * Math.PI / 180, 1e-9, `${id}: an arm well out is left where it was put`);
     }
   });
   SewTests.add('body: buttocks and leg girths follow their parameters, and the hip girth is kept', () => {
