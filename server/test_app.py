@@ -166,6 +166,7 @@ class Case(unittest.TestCase):
         self.assertNotIn("The body, measured", Fake.seen[0][2]["prompt"])
         self.assertIn("not slimmer and not heavier", Fake.seen[0][2]["prompt"])
         self.assertEqual(self.ask(model=FLUX, figure="x" * 4001).status_code, 400)
+        self.assertIn("The colours and prints in the pictures are the true ones", Fake.seen[0][2]["prompt"])   # not the colour of the garment's name
 
     def test_errors_from_an_image_model(self):
         for mode, word in ((401, "key"), (402, "credit"), (403, "limit reached"), (500, "limit reached"), ("words", "without a picture"), ("svg", "without a picture")):

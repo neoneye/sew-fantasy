@@ -2,7 +2,7 @@
 // Flask server in server/, which marks the page; everything else works without it.
 const PIC_VIEWS = [['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['screen', 'As on the screen', null]];
 const PIC_SCENES = {
-  'Studio photo': 'A fashion photograph in a photo studio with a plain light grey background and soft light. Full figure.',
+  'Studio photo': 'A fashion photograph in a photo studio, in front of the backdrop seen behind the mannequin in the pictures, with its colour and texture, in soft light. Full figure.',
   'Street': 'A photograph on a city street on a bright overcast day, the background a little out of focus. Full figure.',
   'Runway': 'A photograph of a fashion show: the person walks down the runway towards the camera, the audience in the dark on both sides.',
   'Beach': 'A photograph on a beach late in the afternoon, the low sun from the side and the sea behind. Full figure.',
@@ -10,6 +10,7 @@ const PIC_SCENES = {
   'Oil painting': 'An oil painting in the manner of a formal 19th century portrait, full length, in a dim interior.',
   'Dream': 'A surreal dream: the person floats above an endless chequered plain, and huge spools of thread drift in a pink sky.',
 };
+const OLD_STUDIO = 'A fashion photograph in a photo studio with a plain light grey background and soft light. Full figure.';   // kept from before: the backdrop was not asked for
 // Who the model is asked to show: as the mannequin (Woman or Man in Model), chosen here, or left to the model.
 const PIC_PEOPLE = [['auto', 'Auto'], ['woman', 'Woman'], ['man', 'Man'], ['other', 'Other'], ['', 'Leave out']];
 const picPerson = () => PIC.person === 'auto' ? (SF.FORMS[S.form].sex === 'Man' ? 'man' : 'woman') : PIC.person;
@@ -25,12 +26,57 @@ function picKeep() {
 }
 
 // What the figure wears, in words, for what a picture leaves open: which cloth it is, and the shoes.
+// A colour in words as well as its code: image models read "#3f6b4f" as little more than a string, "dark green" they follow.
+function colourWords(hex, isHair) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;   // as the colour is written, not in linear light
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)), h = d === 0 ? 0 : (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+  if (isHair && s < 0.25) return l < 0.12 ? 'black' : l < 0.3 ? 'very dark brown' : l < 0.6 ? 'grey' : l < 0.82 ? 'silver grey' : 'white';
+  if (isHair && h >= 12 && h < 55 && s >= 0.2 && !(s > 0.8 && l > 0.4)) return l < 0.14 ? 'very dark brown' : l < 0.3 ? 'dark brown' : l < 0.45 ? (h < 25 && s > 0.45 ? 'auburn' : 'brown') : h >= 28 ? (l < 0.8 ? 'golden blonde' : 'pale blonde') : l < 0.6 ? (h < 28 && s > 0.5 ? 'copper red' : 'light brown') : 'strawberry blonde';   /* a very bright colour is dyed: said as it is */
+  if (isHair && (h < 12 || h >= 345) && s >= 0.35 && l < 0.5) return l < 0.25 ? 'deep red-brown' : 'red';
+  if (l < 0.1) return 'black';
+  if (l > 0.93 && s < 0.5) return 'white';
+  if (s < 0.12 || (l > 0.85 && s < 0.2)) return l > 0.82 ? 'off-white' : l > 0.65 ? 'light grey' : l > 0.4 ? 'grey' : l > 0.2 ? 'dark grey' : 'charcoal';
+  let n = h < 12 || h >= 345 ? 'red' : h < 40 ? 'orange' : h < 64 ? 'yellow' : h < 85 ? 'yellow-green' : h < 160 ? 'green' : h < 190 ? 'teal' : h < 205 ? 'turquoise' : h < 250 ? 'blue' : h < 285 ? 'purple' : h < 320 ? 'magenta' : 'pink';
+  if (l > 0.88 && h >= 20 && h < 65) n = 'ivory';
+  else if (n === 'orange' && l < 0.45) n = h < 24 && s >= 0.5 && l >= 0.3 ? 'rust' : 'brown';
+  else if (n === 'orange' && s < 0.45 && l >= 0.6) n = 'beige';
+  else if (n === 'orange' && l > 0.6) n = h < 17 ? 'salmon pink' : 'peach';
+  else if (n === 'yellow' && l < 0.4) n = 'olive';
+  else if (n === 'yellow' && l < 0.6 && s < 0.7) n = 'mustard yellow';
+  else if (n === 'teal' && l > 0.5) n = 'turquoise';
+  else if (n === 'yellow' && s < 0.45 && l > 0.6) n = 'cream';
+  else if (n === 'red' && l > 0.68) n = 'pink';
+  else if (n === 'red' && l < 0.3) n = 'burgundy';
+  else if (n === 'blue' && l < 0.25) n = 'navy blue';
+  else if (n === 'purple' && l > 0.7) n = 'lilac';
+  const tone = ['ivory', 'peach', 'salmon pink', 'beige', 'cream', 'lilac', 'burgundy', 'navy blue', 'brown', 'olive', 'mustard yellow', 'turquoise'].includes(n) ? '' : l > 0.8 ? 'pale ' : l > 0.64 ? 'light ' : l < 0.22 ? 'very dark ' : l < 0.34 ? 'dark ' : '';
+  return (s < 0.18 && !['ivory', 'beige', 'cream', 'brown', 'olive'].includes(n) ? 'greyish ' : '') + tone + n;
+}
+const colourOf = (hex, isHair) => `${colourWords(hex, isHair)} (${hex})`;
+// The garment's name says the cloth and the colour it was designed in ("Peach satin bridesmaid dress"). Once its main cloth
+// is another, those words are left out of it: a model told "peach satin" makes it peach satin whatever the views show.
+const NAME_WORDS = new Set(('black white ivory cream ecru off-white beige camel tan khaki brown chocolate rust red scarlet crimson burgundy wine maroon cherry ' +
+  'pink rose blush coral peach salmon orange apricot mustard yellow gold golden lemon olive lime green emerald mint sage teal turquoise aqua cyan sky blue ' +
+  'navy cobalt royal indigo mid-blue light-blue dark-blue lavender lilac violet purple plum mauve magenta fuchsia grey gray charcoal silver stone sand nude ' +
+  'bronze copper pastel neon multicoloured multicolour rainbow light dark pale bright deep blonde blond auburn ginger brunette two-tone').split(' '));
+const withoutWords = (name, drop) => name.split(/(\s+|,)/).filter(w => !drop.has(w.toLowerCase())).join('').replace(/\s+/g, ' ').replace(/\s+,/g, ',').replace(/^[\s,-]+|[\s,-]+$/g, '').replace(/,\s*,/g, ',');
+function hairColour() {
+  const H = S.hair, one = colourOf(H.c1, true), two = colourOf(H.c2, true);
+  return H.mix === 'streaks' ? `${one} with streaks of ${two}` : H.mix === 'tips' ? `${one}, ${two} at the tips` : H.mix === 'split' ? `half ${one} and half ${two}, parted down the middle` : one;
+}
+function garmentWords() {
+  const G = SF.GARMENTS[S.garment], main = fabOf(garment.pieces.reduce((a, p) => (a.n[fabKey(fabOf(p.id))] = (a.n[fabKey(fabOf(p.id))] || 0) + 1) > a.best[1] ? { n: a.n, best: [p.id, a.n[fabKey(fabOf(p.id))]] } : a, { n: {}, best: [null, 0] }).best[0]);
+  if (!main || (main.cloth === G.cloth && main.print === G.print && main.colour.toLowerCase() === G.colour.toLowerCase())) return G.name;
+  const drop = new Set(NAME_WORDS); for (const t of [SF.CLOTHS[G.cloth], SF.PRINTS[G.print]]) if (t) for (const w of t.name.toLowerCase().split(/[\s,()]+/)) if (w.length > 3) drop.add(w);
+  const out = withoutWords(G.name, drop);
+  return out ? out[0].toUpperCase() + out.slice(1) + ' (made in other cloth and colours than its design: as below and as in the pictures)' : 'The garment in the pictures';
+}
 function outfitText() {
   const groups = new Map(); for (const p of garment.pieces) if (p.spec.kind !== 'zip') { const f = fabOf(p.id), k = fabKey(f); if (!groups.has(k)) groups.set(k, { f, n: [] }); groups.get(k).n.push(p.name); }
   const all = [...groups.values()].sort((a, b) => b.n.length - a.n.length);
-  const cloth = ({ f, n }) => { const C = SF.CLOTHS[f.cloth], P = SF.PRINTS[f.print], names = [...new Set(n.map(x => x.replace(/,? (left|right)$/, '').replace(/, /g, ' ').toLowerCase()))]; return `${(C ? C.name : f.cloth).toLowerCase()}, ${P ? P.name.toLowerCase() : f.print}, colour ${f.colour}${all.length > 1 ? ` (${names.slice(0, 5).join(', ')}${names.length > 5 ? ' and more' : ''})` : ''}`; };
+  const cloth = ({ f, n }) => { const C = SF.CLOTHS[f.cloth], P = SF.PRINTS[f.print], names = [...new Set(n.map(x => x.replace(/,? (left|right)$/, '').replace(/, /g, ' ').toLowerCase()))]; return `${(C ? C.name : f.cloth).toLowerCase()}, ${P ? P.name.toLowerCase() : f.print}, colour ${colourOf(f.colour)}${all.length > 1 ? ` (${names.slice(0, 5).join(', ')}${names.length > 5 ? ' and more' : ''})` : ''}`; };
   const hair = SF.HAIR_STYLES[S.hair.style], shoe = SHOES[S.shoe], hat = HEADWEAR[S.hat], gl = GLASSES[S.glasses], lp = LIPSTICKS[S.lips], hidesMouth = hat && S.hat !== 'none' && hat.cover;   /* the face covers all hide the mouth */
-  return `${SF.GARMENTS[S.garment].name}. Cloth: ${all.slice(0, 8).map(cloth).join('; ')}. Shoes: ${shoe && S.shoe !== 'none' ? shoe.name.toLowerCase() : 'none, barefoot'}.${hat && S.hat !== 'none' ? ` On the head: ${hat.name.toLowerCase()}.` : ''}${gl && S.glasses !== 'none' && !(hat && hat.noGlasses) ? ` Glasses: ${gl.name.toLowerCase()}.` : ''}${lp && lp.c && !hidesMouth ? ` Lipstick: ${lp.name.replace(/ lipstick/i, '').toLowerCase()}${S.lipC && S.lipC.toLowerCase() !== lp.c ? `, shade ${S.lipC}` : ''}.` : ''}${[[EYES, 'eyes', 'eyeC', 'Eyes', 'iris'], [EYEBROWS, 'brows', 'browC', 'Eyebrows', 'colour'], [EYESHADOWS, 'shadow', 'shadowC', 'Eyeshadow', 'colour'], [EYELINERS, 'liner', 'linerC', 'Eyeliner', 'colour'], [CHEEKS, 'cheeks', 'cheekC', 'Blush and contour', 'colour'], [FACE_DETAILS, 'details', 'detailC', 'On the face', 'colour'], [BEARDS, 'beard', 'beardC', 'Facial hair (painted)', 'colour'], [EARRINGS, 'earrings', 'earringC', 'Earrings', 'colour'], [PIERCINGS, 'piercings', 'piercingC', 'Piercings', 'colour'], [NECKLACES, 'necklace', 'necklaceC', 'Necklace', 'colour'], [NAVELS, 'navel', 'navelC', 'In the navel', 'colour']].map(([T, k, c, label, cl]) => T[S[k]] && S[k] !== 'none' && !(hat && S.hat === 'helmet') ? ` ${label}: ${T[S[k]].name.toLowerCase()}${S[c] ? `, ${cl} ${S[c]}` : ''}.` : '').join('')}${NAILS[S.nails] && S.nails !== 'none' ? ` Nails: ${NAILS[S.nails].name.toLowerCase()}${S.nailC ? `, colour ${S.nailC}` : ''}, ${(NAIL_SHAPES[S.nailShape] || NAIL_SHAPES.oval).name.toLowerCase()}, ${S.nailLen} mm past the fingertip.` : ''}${TOENAILS[S.toeNails] && S.toeNails !== 'none' && !(SHOES[S.shoe] && SHOES[S.shoe].kind === 'boot') ? ` Toenails: ${TOENAILS[S.toeNails].name.toLowerCase()}${S.toeNailC ? `, colour ${S.toeNailC}` : ''}, ${(NAIL_SHAPES[S.toeNailShape] || NAIL_SHAPES.square).name.toLowerCase()}, ${S.toeNailLen} mm past the toe.` : ''} Hair: ${hair && S.hair.style !== 'none' ? hair.name.toLowerCase() : 'none shown; choose hair that suits the outfit'}.`;
+  return `${garmentWords()}. Cloth: ${all.slice(0, 8).map(cloth).join('; ')}. Shoes: ${shoe && S.shoe !== 'none' ? shoe.name.toLowerCase() : 'none, barefoot'}.${hat && S.hat !== 'none' ? ` On the head: ${hat.name.toLowerCase()}.` : ''}${gl && S.glasses !== 'none' && !(hat && hat.noGlasses) ? ` Glasses: ${gl.name.toLowerCase()}.` : ''}${lp && lp.c && !hidesMouth ? ` Lipstick: ${lp.name.replace(/ lipstick/i, '').toLowerCase()}${S.lipC && S.lipC.toLowerCase() !== lp.c ? `, shade ${colourOf(S.lipC)}` : ''}.` : ''}${[[EYES, 'eyes', 'eyeC', 'Eyes', 'iris'], [EYEBROWS, 'brows', 'browC', 'Eyebrows', 'colour'], [EYESHADOWS, 'shadow', 'shadowC', 'Eyeshadow', 'colour'], [EYELINERS, 'liner', 'linerC', 'Eyeliner', 'colour'], [CHEEKS, 'cheeks', 'cheekC', 'Blush and contour', 'colour'], [FACE_DETAILS, 'details', 'detailC', 'On the face', 'colour'], [BEARDS, 'beard', 'beardC', 'Facial hair (painted)', 'colour'], [EARRINGS, 'earrings', 'earringC', 'Earrings', 'colour'], [PIERCINGS, 'piercings', 'piercingC', 'Piercings', 'colour'], [NECKLACES, 'necklace', 'necklaceC', 'Necklace', 'colour'], [NAVELS, 'navel', 'navelC', 'In the navel', 'colour']].map(([T, k, c, label, cl]) => T[S[k]] && S[k] !== 'none' && !(hat && S.hat === 'helmet') ? ` ${label}: ${T[S[k]].name.toLowerCase()}${S[c] ? `, ${cl} ${colourOf(S[c])}` : ''}.` : '').join('')}${NAILS[S.nails] && S.nails !== 'none' ? ` Nails: ${NAILS[S.nails].name.toLowerCase()}${S.nailC ? `, colour ${colourOf(S.nailC)}` : ''}, ${(NAIL_SHAPES[S.nailShape] || NAIL_SHAPES.oval).name.toLowerCase()}, ${S.nailLen} mm past the fingertip.` : ''}${TOENAILS[S.toeNails] && S.toeNails !== 'none' && !(SHOES[S.shoe] && SHOES[S.shoe].kind === 'boot') ? ` Toenails: ${TOENAILS[S.toeNails].name.toLowerCase()}${S.toeNailC ? `, colour ${colourOf(S.toeNailC)}` : ''}, ${(NAIL_SHAPES[S.toeNailShape] || NAIL_SHAPES.square).name.toLowerCase()}, ${S.toeNailLen} mm past the toe.` : ''} Hair: ${hair && S.hair.style !== 'none' ? `${withoutWords(hair.name, NAME_WORDS).toLowerCase() || 'as shown'}, ${hairColour()}` : 'none shown; choose hair that suits the outfit'}.`;
 }
 
 // The figure's body in numbers and words, so that the picture keeps its size and build: image models tend to slim a full
@@ -79,7 +125,7 @@ function initPicture() {
   for (const [id, name] of PIC_VIEWS) { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'ck'; c.type = 'checkbox'; c.checked = PIC.views.has(id); c.onchange = () => { if (c.checked) PIC.views.add(id); else PIC.views.delete(id); showPicture(); }; l.append(c, name); $('picViews').append(l); }
   for (const [name, text] of Object.entries(PIC_SCENES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { $('picScene').value = text; picPaint(); }; $('picScenes').append(b); }
   for (const [id, name] of PIC_PEOPLE) { const b = document.createElement('button'); b.textContent = name; b.dataset.p = id; b.onclick = () => { PIC.person = id; picPaint(); }; $('picPeople').append(b); }
-  $('picScene').value = typeof o.scene === 'string' && o.scene.length <= 4000 ? o.scene : PIC_SCENES['Studio photo']; $('picScene').oninput = picPaint;
+  $('picScene').value = typeof o.scene === 'string' && o.scene.length <= 4000 && o.scene !== OLD_STUDIO ? o.scene : PIC_SCENES['Studio photo']; $('picScene').oninput = picPaint;
   $('picGo').onclick = picGo;
   $('picSave').onclick = () => { const m = PIC.made[PIC.on]; if (!m) return; const a = document.createElement('a'); a.href = 'pictures/' + m.file; a.download = `sew-fantasy-${m.file}`; document.body.appendChild(a); a.click(); a.remove(); };
   picLoad();
