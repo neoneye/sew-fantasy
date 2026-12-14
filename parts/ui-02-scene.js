@@ -27,8 +27,9 @@ const LS_KEY = 'sew-fantasy:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.B
 if (!STILL) try { const old = localStorage.getItem('sewing-factory:measure:v1'); if (old !== null && localStorage.getItem(LS_KEY) === null) localStorage.setItem(LS_KEY, old); } catch (e) { /* storage blocked */ }
 function saveSettings() {
   if (STILL) return;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), nailShape: S.nailShape, nailLen: S.nailLen, toeNailShape: S.toeNailShape, toeNailLen: S.toeNailLen, garment: S.garment, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), nailShape: S.nailShape, nailLen: S.nailLen, toeNailShape: S.toeNailShape, toeNailLen: S.toeNailLen, garment: S.garment, look: S.fit && { garment: S.garment, fit: S.fit, fabric: S.fabric, over: S.over, thread: S.thread, lab: S.labLook || null }, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
 }
+let SAVED_LOOK = null;   // the garment's fit and cloths as they were left, put back once it is drafted (restoreLook)
 if (!STILL) try {
   const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'), ok = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
   // the shoe, the headwear, the glasses and the garment: each unless the link names its own (the shoe is checked against the shoe table further down)
@@ -50,7 +51,7 @@ if (!STILL) try {
   }
   if (o && ok(o.temp, 0, 1)) S.lab.temp = o.temp;   // as it was kept before the Lab had more than one setting
   if (o && o.lab) for (const [k, lo, hi] of [['temp', 0, 1], ['misfit', 0, 1], ['changes', 0, LAB_MAX.changes], ['fabrics', 1, LAB_MAX.fabrics]]) if (ok(o.lab[k], lo, hi)) S.lab[k] = o.lab[k];
-  if (o && !Q.has('g') && SF.GARMENTS[MERGED[o.garment] || o.garment]) S.garment = MERGED[o.garment] || o.garment;
+  if (o && !Q.has('g') && SF.GARMENTS[MERGED[o.garment] || o.garment]) { S.garment = MERGED[o.garment] || o.garment; if (o.look && o.look.garment === o.garment) SAVED_LOOK = o.look; }
   if (o && !Q.has('form') && SF.FORMS[o.form]) {
     S.form = o.form; S.M = { ...SF.FORMS[o.form] };
     for (const d of M_DEFS()) if (o.M && ok(o.M[d.key], d.min, d.max)) S.M[d.key] = o.M[d.key];

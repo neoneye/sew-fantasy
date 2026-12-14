@@ -579,7 +579,7 @@ function* rebuildSteps(waited = false) {   // waited: the caller has had the wor
     for (const o of objs) { const k = keep.find(e => e[0] === o.p.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
     for (const o of trimObjs) { const k = keepT.find(e => e[0] === o.t.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
     if (S.sel && !garment.byId[S.sel]) S.sel = null;
-    uiGarment(); syncMachine();
+    uiGarment(); syncMachine(); saveSettings();   // so is a new garment or fit
   }
 }
 function retexture() {
@@ -587,6 +587,6 @@ function retexture() {
   for (const o of objs) if (o.p.spec.kind !== 'zip') { const f = fabOf(o.p.id); o.mesh.material.map = fabTex(f); o.mesh.material.roughness = SF.CLOTHS[f.cloth].rough; if (o.mesh.material.userData.uPhoto) { o.mesh.material.userData.uPhoto.value = SF.CLOTHS[f.cloth].photo ? 1 : 0; o.mesh.material.userData.uDuo.value.set(SF.CLOTHS[f.cloth].duo || '#000'); o.mesh.material.userData.uDuoK.value = SF.CLOTHS[f.cloth].duo ? 1 : 0; o.mesh.material.userData.uLus.value = SF.CLOTHS[f.cloth].lustre ? 1 : 0; o.mesh.material.userData.uPile.value = SF.CLOTHS[f.cloth].pile || 0; o.mesh.material.userData.uSlant.value = SF.CLOTHS[f.cloth].slant || 0; } furry(o); o.mesh.material.metalness = SF.CLOTHS[f.cloth].metal || 0; o.mesh.material.iridescence = SF.CLOTHS[f.cloth].irid || 0; o.mesh.material.iridescenceThicknessMap = SF.CLOTHS[f.cloth].irid && (!SF.CLOTHS[f.cloth].metal || SF.CLOTHS[f.cloth].flat) ? iridMap() : null; o.mesh.material.iridescenceIOR = SF.CLOTHS[f.cloth].metal ? 1.6 : 2.3; o.mesh.material.envMap = clothEnv(SF.CLOTHS[f.cloth]); o.mesh.material.normalMap = clothRelief(SF.CLOTHS[f.cloth], o.p); clothGlow(o.mesh.material, SF.CLOTHS[f.cloth]); o.mesh.material.needsUpdate = true; }
   for (const m of lineMats) m.color.set(m.userData.own || S.thread);
   for (const o of trimObjs) for (const [k, id] of o.mesh.userData.knots || []) k.material.color.set(fabOf(id).colour);
-  syncMachine(); uiFabric();
+  syncMachine(); uiFabric(); saveSettings();   // a new cloth, print, colour or thread is kept at once
 }
 

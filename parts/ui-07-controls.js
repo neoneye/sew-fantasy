@@ -107,9 +107,22 @@ function uiMeasures() {
 const PICK_STEPS = { garment: [10, 'Drafting the garment'], tiles: [60, 'Weaving the fabrics'], figure: [70, 'Building the figure'], pieces: [80, 'Cutting the pieces'] };
 const pickGarment = id => busy(async step => { setGarment(id); await rebuildAsync(step, PICK_STEPS); await step(92, 'Drawing'); wake(); tick(0); render(); }, true);
 function setGarment(id) {
-  S.garment = id; const G = SF.GARMENTS[id]; S.fit = SF.defaultFit(id); S.over = {}; S.sel = null; S.op = 0; S.opT = 0; S.playing = false;
+  S.garment = id; const G = SF.GARMENTS[id]; S.fit = SF.defaultFit(id); S.over = {}; S.labLook = null; S.sel = null; S.op = 0; S.opT = 0; S.playing = false;
   S.fabric = { cloth: G.cloth, print: G.print, colour: G.colour }; S.thread = G.thread; needGarment = true; needBody = true;   // the figure too: some garments come with something worn on the head
   paintCats(); paintLab();
+}
+// The garment's fit and cloths as they were left (by Randomize or on Customize), kept in local storage with the other
+// settings, put back after a reload: each value only if it is still a valid one, so an old or damaged entry leaves the
+// garment as designed. With it comes the Lab's note of what Randomize changed.
+function restoreLook(L) {
+  if (!L || L.garment !== S.garment) return;
+  const G = SF.GARMENTS[S.garment], hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v), fab = f => !!f && typeof f === 'object' && !!SF.CLOTHS[f.cloth] && !!SF.PRINTS[f.print] && hex(f.colour);
+  if (L.fit && typeof L.fit === 'object') for (const d of G.fit || []) { const v = L.fit[d.key]; if (typeof v === 'number' && isFinite(v) && v >= d.min && v <= d.max) S.fit[d.key] = v; }
+  if (fab(L.fabric)) S.fabric = { ...L.fabric };
+  if (L.over && typeof L.over === 'object') for (const [id, f] of Object.entries(L.over)) if (fab(f)) S.over[id] = { ...f };
+  if (hex(L.thread)) S.thread = L.thread;
+  const lab = L.lab, changes = lab && Array.isArray(lab.changes) ? lab.changes.filter(c => c && typeof c.name === 'string' && c.name) : null;
+  if (changes && Number.isInteger(lab.fabrics) && lab.fabrics > 0) { S.labLook = { fabrics: lab.fabrics, changes }; paintLab(S.labLook); }
 }
 // Cloth → Categories: the garments by what they are and by what they are made of, all of it text. A group's garments are listed when it
 // is first opened. The groups the chosen garment is in are marked.
@@ -357,7 +370,7 @@ function initUI() {
   $('rndType').onclick = () => busy(async step => {
     await step(2, 'Picking a garment');
     const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes'), plan: true }, Math.random, decks.garment ||= []); if (!L) return;
-    setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; paintLab(L);
+    setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; S.labLook = { fabrics: L.fabrics, changes: L.changes }; paintLab(L);
     await rebuildAsync(step, RND_STEPS, L.plan);
     await step(92, 'Drawing'); wake(); tick(0); render();
   }, $('rndType'));
