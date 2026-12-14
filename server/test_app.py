@@ -184,11 +184,16 @@ class Case(unittest.TestCase):
         self.assertIn("the pose (as in picture 1)", prompt)
         self.assertIn("show the person as picture 1 shows the mannequin: from the front", prompt)   # which view is the camera's
         self.assertIn("never the cloth of the back on the front", prompt)
+        self.assertNotIn("Do not make it symmetric", prompt)
         self.assertEqual(len(Fake.seen[0][2]["input_references"]), 3)
         Fake.seen.clear()
         views = [{"view": "front", "image": JPG_URL}, {"view": "screen", "image": JPG_URL}]
         self.assertEqual(self.ask(model=FLUX, views=views).status_code, 200)   # the view as on the screen is the camera's when sent
         self.assertIn("show the person as picture 2 shows the mannequin: from the angle chosen on the screen", Fake.seen[0][2]["prompt"])
+        Fake.seen.clear()
+        odd = "Purple one-legged catsuit. Not cut alike on both sides: the wearer's left leg down to the ankle, the right to mid-thigh."
+        self.assertEqual(self.ask(model=FLUX, outfit=odd).status_code, 200)   # an outfit not alike on both sides is kept so
+        self.assertIn("Do not make it symmetric", Fake.seen[0][2]["prompt"])
         Fake.seen.clear()
         self.assertEqual(self.ask(model=FLUX).status_code, 200)   # without it, nothing is said of it
         self.assertNotIn("show the head", Fake.seen[0][2]["prompt"])

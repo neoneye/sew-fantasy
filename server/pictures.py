@@ -137,6 +137,10 @@ def build_prompt(views, outfit, scene, aspect, person="", figure="", build=""):
     cam_note = f"""
 Unless the scene says otherwise, show the person as picture {cam} shows the mannequin: from {VIEWS[views[cam - 1]]}. Its pose is the pose to make: the same angles of the arms, the same bend at the elbows and the wrists, the hands and fingers as they are, the head turned and tilted as it is, and the legs standing as wide apart; not a standard standing pose.
 """ if cam else ""
+    # an outfit cut otherwise on one side than the other (a one-legged catsuit), which models make alike on both sides
+    odd_note = """
+The outfit is not cut alike on both sides, as said with it and as the pictures show: keep it so, each side as it is, the left and the right of the wearer as in the pictures. Do not make it symmetric.
+""" if "Not cut alike on both sides" in outfit else ""
     sides_note = f"""
 Each picture shows the outfit from its own side, and its pieces are not all of one cloth: the front of the outfit is as the pictures from the front show it, its back as the picture from the back shows it. Put each cloth only where the pictures show it: never the cloth of the back on the front, nor the other way round, and do not mix the two.
 """ if len(whole) > 1 else ""
@@ -151,7 +155,7 @@ The body, measured: {figure}
 The scene: {scene or 'a plain studio, photographed in soft light'}
 
 The outfit: {outfit or 'as shown'}
-{cam_note}{sides_note}{head_note}
+{cam_note}{sides_note}{odd_note}{head_note}
 Keep the body exactly as the mannequin's: the same size and weight, not slimmer and not heavier. The same width at the waist, the hips, the thighs and the upper arms; the same belly, bust and bottom; the same fullness of the face, the jaw, the chin and the neck; the same height and length of the legs. Image models tend to turn every body into a slender, toned fashion model's: do not do that here, and do not retouch or idealise the body or the face. Do not narrow the waist or carve it into an hourglass curve, do not slim the limbs or tone the thighs, do not open a gap between the thighs where the mannequin's nearly touch, do not slim the neck, sharpen the jaw or take away a full or double chin, do not lengthen the legs, and do not add or take away muscle. Show this body as a real person of this size and shape looks, and the clothes on it fitted as on the mannequin, no tighter and no looser.
 Keep from the mannequin also: the pose{pose}, the hairstyle if it has one (its cut, length and colour), the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
 The colours and prints in the pictures are the true ones: each cloth is to come out in the colour and with the print it has there and as named above, not in another colour or a lighter or darker one, and not in a colour a garment of this kind usually has. Each piece keeps its own cloth: where the pictures show pieces in different colours, so does the picture.
