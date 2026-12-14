@@ -8,9 +8,13 @@ const SewTests = {
   mine(i) { return i % this.share.n === this.share.k; },
   garments() { return Object.keys(SF.GARMENTS).filter(id => !this.only || this.only.includes(id)); },
   add(name, fn, split = false) { this.cases.push([name, fn, split]); },
-  // runs this share's tests; returns [name, split, error or null, milliseconds] for each
-  results() {
-    return this.cases.map(([name, fn, split], i) => { if (!split && !this.mine(i)) return null; const t = Date.now(); let err = null; try { fn(); } catch (e) { err = e.message || String(e); } return [name, split, err, Date.now() - t]; }).filter(Boolean);
+  // runs this share's tests; returns [name, split, error or null, milliseconds] for each, and hands each to done as it is had
+  results(done = null) {
+    return this.cases.map(([name, fn, split], i) => { if (!split && !this.mine(i)) return null; const t = Date.now(); let err = null; try { fn(); } catch (e) { err = e.message || String(e); } const r = [name, split, err, Date.now() - t]; if (done) done(r); return r; }).filter(Boolean);
+  },
+  // how many tests this share runs
+  count() {
+    return this.cases.filter(([, , split], i) => split || this.mine(i)).length;
   },
   run() {
     let pass = 0, fail = 0;

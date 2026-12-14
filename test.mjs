@@ -11,7 +11,7 @@ const load = (code, share, only) => { const T = new Function(`${code}; return Se
 
 if (!isMainThread) {
   const { code, share, only } = workerData;
-  parentPort.postMessage(load(code, share, only).results());
+  parentPort.postMessage({ all: load(code, share, only).results(r => parentPort.postMessage({ one: r })) });
 } else {
   const arg = name => process.argv.slice(2).find(a => a === `--${name}` || a.startsWith(`--${name}=`));
   const m = assemble().match(/<script id="shared-code">([\s\S]*?)<\/script>/);
@@ -20,9 +20,16 @@ if (!isMainThread) {
   const names = load(code, { k: 0, n: 1 }, null), all = names.cases.map(([name, , split]) => [name, split]), unknown = (only || []).filter(id => !names.garments().includes(id));
   if (unknown.length) { console.error(`no such garment: ${unknown.join(", ")}`); process.exit(1); }
   const t0 = Date.now(), n = arg("serial") ? 1 : Math.max(1, Math.min(8, (availableParallelism ? availableParallelism() : cpus().length) - 1));
-  const share = k => n === 1 ? Promise.resolve(load(code, { k: 0, n: 1 }, only).results()) : new Promise((ok, no) => {
+  // As each test finishes: how many of all the runs are done, how long it has taken, and a failure at once. On stderr, so
+  // that what goes to stdout is the list at the end, as before.
+  const runsAll = [...Array(n).keys()].reduce((a, k) => a + load(code, { k, n }, only).count(), 0); let had = 0;
+  const tell = ([name, split, err, ms]) => {
+    had++; const sec = ((Date.now() - t0) / 1000).toFixed(0);
+    process.stderr.write(`[${String(had).padStart(String(runsAll).length)}/${runsAll}] ${sec.padStart(4)} s  ${err === null ? "ok  " : "FAIL"} ${name}${split ? " (part)" : ""} ${(ms / 1000).toFixed(1)} s${err === null ? "" : `: ${err}`}\n`);
+  };
+  const share = k => n === 1 ? Promise.resolve(load(code, { k: 0, n: 1 }, only).results(tell)) : new Promise((ok, no) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { code, share: { k, n }, only } }); let got = null;
-    w.on("message", r => { got = r; }); w.on("error", no); w.on("exit", c => got ? ok(got) : no(new Error(`a worker stopped with code ${c} and no results`)));
+    w.on("message", m => { if (m.one) tell(m.one); else got = m.all; }); w.on("error", no); w.on("exit", c => got ? ok(got) : no(new Error(`a worker stopped with code ${c} and no results`)));
   });
   let runs;
   try { runs = await Promise.all([...Array(n).keys()].map(share)); } catch (e) { console.error(`FAIL the test run itself: ${e.stack || e}`); process.exit(1); }
