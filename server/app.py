@@ -87,7 +87,7 @@ def create_app(folder=None):
         if not isinstance(q, dict):
             return jsonify(error="The request is not JSON."), 400
         views, model, aspect, person = q.get("views"), q.get("model"), q.get("aspect"), q.get("person") or ""
-        texts = {k: q.get(k) or "" for k in ("title", "outfit", "scene")}
+        texts = {k: q.get(k) or "" for k in ("title", "outfit", "scene", "figure")}
         if not isinstance(views, list) or not 1 <= len(views) <= MAX_VIEWS or not all(isinstance(v, dict) and v.get("view") in pictures.VIEWS for v in views):
             return jsonify(error=f"Between 1 and {MAX_VIEWS} views of the mannequin are needed."), 400
         if not all(isinstance(t, str) and len(t) <= 4000 for t in texts.values()):
@@ -103,7 +103,7 @@ def create_app(folder=None):
             images = [pictures.decode_data_url(v.get("image")) for v in views]
         except (ValueError, TypeError) as e:
             return jsonify(error=f"A view of the mannequin could not be read: {e}."), 400
-        prompt = pictures.build_prompt([v["view"] for v in views], texts["outfit"].strip(), texts["scene"].strip(), aspect, person)
+        prompt = pictures.build_prompt([v["view"] for v in views], texts["outfit"].strip(), texts["scene"].strip(), aspect, person, texts["figure"].strip())
         try:
             r = pictures.generate(images, prompt, model, aspect, known["kind"])
         except pictures.PictureError as e:

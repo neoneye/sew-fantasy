@@ -123,7 +123,7 @@ def models():
 PEOPLE = {"woman": "a woman", "man": "a man", "other": "a non-binary person, neither a man nor a woman", "": "a person"}
 
 
-def build_prompt(views, outfit, scene, aspect, person=""):
+def build_prompt(views, outfit, scene, aspect, person="", figure=""):
     sides = "; ".join(f"picture {i + 1} from {VIEWS[v]}" for i, v in enumerate(views))
     one = len(views) == 1
     return f"""Make one picture, with the aspect ratio {aspect}, of {PEOPLE[person]} wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
@@ -131,8 +131,11 @@ def build_prompt(views, outfit, scene, aspect, person=""):
 The scene: {scene or 'a plain studio, photographed in soft light'}
 
 The outfit: {outfit or 'as shown'}
-
-Keep from the mannequin: the proportions of the body, the pose{'' if one else ' (as in picture 1)'}, the hairstyle if it has one (its cut, length and colour), the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
+{f'''
+The body, measured: {figure}
+''' if figure else ''}
+Keep the body exactly as the mannequin's: the same size and weight, not slimmer and not heavier. The same width at the waist, the hips, the thighs and the upper arms; the same belly, bust and bottom; the same fullness of the face, the jaw, the chin and the neck; the same height and length of the legs. Image models tend to turn every body into a slender fashion model's: do not do that here. Do not narrow the waist, slim the limbs, sharpen the jaw or lengthen the legs, and do not add or take away muscle. Show this body as a real person of this size and shape looks, and the clothes on it fitted as on the mannequin, no tighter and no looser.
+Keep from the mannequin also: the pose{'' if one else ' (as in picture 1)'}, the hairstyle if it has one (its cut, length and colour), the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
 Do not keep how the pictures are drawn: they are rough 3D renderings. Leave out the mannequin's own material and its plain face, the joints of its limbs, the disc it stands on, and its hair of flat painted ribbons.
 The dark shading on the mannequin's face is only its shape in the light: it is not a moustache or a beard.
 Make everything look real and finely detailed, in the manner of the scene: natural skin, a natural face and natural hands, real hair with fine strands that moves and catches the light, and cloth with its real texture, folds and shading. Show one person, once.

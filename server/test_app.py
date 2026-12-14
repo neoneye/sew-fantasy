@@ -154,6 +154,19 @@ class Case(unittest.TestCase):
             self.assertEqual((r.status_code, r.json["person"]), (200, person or ""), r.text)
             self.assertIn(said, Fake.seen[0][2]["prompt"])
 
+    def test_the_body_is_kept(self):
+        # image models slim a full figure into a fashion model's: the prompt gives the figure's measurements and says not to
+        r = self.ask(model=FLUX, figure="168 cm tall, plus-size. Bust 140 cm, waist 124 cm, hips 142 cm.")
+        self.assertEqual(r.status_code, 200, r.text)
+        prompt = Fake.seen[0][2]["prompt"]
+        self.assertIn("The body, measured: 168 cm tall, plus-size. Bust 140 cm, waist 124 cm, hips 142 cm.", prompt)
+        self.assertIn("not slimmer and not heavier", prompt)
+        Fake.seen.clear()
+        self.assertEqual(self.ask(model=FLUX).status_code, 200)   # without one, as from an older page
+        self.assertNotIn("The body, measured", Fake.seen[0][2]["prompt"])
+        self.assertIn("not slimmer and not heavier", Fake.seen[0][2]["prompt"])
+        self.assertEqual(self.ask(model=FLUX, figure="x" * 4001).status_code, 400)
+
     def test_errors_from_an_image_model(self):
         for mode, word in ((401, "key"), (402, "credit"), (403, "limit reached"), (500, "limit reached"), ("words", "without a picture"), ("svg", "without a picture")):
             Fake.mode = mode; Fake.seen.clear()

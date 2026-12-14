@@ -33,6 +33,20 @@ function outfitText() {
   return `${SF.GARMENTS[S.garment].name}. Cloth: ${all.slice(0, 8).map(cloth).join('; ')}. Shoes: ${shoe && S.shoe !== 'none' ? shoe.name.toLowerCase() : 'none, barefoot'}.${hat && S.hat !== 'none' ? ` On the head: ${hat.name.toLowerCase()}.` : ''}${gl && S.glasses !== 'none' && !(hat && hat.noGlasses) ? ` Glasses: ${gl.name.toLowerCase()}.` : ''}${lp && lp.c && !hidesMouth ? ` Lipstick: ${lp.name.replace(/ lipstick/i, '').toLowerCase()}${S.lipC && S.lipC.toLowerCase() !== lp.c ? `, shade ${S.lipC}` : ''}.` : ''}${[[EYES, 'eyes', 'eyeC', 'Eyes', 'iris'], [EYEBROWS, 'brows', 'browC', 'Eyebrows', 'colour'], [EYESHADOWS, 'shadow', 'shadowC', 'Eyeshadow', 'colour'], [EYELINERS, 'liner', 'linerC', 'Eyeliner', 'colour'], [CHEEKS, 'cheeks', 'cheekC', 'Blush and contour', 'colour'], [FACE_DETAILS, 'details', 'detailC', 'On the face', 'colour'], [BEARDS, 'beard', 'beardC', 'Facial hair (painted)', 'colour'], [EARRINGS, 'earrings', 'earringC', 'Earrings', 'colour'], [PIERCINGS, 'piercings', 'piercingC', 'Piercings', 'colour'], [NECKLACES, 'necklace', 'necklaceC', 'Necklace', 'colour'], [NAVELS, 'navel', 'navelC', 'In the navel', 'colour']].map(([T, k, c, label, cl]) => T[S[k]] && S[k] !== 'none' && !(hat && S.hat === 'helmet') ? ` ${label}: ${T[S[k]].name.toLowerCase()}${S[c] ? `, ${cl} ${S[c]}` : ''}.` : '').join('')}${NAILS[S.nails] && S.nails !== 'none' ? ` Nails: ${NAILS[S.nails].name.toLowerCase()}${S.nailC ? `, colour ${S.nailC}` : ''}, ${(NAIL_SHAPES[S.nailShape] || NAIL_SHAPES.oval).name.toLowerCase()}, ${S.nailLen} mm past the fingertip.` : ''}${TOENAILS[S.toeNails] && S.toeNails !== 'none' && !(SHOES[S.shoe] && SHOES[S.shoe].kind === 'boot') ? ` Toenails: ${TOENAILS[S.toeNails].name.toLowerCase()}${S.toeNailC ? `, colour ${S.toeNailC}` : ''}, ${(NAIL_SHAPES[S.toeNailShape] || NAIL_SHAPES.square).name.toLowerCase()}, ${S.toeNailLen} mm past the toe.` : ''} Hair: ${hair && S.hair.style !== 'none' ? hair.name.toLowerCase() : 'none shown; choose hair that suits the outfit'}.`;
 }
 
+// The figure's body in numbers and words, so that the picture keeps its size and build: image models tend to slim a full
+// figure into a fashion model's (and to trim or add muscle), and the views alone do not stop them. The build follows the
+// waist as a share of the height; the shape compares bust, waist and hips.
+function figureText() {
+  const M = body.M, man = SF.FORMS[S.form].sex === 'Man', h = M.height, r = M.waist / h, cm = v => `${Math.round(v)} cm`;
+  const muscled = M.chest - M.waist >= (man ? 32 : 40) || M.upperArmG >= (man ? 42 : 36);
+  const build = muscled && r < 0.52 ? "a bodybuilder's build, broad and very muscular" : (r >= 0.59 ? 'plus-size, with a full, heavy figure' : r >= 0.52 ? 'full-figured, heavier than average' : r >= 0.44 ? 'of average build' : r >= 0.38 ? 'slim' : 'very slim') + (muscled ? ', and very muscular' : '');
+  const tall = h >= 200 ? 'very tall' : h >= (man ? 188 : 178) ? 'tall' : h <= (man ? 166 : 157) ? 'petite' : '';
+  const hourglass = Math.abs(M.chest - M.hip) <= 6 && Math.min(M.chest, M.hip) - M.waist >= 24;
+  const shape = hourglass ? 'an hourglass shape: a narrow waist, with bust and hips of about the same girth' : M.hip - M.chest >= 8 ? 'fuller at the hips than at the bust' : M.waist >= Math.min(M.chest, M.hip) - 6 ? 'carrying weight round the middle, with little or no waist' : M.chest - M.hip >= 8 ? 'broader at the chest than at the hips' : '';
+  const girths = [[man ? 'chest' : 'bust', M.chest], ['waist', M.waist], ['hips', M.hip], ['thigh', body.legGirth(body.yMidThigh)], ['upper arm', M.upperArmG], ['neck', M.neckG || 2 * PI * body.neckR]].filter(g => g[1] > 0);
+  return `${cm(h)} tall${tall ? ` (${tall} for a ${man ? 'man' : 'woman'})` : ''}; ${build}${shape ? '; ' + shape : ''}. Girths: ${girths.map(([k, v]) => `${k} ${cm(v)}`).join(', ')}. Shoulders ${cm(M.shoulder)} across, inside leg ${cm(M.inseam)}.`;
+}
+
 // The views that are sent: the whole figure, never the dress form on its stand or the x-ray. They are lit softly, as with a
 // reflector in front and a light floor: the screen's light from above leaves the underside of the nose and the hollow
 // under the lower lip dark, which an image model takes for a moustache and a beard.
@@ -89,7 +103,7 @@ function picSay(text, bad) { $('picSay').textContent = text; $('picSay').classNa
 function showPicture() {
   if (!garment || !SERVER) return;
   try { picShots(); } catch (e) { picSay('The views of the figure could not be drawn.', true); }
-  $('picOutfit').textContent = outfitText();
+  $('picOutfit').textContent = outfitText(); $('picFigure').textContent = figureText();
   picPaint();
   if (!PIC.warm) { PIC.warm = true; setTimeout(() => { PIC.shotKey = ''; if (S.stage === 10) showPicture(); }, 900); }   // once more, in case the page was still starting up
 }
@@ -117,7 +131,7 @@ function picPaint() {
 async function picGo() {
   if (PIC.busy) return;
   picShots(); const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0])).map(v => v[0]), t0 = performance.now();
-  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: $('picAspect').value };
+  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), figure: figureText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: $('picAspect').value };
   PIC.busy = 1; picPaint(); const tell = () => picSay(`The model is at work: ${Math.round((performance.now() - t0) / 1000)} s`); tell(); PIC.timer = setInterval(tell, 1000);
   try {
     const r = await fetch('api/pictures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) }), d = await r.json().catch(() => ({}));
