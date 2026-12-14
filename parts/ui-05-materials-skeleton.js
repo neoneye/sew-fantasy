@@ -415,7 +415,7 @@ function buildFigure() {
       for (let j = 0; j < NY; j++) { const yy = Math.min(yTopN, yLow + j * 1.5); for (let i = 0; i < 160; i++) { const P = vt(-PI + TAU * i / 160, yy), r = Math.hypot(P[0], P[2]), k = j * NB + Math.min(NB - 1, Math.floor((Math.atan2(P[0], P[2]) + PI) / TAU * NB)); if (r > tab[k]) tab[k] = r; } for (let i = 0; i < NB; i++) if (!tab[j * NB + i]) tab[j * NB + i] = tab[j * NB + (i + 1) % NB] || tab[j * NB + (i + NB - 1) % NB]; }
       const bodyAt = (th, yy) => { const fj = clamp((yy - yLow) / 1.5, 0, NY - 1), j0 = Math.floor(fj), j1 = Math.min(NY - 1, j0 + 1), i = Math.min(NB - 1, Math.floor((th + PI) / TAU * NB)); return lerp(tab[j0 * NB + i], tab[j1 * NB + i], fj - j0); };
       const hh = buildHair(S.hair, { hr, hy, hs: hq.head, hq, pos: head.position.clone(), quat: head.quaternion.clone(), bodyAt, yTop: yTopN, yLow, hooded, hat: hw && hw.hat });
-      head.add(hh.cap); if (hooded) hh.locks.geometry.dispose(); else { figure.add(hh.locks); locks = hh.locks; }
+      head.add(hh.cap); if (hooded) hh.locks.geometry.dispose(); else { hh.locks.userData.locks = true; figure.add(hh.locks); locks = hh.locks; }
     }
     if (HEADWEAR[S.hat] && HEADWEAR[S.hat].veil && !hooded && HEAD_BASE) figure.add(buildVeil({ head, locks, vt, y, turn: S.headTurn }));   // a veil hangs over all of it
   } else buildStand(b, y0);

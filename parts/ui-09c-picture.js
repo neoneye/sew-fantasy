@@ -1,6 +1,6 @@
 // -------- Finished → Picture: a generated picture of somebody in the outfit. Only there when the page is served by the
 // Flask server in server/, which marks the page; everything else works without it.
-const PIC_VIEWS = [['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['screen', 'As on the screen', null]];
+const PIC_VIEWS = [['front', 'Front', 0], ['quarter', 'Turned a little', -0.45], ['side', 'Side', -PI / 2], ['back', 'Back', PI], ['screen', 'As on the screen', null], ['head', 'Head, from four sides', null]];
 const PIC_SCENES = {
   'Studio photo': 'A fashion photograph in a photo studio, in front of the backdrop seen behind the mannequin in the pictures, with its colour and texture, in soft light. Full figure.',
   'Street': 'A photograph on a city street on a bright overcast day, the background a little out of focus. Full figure.',
@@ -14,7 +14,7 @@ const OLD_STUDIO = 'A fashion photograph in a photo studio with a plain light gr
 // Who the model is asked to show: as the mannequin (Woman or Man in Model), chosen here, or left to the model.
 const PIC_PEOPLE = [['auto', 'Auto'], ['woman', 'Woman'], ['man', 'Man'], ['other', 'Other'], ['', 'Leave out']];
 const picPerson = () => PIC.person === 'auto' ? (SF.FORMS[S.form].sex === 'Man' ? 'man' : 'woman') : PIC.person;
-const PIC = { person: 'auto', views: new Set(['front', 'back']), shots: {}, shotKey: '', made: [], on: -1, busy: 0, timer: 0, status: null };
+const PIC = { person: 'auto', views: new Set(['front', 'back', 'head']), shots: {}, shotKey: '', made: [], on: -1, busy: 0, timer: 0, status: null };
 
 // The choices on this page are kept in the browser: the views, the person, the scene, the model and the shape.
 const PIC_KEY = 'sew-fantasy:picture:v1';
@@ -96,6 +96,27 @@ function figureText() {
 // The views that are sent: the whole figure, never the dress form on its stand or the x-ray. They are lit softly, as with a
 // reflector in front and a light floor: the screen's light from above leaves the underside of the nose and the hollow
 // under the lower lip dark, which an image model takes for a moustache and a beard.
+// The head from four sides on one sheet, 2 × 2: the front, its left side, the back and its right side. It is taken without
+// the garment and without a hat, so that the hair can be seen: under a hood it is tucked away, and the views of the whole
+// figure then say nothing of it. For that the figure is built again for a moment as if nothing were worn.
+const HEAD_SIDES = [0, -PI / 2, PI, PI / 2];
+function headSheet(lamp, N = 512) {
+  const C = document.createElement('canvas'); C.width = C.height = 2 * N; const g = C.getContext('2d');
+  const g0 = garment, hat = S.hat, shown = cloth.visible, rot = turnG.rotation.y;
+  try {
+    garment = null; S.hat = 'none'; buildFigure(); cloth.visible = false;
+    const head = figure.children.find(o => o.userData.head); turnG.rotation.y = 0; turnG.updateMatrixWorld();
+    // sized by the head itself (its first part, the head with its ears), and up to the top of the hair: of what is on the head
+    // (a mullet's cap reaches the shoulders, so that is no measure) and of the loose locks hanging from it, but not far above it
+    const hb = new THREE.Box3().setFromObject(head.children[0]), hh = hb.max.y - hb.min.y, L = figure.children.find(o => o.userData.locks);
+    const hair = Math.max(new THREE.Box3().setFromObject(head).max.y, L ? new THREE.Box3().setFromObject(L).max.y : -Infinity);
+    const top = Math.min(Math.max(hb.max.y, hair), hb.max.y + 0.8 * hh) + 4, span = 2.3 * hh, y = top - span / 2;
+    const d = span / 2 / Math.tan(camera.fov * PI / 360) * 1.04;
+    lamp.position.set(0, y + 0.4 * span, d * 1.6); lamp.target.position.set(0, y, 0); lamp.target.updateMatrixWorld();
+    HEAD_SIDES.forEach((a, i) => exportURL(N, N, 'image/png', a, { y, d, draw: cv => g.drawImage(cv, (i % 2) * N, Math.floor(i / 2) * N, N, N) }));
+    return C.toDataURL('image/jpeg', 0.9);
+  } finally { garment = g0; S.hat = hat; turnG.rotation.y = rot; buildFigure(); cloth.visible = shown; }   // the figure as it was: what the garment changes in it is in buildFigure (the pieces themselves were not touched)
+}
 function picShot(id, W = 768, H = 1024) {
   const keep = [S.mode, S.xray], swap = S.mode === 'stand' || S.xray, ground = hemi.groundColor.clone(), h = body.M.height;
   const lamp = PIC.lamp;
@@ -106,11 +127,11 @@ function picShot(id, W = 768, H = 1024) {
     if (swap) { S.mode = 'figure'; S.xray = false; needBody = true; }
     settle(); if (swap) render();
     if (id === 'screen') setGround(camera, true);   /* as the Finished view shows it, in the studio: the Picture tab itself draws the scene with no backdrop, and what was drawn last decided which one came out */
-    return id === 'screen' ? viewURL('image/jpeg', 1600) : exportURL(W, H, 'image/jpeg', PIC_VIEWS.find(v => v[0] === id)[2]);
+    return id === 'head' ? headSheet(lamp) : id === 'screen' ? viewURL('image/jpeg', 1600) : exportURL(W, H, 'image/jpeg', PIC_VIEWS.find(v => v[0] === id)[2]);
   } finally { hemi.groundColor.copy(ground); lamp.intensity = 0; if (swap) { [S.mode, S.xray] = keep; needBody = true; settle(); } }
 }
 function picShots() {
-  const key = galKey() + JSON.stringify([S.hair, S.headTurn, S.headNod, S.skin, S.backdrop, camera.position.toArray(), controls.target.toArray()]);
+  const key = galKey() + JSON.stringify([S.hair, S.headTurn, S.headNod, S.skin, S.backdrop, S.hat, S.glasses, S.earrings, S.lips, S.lipC, S.eyes, S.brows, camera.position.toArray(), controls.target.toArray()]);
   if (PIC.shotKey !== key) PIC.shots = {}; PIC.shotKey = key;
   for (const [id] of PIC_VIEWS) if (PIC.views.has(id) && !PIC.shots[id]) PIC.shots[id] = picShot(id);
 }
@@ -148,7 +169,7 @@ async function picLoad() {
 function picSay(text, bad) { $('picSay').textContent = text; $('picSay').className = bad ? 'bad' : ''; }
 function showPicture() {
   if (!garment || !SERVER) return;
-  try { picShots(); } catch (e) { picSay('The views of the figure could not be drawn.', true); }
+  try { picShots(); } catch (e) { console.warn(e); picSay('The views of the figure could not be drawn.', true); }
   $('picOutfit').textContent = outfitText(); $('picFigure').textContent = figureText();
   picPaint();
   if (!PIC.warm) { PIC.warm = true; setTimeout(() => { PIC.shotKey = ''; if (S.stage === 10) showPicture(); }, 900); }   // once more, in case the page was still starting up

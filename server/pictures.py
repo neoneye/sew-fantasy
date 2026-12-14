@@ -18,7 +18,7 @@ CHEAP = [
     {"id": "krea/k3-edit", "name": "Krea K3 Edit", "price": {"out": 0.03, "view": 0.02}, "aspects": ["2:3", "9:16", "1:1", "4:3", "16:9"]},
 ]
 VIEWS = {"front": "the front", "quarter": "the front, turned a little", "side": "the side", "back": "the back",
-         "screen": "the angle chosen on the screen"}
+         "screen": "the angle chosen on the screen", "head": "the head alone, from four sides"}
 KINDS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 
 
@@ -124,8 +124,14 @@ PEOPLE = {"woman": "a woman", "man": "a man", "other": "a non-binary person, nei
 
 
 def build_prompt(views, outfit, scene, aspect, person="", figure=""):
-    sides = "; ".join(f"picture {i + 1} from {VIEWS[v]}" for i, v in enumerate(views))
+    sides = "; ".join(f"picture {i + 1}: {VIEWS[v]}" if v == "head" else f"picture {i + 1} from {VIEWS[v]}" for i, v in enumerate(views))
     one = len(views) == 1
+    whole = [i + 1 for i, v in enumerate(views) if v != "head"]   # the pictures of the whole figure; the head's sheet is not one
+    head = next((i + 1 for i, v in enumerate(views) if v == "head"), 0)
+    pose = "" if len(whole) < 2 and not head else f" (as in picture {whole[0]})" if whole else ""
+    head_note = f"""
+Picture {head} is only there to show the head: four views of the head alone on one sheet, the front at the top left, its left side at the top right, the back at the bottom left and its right side at the bottom right, taken without the clothes and without a hat or hood. From it take the hairstyle (its cut, length, parting and colour), the face's makeup and what is worn in the ears; do not make a picture of four heads, and do not leave out the clothes because of it. In the picture to make, the outfit and any hat or hood are worn as {'the other pictures show' if whole else 'the text says'}, over this hair: a hood worn up covers it, with only what would show at its opening.
+""" if head else ""
     return f"""Make one picture, with the aspect ratio {aspect}, of {PEOPLE[person]} wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
 
 The scene: {scene or 'a plain studio, photographed in soft light'}
@@ -133,9 +139,9 @@ The scene: {scene or 'a plain studio, photographed in soft light'}
 The outfit: {outfit or 'as shown'}
 {f'''
 The body, measured: {figure}
-''' if figure else ''}
+''' if figure else ''}{head_note}
 Keep the body exactly as the mannequin's: the same size and weight, not slimmer and not heavier. The same width at the waist, the hips, the thighs and the upper arms; the same belly, bust and bottom; the same fullness of the face, the jaw, the chin and the neck; the same height and length of the legs. Image models tend to turn every body into a slender fashion model's: do not do that here. Do not narrow the waist, slim the limbs, sharpen the jaw or lengthen the legs, and do not add or take away muscle. Show this body as a real person of this size and shape looks, and the clothes on it fitted as on the mannequin, no tighter and no looser.
-Keep from the mannequin also: the pose{'' if one else ' (as in picture 1)'}, the hairstyle if it has one (its cut, length and colour), the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
+Keep from the mannequin also: the pose{pose}, the hairstyle if it has one (its cut, length and colour), the shoes or bare feet, and the outfit down to the details: the cut, the lengths, the openings, the straps, the seams, the colours, the prints and what the cloth is made of.
 The colours and prints in the pictures are the true ones: each cloth is to come out in the colour and with the print it has there and as named above, not in another colour or a lighter or darker one, and not in a colour a garment of this kind usually has. Each piece keeps its own cloth: where the pictures show pieces in different colours, so does the picture.
 Do not keep how the pictures are drawn: they are rough 3D renderings. Leave out the mannequin's own material and its plain face, the joints of its limbs, the disc it stands on, and its hair of flat painted ribbons.
 The dark shading on the mannequin's face is only its shape in the light: it is not a moustache or a beard.

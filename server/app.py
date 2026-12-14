@@ -17,7 +17,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 import pictures
 
 ROOT = Path(__file__).resolve().parent.parent
-MAX_VIEWS = 5
+MAX_VIEWS = 6
 
 
 def assemble():

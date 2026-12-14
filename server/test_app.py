@@ -168,6 +168,20 @@ class Case(unittest.TestCase):
         self.assertEqual(self.ask(model=FLUX, figure="x" * 4001).status_code, 400)
         self.assertIn("The colours and prints in the pictures are the true ones", Fake.seen[0][2]["prompt"])   # not the colour of the garment's name
 
+    def test_the_head_from_four_sides(self):
+        # with a hood or a hat the hair cannot be seen in the views of the figure: a sheet of the head without them shows it
+        views = [{"view": "front", "image": JPG_URL}, {"view": "back", "image": PNG_URL}, {"view": "head", "image": JPG_URL}]
+        r = self.ask(model=FLUX, views=views)
+        self.assertEqual(r.status_code, 200, r.text)
+        prompt = Fake.seen[0][2]["prompt"]
+        self.assertIn("picture 3: the head alone, from four sides", prompt)
+        self.assertIn("Picture 3 is only there to show the head", prompt)
+        self.assertIn("the pose (as in picture 1)", prompt)
+        self.assertEqual(len(Fake.seen[0][2]["input_references"]), 3)
+        Fake.seen.clear()
+        self.assertEqual(self.ask(model=FLUX).status_code, 200)   # without it, nothing is said of it
+        self.assertNotIn("show the head", Fake.seen[0][2]["prompt"])
+
     def test_errors_from_an_image_model(self):
         for mode, word in ((401, "key"), (402, "credit"), (403, "limit reached"), (500, "limit reached"), ("words", "without a picture"), ("svg", "without a picture")):
             Fake.mode = mode; Fake.seen.clear()
@@ -227,7 +241,7 @@ class Case(unittest.TestCase):
 
     def test_bad_requests(self):
         v = {"view": "front", "image": PNG_URL}
-        for over in ({"views": []}, {"views": [v] * 6}, {"views": "x"}, {"views": [{"view": "inside", "image": PNG_URL}]}, {"views": [{"view": "front", "image": "http://x/y.png"}]},
+        for over in ({"views": []}, {"views": [v] * 7}, {"views": "x"}, {"views": [{"view": "inside", "image": PNG_URL}]}, {"views": [{"view": "front", "image": "http://x/y.png"}]},
                      {"views": [{"view": "front", "image": PNG_URL.replace("png", "jpeg", 1)}]}, {"views": [{"view": "front"}]}, {"model": "b/text"}, {"model": None}, {"aspect": "7:1"}, {"scene": "x" * 5000}, {"outfit": 3}, {"person": "robot"}, {"person": ["man"]}):
             r = self.ask(**over)
             self.assertEqual(r.status_code, 400, over)
