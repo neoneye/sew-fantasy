@@ -3,7 +3,7 @@
   // Lace brief tied at the hips, with two long gathered drapes of tulle that run from its top over the breasts and tie behind the neck.
   function tulleteddy(body, fit) {
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), K = body.M.chest / 92, kh = body.girth(y.hip) / 100, pieces = [], laces = [], joins = [], A = (x, q, back) => angOut(shell, q, Math.max(0.04, x), !!back), EDGE = { cloth: 'tricot', print: 'edgelace' }, TUL = { cloth: 'tulle', print: 'solid' }, RIBN = { cloth: 'satin', print: 'solid' };
-    const yK = y.crotch - SWIM_U, yW = y.hip + fit.rise, lc = { F: legCurve(body, shell, y.crotch, y.hip + 13, 1.12, true), B: legCurve(body, shell, y.crotch, y.hip + 12, 0.95, true) }, t0 = lc.F(yK), E = {};
+    const yK = y.crotch - SWIM_U, yW = y.hip + fit.rise, lc = { F: legCurve(body, shell, y.crotch, y.hip + 13, 1.12, true), B: thongCut(body, shell, y.hip + 12, legCurve(body, shell, y.crotch, y.hip + 12, 0.95, true), fit.thong) }, t0 = lc.F(yK), E = {};
     for (const [k, back, xw, xl] of [['F', false, 9.6 * kh, 9.4 * kh], ['B', true, 10.4 * kh, 11 * kh]]) {
       const c = back ? PI : 0, lf = lc[k], yTop = yW - (back ? 1.5 : 0); let lo = yK + 1, hi = yTop - 4; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2, P = shell(back ? PI - lf(m) : lf(m), Math.max(m, y.crotch)); if (P[0] < xl) lo = m; else hi = m; } const q1 = (lo + hi) / 2, a1 = lf(q1), a2 = A(xw, yTop, back);
       const leg = s => { const q = lerp(yK, q1, s); return [lf(q), q]; }, side = s => { const q = lerp(q1, yTop, s); return [lerp(a1, a2, s), q]; }, o = stretches([[q1 - yK, leg], [yTop - q1, side]], 60), wq = th => yTop - 0.7 * Math.pow(Math.cos(PI / 2 * clamp((th - c) / a2, -1, 1)), 1.4); E[k] = { a2, yTop, wq, lo: yK };

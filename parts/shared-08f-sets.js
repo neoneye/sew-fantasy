@@ -39,7 +39,7 @@
       const P = shell(0, q); trims.push({ ...button('heart' + (i + 1), 'cupL', [0, q, P[2] + 0.35], [0, 0, 1], r, 'heartring'), colour: '#c9ccd2' }); hearts.push('heart' + (i + 1));
     });
     // the brief: a panel in front and one behind, hollowed at the sides, with two straps between them over each hip
-    const yK = y.crotch - SWIM_U, yW = y.hip + fit.rise, lc = { F: legCurve(body, shell, y.crotch, y.hip + 13, 1.12, true), B: legCurve(body, shell, y.crotch, y.hip + 12, 0.95, true) }, t0 = lc.F(yK), edgeOf = {};
+    const yK = y.crotch - SWIM_U, yW = y.hip + fit.rise, lc = { F: legCurve(body, shell, y.crotch, y.hip + 13, 1.12, true), B: thongCut(body, shell, y.hip + 12, legCurve(body, shell, y.crotch, y.hip + 12, 0.95, true), fit.thong) }, t0 = lc.F(yK), edgeOf = {};
     for (const [k, back, name, xw, xl, dip] of [['F', false, 'Brief front', 8.2 * kh, 9 * kh, 1.1], ['B', true, 'Brief back', 9 * kh, 10.6 * kh, 1.4]]) {
       const c = back ? PI : 0, lf = lc[k], yTop = yW + (back ? 1 : 0); let lo = yK + 1, hi = yTop - 2.5; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2, P = shell(back ? PI - lf(m) : lf(m), Math.max(m, y.crotch)); if (P[0] < xl) lo = m; else hi = m; } const q1 = (lo + hi) / 2, a1 = lf(q1), a2 = A(xw, yTop, back);
       const leg = s => { const q = lerp(yK, q1, s); return [lf(q), q]; }, hol = s => { const q = lerp(q1, yTop, s); return [lerp(a1, a2, s) - 0.055 * Math.sin(PI * s), q]; }, o = stretches([[q1 - yK, leg], [yTop - q1, hol]], 50), R = s => [c + o.f(s)[0], o.f(s)[1]], L = s => [c - o.f(s)[0], o.f(s)[1]], wq = th => yTop - dip * Math.pow(Math.cos(PI / 2 * clamp((th - c) / a2, -1, 1)), 1.4), id = 'brief' + k, e = (n, s) => ({ ['leg' + s]: [n, 0, o.at[1]], ['hol' + s]: [n, o.at[1], 1] });
@@ -71,7 +71,7 @@
   // Two-piece in a shiny stretch cloth: a short top with a tall neck band, its armholes cut away to the neck, and a brief cut
   // high over the hips.
   function neckset(body, fit) {
-    const bot = bikini(body, { rise: fit.rise, side: fit.side, cup: 100 }, { bottomOnly: true, highSides: body.y.hip + fit.hips, backCut: 1.1, legF: 1.25 });
+    const bot = bikini(body, { rise: fit.rise, side: fit.side, cup: 100, thong: fit.thong }, { bottomOnly: true, highSides: body.y.hip + fit.hips, backCut: 1.1, legF: 1.25 });
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), wide = q => shell(H, q)[0], yHem = y.under - fit.low, yU = Math.max(yHem + 4, y.armpit - 5), yT = y.neck + 1.3, aN = 1.15, neckF = a => yT - 1.0 * Math.pow(Math.max(0, Math.cos(a)), 1.5), neckB = a => yT - 0.5 * Math.pow(Math.max(0, Math.cos(a)), 2), pieces = [...bot.pieces], LR = f => ['L', 'R'].flatMap(f);
     const half = (back, neck, pw) => { const yN = neck(aN), xN = shell(back ? PI - aN : aN, yN)[0]; return stretches([[yU - yHem, s => [H, lerp(yHem, yU, s)]], [yN - yU, s => { const q = lerp(yU, yN, s); return [s <= 0 ? H : s >= 1 ? aN : angOut(shell, q, lerp(wide(yU), xN, underarm(s, pw)), back), q]; }]], 60); };
     const panel = (id, name, back, neck, pw) => { const c = back ? PI : 0, o = half(back, neck, pw), R = s => [c + o.f(s)[0], o.f(s)[1]], L = s => [c - o.f(s)[0], o.f(s)[1]], e = (n, s) => ({ ['side' + s]: [n, 0, o.at[1]], ['arm' + s]: [n, o.at[1], 1] }); pieces.push({ id, name, chart: tc, grain: c, nu: 34, nv: 60, B: lin([c - H, yHem], [c + H, yHem]), T: fnp(c - aN, c + aN, th => neck(th - c)), L, R, segs: { ...e('L', back ? 'L' : 'R'), ...e('R', back ? 'R' : 'L'), hem: ['B', 0, 1], neck: ['T', 0, 1] } }); };

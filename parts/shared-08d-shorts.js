@@ -72,7 +72,7 @@
   // High-waisted brief: a black middle and black hips, with a panel of see-through mesh on each side of the front between.
   function meshbrief(body, fit) {
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), MESH = { cloth: 'tulle', print: 'solid' }, yK = y.crotch - SWIM_U, yW = y.waist + fit.rise, yLeg = Math.min(yW - 4, y.hip + fit.leg), pieces = [];
-    const lcF = legCurve(body, shell, y.crotch, yLeg, 1.25, true), lcB = legCurve(body, shell, y.crotch, yLeg, 0.82, true), t0 = lcF(yK), wide = q => shell(H, q)[0];
+    const lcF = legCurve(body, shell, y.crotch, yLeg, 1.25, true), lcB = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, 0.82, true), fit.thong), t0 = lcF(yK), wide = q => shell(H, q)[0];
     const sec = q => frac(q, y.crotch, yW), X1 = q => lerp(0.64, 0.5, sec(q)), X2 = q => lerp(0.955, 0.9, sec(q)), A = f => q => Math.max(0.2, angOut(shell, q, f(q) * wide(q), false)), A1 = A(X1), A2 = A(X2);
     const cross = Af => { let lo = yK + 1, hi = yLeg; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (lcF(m) < Af(m)) lo = m; else hi = m; } return (lo + hi) / 2; }, q1 = cross(A1), q2 = Math.max(q1 + 0.8, cross(A2));
     const leg = (a, b) => s => { const q = lerp(a, b, s); return [lcF(q), q]; }, line = (Af, a) => s => { const q = lerp(a, yW, s); return [s <= 0 ? lcF(a) : lerp(lcF(a), Af(q), smooth(a, a + 1.5, q)), q]; };

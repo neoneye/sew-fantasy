@@ -6,7 +6,7 @@
     ['Monokinis', 'zebramonokini chainsuit goldlace olivering blackcutouts leopardblock ringduo nightsnake goldkeyhole redmonokini'],
     ['Bikinis', 'ginghambikini polkadotbikini stripebikini bluebikini whitebottom neckset heartset'],
     ['Bodysuits', 'clearmac aerobicsset leotardshorts redvinylbodysuit plungehalterbody zipkeyhole meshzip openback sequinbody redfoilbody bronzebody sheervbody lacehalter meshlace'],
-    ['Rompers and unitards', 'terryromper flowerromper pinkromper sportromper plaidromper redunitard yokeunitard'],
+    ['Rompers and unitards', 'terryromper flowerromper pinkromper sportromper redunitard yokeunitard'],
     ['Catsuits and jumpsuits', 'chromesuit gridsuit onelegsuit crewsuit canvasoveralls latexsuit wetsuit redvinylcatsuit beigevinylcatsuit goldsuit ladderjersey ladderwet emeraldsequinsuit discosuit cameljumpsuit cordjumpsuit crewnavy prisonorange overalls hazmat'],
     ['Lingerie and corsets', 'spikecorset combinations silkgown camisole tulleteddy wingcorset lacehalter lacebralette heartset meshbrief redfoilbody sequinbody fishnets lacestockings meshlace'],
     ['Tops', 'offshouldersweat onesleeve miparti slouchsweat batwingjumper skijumper bretontop argylesweater angoracardigan fleecehoodie organzablouse spikecorset camisole chemisette mohairsweater vnecksweater bluecardigan raglantee pointelletop hoodie pinkracercroptop tubetop vesttop holotop seamtee meshtee meshtop greytee cardigan wraptee crosstop cablehalter gatherhalter bandhalter ladderhalter brownhalter lacebralette wingcorset tiedyehenley'],

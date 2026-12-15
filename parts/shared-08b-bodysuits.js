@@ -151,7 +151,7 @@
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), ST0 = { at: 0.6, x: 0.64, w: 3.4 };
     // a round scoop between the straps: level across each strap's end, then down the inside of it and round
     const scoopNeck = (T, sh) => { const tI = angOut(sh, T.yA, Math.max(3, body.sect(y.shoulder).a * ST0.x - ST0.w / 2), false); return th => T.yA - Math.max(2, fit.neck - 3) * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(th) / tI), 2.4)), 1 / 1.7); };
-    const suit = swimsuit(body, { ...fit, back: 8, zip: 0 }, { st: ST0, legF: 1.7, strapW: 3.4, nu: 40, neck: scoopNeck }), yK = y.crotch - SWIM_U, yLeg = y.hip + fit.leg, yU = y.armpit - 3, lc = legCurve(body, shell, y.crotch, yLeg, 1.35), t0 = lc(yK), ST = strapTop(body, shell, yU, ST0);
+    const suit = swimsuit(body, { ...fit, back: 8, zip: 0 }, { st: ST0, legF: 1.7, strapW: 3.4, nu: 40, neck: scoopNeck }), yK = y.crotch - SWIM_U, yLeg = y.hip + fit.leg, yU = y.armpit - 3, lc = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, 1.35), fit.thong), t0 = lc(yK), ST = strapTop(body, shell, yU, ST0);
     const S = y.shoulder - y.crotch, q0 = Math.max(yLeg + 1.5, y.waist - fit.low), q1 = y.bust + (o.top ?? 0.6), qm = lerp(q0, q1, o.mid ?? 0.5), yY = lerp(q1, y.shoulder, o.yoke || 0.36), xY = 0.05 * body.M.chest + 0.3;
     const wide = q => shell(H, q)[0], big = fit.open / 100, NB = o.N || 2.5, open = ph => { const c = Math.cos(ph), s = Math.sin(ph), N = c < 0 ? o.NT || NB : NB, q = qm - (c < 0 ? q1 - qm : qm - q0) * Math.sign(c) * Math.pow(Math.abs(c), 2 / N), x = big * 0.95 * wide(q) * Math.pow(Math.abs(s), 2 / N); return [x < 0.05 ? 0 : angOut(shell, q, x, true), q]; };   // from the bottom of the opening (0) round the side to its top (π)
     const inn = stretches([[q0 - yK, s => [0, lerp(yK, q0, s)]], [q1 - q0, s => open(PI * s)], [yY - q1, s => [0, lerp(q1, yY, s)]]], 110);
@@ -316,7 +316,7 @@
   // o.bind: { w, fab }; o.zip: 'black', a zip down the middle of the front; o.vee: the neck runs in to the zip in a V.
   function tanksuit(body, fit, o = {}) {
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), st = { at: 0.6, x: 0.6, w: 3, ...o.st }, ST = strapTop(body, shell, y.armpit - 3, st), yK = y.crotch - SWIM_U, yLeg = Math.min(y.waist - 1, y.hip + fit.leg), yU = y.armpit - 3, yA = ST.yA, pieces = [], trims = [], ops = [];
-    const lcF = legCurve(body, shell, y.crotch, yLeg, o.legF || 1.8), t0 = lcF(yK), lcB0 = legCurve(body, shell, y.crotch, yLeg, o.legB || 0.95), wide = q => shell(H, q)[0];
+    const lcF = legCurve(body, shell, y.crotch, yLeg, o.legF || 1.8), t0 = lcF(yK), lcB0 = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, o.legB || 0.95), o.thong ? 0 : fit.thong), wide = q => shell(H, q)[0];
     const legF = s => { const q = lerp(yK, yLeg, s); return [lcF(q), q]; };
     // the leg opening at the back. A thong leaves the side level, turns a round corner and runs down as a strip that narrows.
     const yT = yLeg - 1.5, xT = q => lerp(1.5, o.thong || 3, smooth(y.crotch + 3, yT, q)), turn = u => { const ph = PI / 2 * u, r = wide(yLeg), x0 = xT(yT - 7), c = Math.pow(Math.sin(ph), 0.8); return [lerp(x0, r, 1 - Math.pow(Math.cos(ph), 0.8)), lerp(yT - 7, yLeg, c)]; };
@@ -376,7 +376,7 @@
   // and run through a loop at each inner corner of the back, where they are tied to each other in a bow; below the bow
   // the back is open.
   function crosslace(body, fit) {
-    const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), st = { at: 0.82, x: 0.55, w: 1.3 }, ST = strapTop(body, shell, y.armpit - 3, st), yK = y.crotch - SWIM_U, yLeg = y.hip + fit.leg, yU = y.armpit - 3.5, yA = ST.yA, lcF = legCurve(body, shell, y.crotch, yLeg, 1.6), lcB = legCurve(body, shell, y.crotch, yLeg, 1.05), t0 = lcF(yK), wide = q => shell(H, q)[0], pieces = [], trims = [], NV = 130;
+    const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), st = { at: 0.82, x: 0.55, w: 1.3 }, ST = strapTop(body, shell, y.armpit - 3, st), yK = y.crotch - SWIM_U, yLeg = y.hip + fit.leg, yU = y.armpit - 3.5, yA = ST.yA, lcF = legCurve(body, shell, y.crotch, yLeg, 1.6), lcB = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, 1.05), fit.thong), t0 = lcF(yK), wide = q => shell(H, q)[0], pieces = [], trims = [], NV = 130;
     const pair = (id, name, back, d) => { for (const s of ['L', 'R']) pieces.push({ chart: tc, ...place(s, back, d), id: id + s, name: `${name}, ${s === 'L' ? 'left' : 'right'}` }); };
     const yV = Math.min(y.waist + fit.deep, y.bust - 3), yL = lerp(y.bust, yA, 0.5), xL = 0.045 * body.M.chest, xTop = body.sect(y.shoulder).a * st.x - st.w / 2, gap = q => q <= yV ? 0 : q <= yL ? xL * Math.pow((q - yV) / (yL - yV), 0.85) : lerp(xL, xTop, (q - yL) / (yA - yL)), aGap = q => gap(q) < 0.02 ? 0 : angOut(shell, q, gap(q), false);
     // the armhole: a straight line from the underarm up to the point, hollowed a little, as seen from in front
@@ -432,7 +432,7 @@
   // but for a narrow band, two straps and a bar between them.
   function meshinset(body, fit) {
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), NET = { cloth: 'net', print: 'fishnet3' }, st = { at: 0.84, x: 0.52, w: 4.6 }, ST = strapTop(body, shell, y.armpit - 3, st), wide = q => shell(H, q)[0], yK = y.crotch - SWIM_U, yLeg = y.hip + fit.leg, yU = y.armpit - 3.5, yA = ST.yA, yUb = y.under + 1.2, yB0 = yUb - fit.band, yM0 = yB0 - fit.mesh, pieces = [];
-    const lcF = legCurve(body, shell, y.crotch, yLeg, 1.6), lcB = legCurve(body, shell, y.crotch, yLeg, 1), t0 = lcF(yK);
+    const lcF = legCurve(body, shell, y.crotch, yLeg, 1.6), lcB = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, 1), fit.thong), t0 = lcF(yK);
     // gathers under the bust: the cup's lower edge is eased into the band
     const bt = body.bustTh, gath = f => (th, q) => { const P = f(th, q), k = 0.2 * smooth(yUb + 5.5, yUb + 0.5, q) * Math.exp(-Math.pow((Math.abs(th) - bt) / 0.5, 2)); if (k < 1e-3 || Math.cos(th) < 0) return P; const n = outOf(P), r = k * Math.sin(th * 52); return [P[0] + n[0] * r, P[1], P[2] + n[2] * r]; }, cc = { ...tc, f: gath(tc.f), f0: tc.f0 };
     const pair = (id, name, back, d) => { for (const s of ['L', 'R']) pieces.push({ chart: tc, ...place(s, back, d), id: id + s, name: `${name}, ${s === 'L' ? 'left' : 'right'}` }); };

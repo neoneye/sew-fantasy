@@ -216,7 +216,7 @@
   //               from the band to a high-waisted bottom
   function panelsuit(body, fit, kind) {
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), bt = body.bustTh;
-    const bot = bikini(body, { rise: fit.rise, side: fit.side, cup: 100 }, { bottomOnly: true }), pieces = bot.pieces, ops = bot.ops, trims = [];
+    const bot = bikini(body, { rise: fit.rise, side: fit.side, cup: 100, thong: fit.thong }, { bottomOnly: true }), pieces = bot.pieces, ops = bot.ops, trims = [];
     const yTopB = y.hip + fit.rise, yUb = y.under - 1.5, yU = y.armpit - 3, top = [], bands = [], tacks = [];
     const zl = (th, q, d = 0.6) => { const P = shell(th, q), n = outOf(P); return [P[0] + n[0] * d, P[1], P[2] + n[2] * d]; };
     const rib = (id, name, width, pts, fab, nv = 40) => { pieces.push({ id, name, ribbon: true, width, nv, small: true, ...(fab ? { fab } : {}), path: pts.map(p => p.length === 3 && Math.abs(p[0]) > 7 ? p : zl(p[0], p[1], p[2])) }); bands.push(id); tacks.push([id, 0.5, 0.03], [id, 0.5, 0.97]); };
@@ -296,7 +296,7 @@
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body), bt = body.bustTh;
     // The bottom has no straps of its own: its sides are cut to rise in two narrow points that reach the top's outer corners.
     const yE = y.under - 0.5, yTb = y.neck - 3.5, tb = angX(shell, yTb, 4.6 * body.M.chest / 92), aS = H - 0.04, a0 = 0.34, yHi = yE + 0.8;
-    const bot = bikini(body, { rise: fit.rise, side: fit.side, cup: 100 }, { bottomOnly: true, highSides: yHi, backCut: 2 }), pieces = bot.pieces, ops = bot.ops, trims = [];
+    const bot = bikini(body, { rise: fit.rise, side: fit.side, cup: 100, thong: fit.thong }, { bottomOnly: true, highSides: yHi, backCut: 2 }), pieces = bot.pieces, ops = bot.ops, trims = [];
     const fr = q => frac(q, yE, yTb), inner = q => lerp(a0, -tb - 0.08, Math.pow(fr(q), 0.6)), outer = q => lerp(aS, -tb + 0.08, Math.pow(fr(q), 1.35));
     const lift = (P, d = 0.5) => { const n = outOf(P); return [P[0] + n[0] * d, P[1], P[2] + n[2] * d]; };
     // the point of the front or the back surface that is x out from the middle at height q
