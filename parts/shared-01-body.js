@@ -66,6 +66,7 @@ const SF = {};
     { key: 'shoulder', label: 'Shoulder width', min: 32, max: 70, step: 0.5 },
     { key: 'inseam', label: 'Inside leg', min: 64, max: 150, step: 1 },
     { key: 'arm', label: 'Arm length', min: 50, max: 95, step: 0.5 },
+    { key: 'upperArm', label: 'Upper arm, round the biceps', min: 18, max: 64, step: 0.5 },
   ];
   // Shape of the bust; the bust girth itself is the "Chest / bust" measurement above.
   SF.BUST = [
@@ -196,6 +197,12 @@ const SF = {};
       ...shape({ bust: 2.8, bustDist: 17, underRatio: 86, seat: 2.4, thigh: 94, calf: 94 }) },
     ml: { name: 'Man 3XL', sex: 'Man', size: 'Large', std: 'EN 13402: chest 138', height: 184, chest: 138, waist: 126, hip: 134, shoulder: 52, inseam: 82, arm: 64.5, ...shape({ bustDist: 24, underRatio: 96, seat: 2.4, pouch: 1.1 }) },
   };
+  // The upper arm a figure has when nothing else is said: its given girth, or the girth its arm is drawn with at the biceps (0.27 of the
+  // way from the shoulder joint to the wrist) from the chest alone. Rounded to the slider's step; makeBody scales the arm from this, so
+  // a figure at its own value is drawn as before.
+  const ARM_G = SF.pchip([0, 0.5, 1], [0.052, 0.043, 0.031])(0.27) * TAU;
+  SF.upperArmOf = M => Math.round((M.upperArmG || M.chest * ARM_G) * 2) / 2;
+  for (const f of Object.values(SF.FORMS)) f.upperArm = SF.upperArmOf(f);
   // Stylised long-legged figures kept for the tests only (not offered in the page).
   SF.EXTREMES = {
     ag: { name: 'Anime girl', std: 'stylised', height: 160, chest: 84, waist: 56, hip: 86, shoulder: 34, inseam: 86, arm: 56, ...shape({ bust: 4.6, bustDist: 16, bustHeight: 1.5, bustSpread: 90, underRatio: 80, seat: 3, thigh: 92, knee: 88, calf: 86, ankle: 82, head: 128 }) },
@@ -661,11 +668,15 @@ const SF = {};
     const armR0 = M.upperArmG || M.forearmG || M.wristG
       ? (() => { const uR = (M.upperArmG || M.chest * 0.052 * TAU) / TAU, fR = (M.forearmG || M.chest * 0.043 * TAU) / TAU, wR = (M.wristG || M.chest * 0.031 * TAU) / TAU; return SF.pchip([0, 0.27 * armLen, 0.5 * armLen, 0.63 * armLen, armLen], [Math.min(uR, M.chest * 0.055), uR, 0.5 * (uR + fR) * 0.84, fR, wR]); })()
       : SF.pchip([0, 0.5 * armLen, armLen], [M.chest * 0.052, M.chest * 0.043, M.chest * 0.031]);
+    // The upper arm's own girth (M.upperArm, round the biceps) scales the arm: fully over the upper arm, half at the shoulder joint,
+    // less and less down the forearm, and not at all at the wrist, so a heavy arm is heavy above the elbow, as arms are.
+    const armBaseG = SF.upperArmOf(M), armK = (M.upperArm > 0 ? M.upperArm : armBaseG) / armBaseG, armW = SF.pchip([0, 0.27 * armLen, 0.45 * armLen, 0.63 * armLen, armLen], [0.5, 1, 1, 0.4, 0]);
+    const armRG = t => armR0(t) * lerp(1, armK, armW(clamp(t, 0, armLen)));
     // Over the lower forearm (armCuff: 16 cm on a hand 19 long, but never up to the elbow's bend) the arm narrows to the wrist and flattens
     // from a circle to an oval. The wrist goes with the hand's size and only partly with the chest, unless its girth is given. armR is the
     // radius of the circle as long round as the arm, armOval that circle's two stretches: thinner palm to back, wider thumb to little finger.
     const handU = handLen / 19.15, armCuff = Math.min(16 * handU, 0.5 * armLen - 4.5), WR = 2.42, wristR = M.wristG ? M.wristG / TAU : handU * WR * lerp(1, M.chest * 0.031 / (handU * 3), 0.4);
-    const narrow = t => smooth(armLen - armCuff, armLen + 0.3, t), armR = t => lerp(armR0(t), wristR, narrow(t)), armOval = t => { const k = narrow(t); return [lerp(1, 2.1 / WR, k), lerp(1, 2.7 / WR, k)]; };
+    const narrow = t => smooth(armLen - armCuff, armLen + 0.3, t), armR = t => lerp(armRG(t), wristR, narrow(t)), armOval = t => { const k = narrow(t); return [lerp(1, 2.1 / WR, k), lerp(1, 2.7 / WR, k)]; };
     const P0 = Object.fromEntries(SF.POSE.map(d => [d.key, d.def]));
     const makeArms = pose => {
       const tE = 0.5 * armLen;
@@ -732,7 +743,7 @@ const SF = {};
     const arms = posed.arms, armPoint = posed.point, armFrame = posed.frame, handFrame = posed.hand;
     const pose = (k, sgn) => (sgn < 0 && M[k + 'R'] !== undefined ? M[k + 'R'] : M[k]) ?? P0[k];   // a pose setting for one side, in its own unit
     const rest = makeArms(P0);   // patterns are drafted from the resting pose, so a pose never changes a cut piece
-    return { M, y, pelvicFit, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, outSect, pouch, pouchZ, frontPouch, pouchOn: pouchP > 0, pouchK, frontMeet, frontDrop: apexDrop, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, seatTh, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
+    return { M, y, armBaseG, pelvicFit, neckR, bustTh, CAP, CAPH, gapH, pivX, shiftIn, ringX, thOf, blendB, pEff, lower, sect, torso, girth, bump, legSect, outSect, pouch, pouchZ, frontPouch, pouchOn: pouchP > 0, pouchK, frontMeet, frontDrop: apexDrop, leg, legSurf, hipBack, backOutline, frontOutline, legGirth, seat, legBack, seatY, seatTh, yPiv, yMidThigh: ymid, poseLeg, poseLow, legRot, footFrame, legSwing: legs.legSwing, legPosed: legs.legPosed, poseLegs: makeLegs, hipDrop, arms, armLen, handLen, armCuff, armR, armOval, armPoint, armFrame, handFrame, pose, rest, poseArms: makeArms };   // poseArms: the arms in another pose, for taking hold of them on the Pose page
   };
 })();
 // ============================================================ part 2: garment surfaces, pattern pieces, operations

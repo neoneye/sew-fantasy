@@ -175,6 +175,23 @@
       const hi = F.handK > 1.5 ? 1.2 : 1.08; assert(span > 0.96 && span < hi, `${id}: arm span ${span.toFixed(3)} of the height`);
     }
   });
+  SewTests.add('body: the upper arm is as round as its measurement, the wrist stays, and the sleeve is cut for it', () => {
+    for (const id of Object.keys(SF.FORMS)) { const F = SF.FORMS[id], a = SF.makeBody(F), { upperArm, ...rest } = F, z = SF.makeBody(rest);
+      for (let k = 0; k <= 10; k++) assertNear(a.armR(a.armLen * k / 10), z.armR(a.armLen * k / 10), 1e-9, `${id}: at its own value the arm is drawn as before`);
+      assert(Math.abs(a.armR(0.27 * a.armLen) * 2 * Math.PI - upperArm) <= 0.5, `${id}: the girth at the biceps is the slider's ${upperArm} cm`); }
+    for (const id of ['w', 'm', 'wl']) {
+      const F = SF.FORMS[id], a = SF.makeBody(F);
+      for (const g of [22, 36, 48]) {
+        const b = SF.makeBody({ ...F, upperArm: g }), L = b.armLen;
+        assertNear(b.armR(0.27 * L) * 2 * Math.PI, g, 0.5, `${id}: at ${g} cm the biceps measures it`);
+        assertNear(b.armR(L), a.armR(L), 1e-9, `${id}: at ${g} cm the wrist does not change`);
+        for (let k = 0; k <= 20; k++) { const t = L * k / 20; assert(b.armR(t) > 0.5, `${id}: the arm keeps a thickness`); }
+      }
+      const thin = SF.makeBody({ ...F, upperArm: 22 }), fat = SF.makeBody({ ...F, upperArm: 44 });
+      const wide = body => { const g = SF.buildGarment('redvinylbodysuit', body, {}), p = g.byId.sleeveL; let m = 0; for (let k = 0; k <= 40; k++) m += Math.abs(p.flatAt(1, k / 40)[0] - p.flatAt(0, k / 40)[0]) / 41; return m; };   /* its width on the table, on average along its length (the cap's is held by the armhole) */
+      const wt = wide(thin), wf = wide(fat); assert(wf > wt + 6, `${id}: the sleeve is cut wider for the heavier arm, on average along it: ${wt.toFixed(1)} → ${wf.toFixed(1)} cm`);
+    }
+  });
   SewTests.add('body: fat on the inside of the thigh swells it inwards only, and the trousers with it', () => {
     for (const id of ['w', 'm', 'wl']) {
       const F = SF.FORMS[id], a = SF.makeBody(F), b = SF.makeBody({ ...F, thighIn: 4 }), up = a.y.crotch - 0.25 * (a.y.crotch - a.y.knee);

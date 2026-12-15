@@ -490,6 +490,7 @@ function drawLabels() {
     w.set(0, M.height + 6, 0); putLabel(n++, `Height ${M.height} cm`, w);
     w.set(0, b.y.crotch / 2, 0).applyMatrix4(turnG.matrixWorld); putLabel(n++, `Inside leg ${Math.round(b.y.crotch)} cm`, w);
     const hp = b.armPoint(1, 0, b.armLen / 2, b.armR(b.armLen / 2) + 7); w.set(...hp).applyMatrix4(turnG.matrixWorld); putLabel(n++, `Arm ${M.arm} cm`, w);
+    const ua = b.armPoint(-1, 0, 0.27 * b.armLen, b.armR(0.27 * b.armLen) + 9); w.set(...ua).applyMatrix4(turnG.matrixWorld); putLabel(n++, `Upper arm ${M.upperArm} cm`, w);   // on the other arm, at the biceps
     }
     w.set(-M.shoulder / 2 - 16, b.y.shoulder + 5, 0).applyMatrix4(turnG.matrixWorld); putLabel(n++, `Shoulders ${M.shoulder} cm`, w);
   } else if (S.stage === 5) {

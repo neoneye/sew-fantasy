@@ -116,7 +116,7 @@ function outfitText() {
 const TAU_ = 2 * PI;
 function bodyBuild() {
   const M = body.M, man = SF.FORMS[S.form].sex === 'Man', h = M.height, r = M.waist / h;
-  const muscled = M.chest - M.waist >= (man ? 32 : 40) || M.upperArmG >= (man ? 42 : 36);
+  const muscled = M.chest - M.waist >= (man ? 32 : 40) || M.upperArm >= Math.max(man ? 42 : 36, body.armBaseG + 4);   /* an upper arm well over what goes with the chest */
   const build = muscled && r < 0.52 ? "a bodybuilder's build, broad and very muscular" : (r >= 0.59 ? 'plus-size, with a full, heavy figure' : r >= 0.52 ? 'full-figured, heavier than average' : r >= 0.44 ? 'of average build' : r >= 0.38 ? 'slim' : 'very slim') + (muscled ? ', and very muscular' : '');
   const tall = h >= 200 ? 'very tall' : h >= (man ? 188 : 178) ? 'tall' : h <= (man ? 166 : 157) ? 'petite' : '';
   // the clothing size the figure would buy: image models know what a size 54 looks like better than a girth in cm. A woman's
@@ -137,7 +137,7 @@ function figureText() {
   const hourglass = Math.abs(M.chest - M.hip) <= 6 && Math.min(M.chest, M.hip) - M.waist >= 24;
   const shape = hourglass ? 'an hourglass shape: a narrow waist, with bust and hips of about the same girth' : M.hip - M.chest >= 8 ? 'fuller at the hips than at the bust' : M.waist >= Math.min(M.chest, M.hip) - 6 ? 'carrying weight round the middle, with little or no waist' : M.chest - M.hip >= 8 ? 'broader at the chest than at the hips' : '';
   const neck = M.neckG || 2 * PI * body.neckR, thigh = body.legGirth(body.yMidThigh);
-  const girths = [[man ? 'chest' : 'bust', M.chest], ['waist', M.waist], ['hips', M.hip], ['thigh', thigh], ['upper arm', M.upperArmG], ['neck', neck]].filter(g => g[1] > 0);
+  const girths = [[man ? 'chest' : 'bust', M.chest], ['waist', M.waist], ['hips', M.hip], ['thigh', thigh], ['upper arm', M.upperArmG || Math.abs(M.upperArm - body.armBaseG) >= 1 ? M.upperArm : 0], ['neck', neck]].filter(g => g[1] > 0);
   // What the models slim most, said for this body: the neck, the jaw and the chin; the waist; the space between the thighs
   // (measured at mid-thigh, where on every figure they nearly touch: models open a gap there)
   let gap = Infinity; for (let i = 0; i < 48; i++) gap = Math.min(gap, Math.abs(body.leg(1, TAU_ * i / 48, body.yMidThigh)[0])); gap *= 2;
