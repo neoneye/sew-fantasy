@@ -113,7 +113,7 @@
   // Long close dress in velvet with a yoke and sleeves of sheer net, and from an arched seam on the thighs a long, full flounce of it.
   function velvetgown(body, fit) {
     const y = body.y, H = PI / 2, NET = { cloth: 'flocknet', print: 'sheernet' }, pieces = [], push = legPush(body), yF = Math.max(y.knee + 12, y.crotch - fit.fit), yHem = yF - 1;
-    const shell = legRoom(body, SF.makeShell(body, { ease: 0.6, loose: 0.1, hangTop: y.waist, soft: true, full: true }));
+    const shell = thighClear(body, legRoom(body, SF.makeShell(body, { ease: 0.6, loose: 0.1, hangTop: y.waist, soft: true, full: true })));   // thighClear: on a full figure the seat runs on down the backs of the thighs, past the ellipse legRoom allows for
     const B = softBlock(body, { shell, yHem, neck: 2.6, neckB: 0.7, nk: 1.5, NR: 190, legs: true }), wF = shell(H, yF)[0], arch = x => yF + fit.arch * (1 - Math.pow(Math.min(1, x / wF), 2)), archB = () => yF;
     const bt = Math.abs(Math.sin(body.bustTh)) * B.shell(H, y.bust)[0] || 8, q0 = Math.max(y.bust + 5.5, B.yU - 0.6), scoop2 = x => q0 + 5.5 * Math.pow(clamp(x / (1.65 * bt), 0, 1), 2.4), yB = Math.max(y.armpit + 1, B.yU + 3);
     const vF = B.line(false, scoop2), vB = B.line(true, () => yB), aF = B.line(false, arch), aB = B.line(true, archB);
