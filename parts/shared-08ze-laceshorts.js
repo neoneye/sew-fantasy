@@ -8,7 +8,7 @@
   // Places on the back are given as centimetres from the back seam as seen from behind, as on the back pockets of jeans.
   function laceupshorts(body, fit) {
     const y = body.y, yc = y.crotch, K = clamp(body.girth(y.hip) / 100, 0.85, 1.35), side = fit.side, len = 1.5;
-    const base = trousers(body, { ...fit, length: len, cut: side + len }, { knit: true, high: true, close: true, smooth: true, bandH: 2.5 }), get = id => base.pieces.find(p => p.id === id);
+    const base = trousers(body, { ...fit, length: len, cut: side + len }, { knit: true, high: true, close: true, smooth: true, bandH: 2.5, level: true /* the back below is cut to this hem */ }), get = id => base.pieces.find(p => p.id === id);
     const band = get('band'), yTop = band.B(0.5)[1] + 0.4, yH = yc - len, cut = side + len, sB = frac(yc, yH, yTop), v0 = frac(yc + 2.6, yH, yTop), vZ = frac(yc + 12, yH, yTop);
     // the back leg's hem: as the front's, and lifted over the cheek, most a little in from the inside leg
     const hemB = p => { const t = clamp((1 - p) / 0.5, 0, 1); return yH + cut * (1 - Math.cos(TAU * p)) / 2 + fit.cheek * Math.pow(Math.sin(PI * Math.pow(t, 0.8)), 1.2); };

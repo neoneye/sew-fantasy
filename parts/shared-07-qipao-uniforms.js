@@ -213,7 +213,7 @@
   // Patrol uniform: a long-sleeved uniform shirt tucked into straight trousers of the same cloth. Shirt and trousers
   // are built by their own builders; the trousers' fronts are renamed, because both have a left and a right front.
   function patrol(body, fit) {
-    const y = body.y, low = trousers(body, { length: fit.length, rise: -1.5, ease: fit.ease + 1.1, hem: fit.hem }, { high: true, long: true, loops: true });
+    const y = body.y, low = trousers(body, { length: fit.length, rise: -1.5, ease: fit.ease + 1.1, hem: fit.hem }, { high: true, long: true, loops: true, rowK: 2 /* cut low in the rise: at 3 cm a row, the corner at the fork joined the row above it straight through a man's fullness */ });
     const top = shirt(body, { length: y.crotch + 2 - (y.waist - 6), sleeve: 70, ease: fit.ease }, { uniform: true });
     const map = { frontL: 'legFrontL', frontR: 'legFrontR' }, ren = v => typeof v === 'string' ? v.split('+').map(t => { const [id, ...r] = t.split('.'); return [map[id] || id, ...r].join('.'); }).join('+') : Array.isArray(v) ? v.map(ren) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'note' || k === 'machine' || k === 'seam' || typeof x === 'function' ? x : ren(x)])) : v;
     for (const p of low.pieces) { if (map[p.id]) { p.id = map[p.id]; p.name = 'Trouser ' + p.name.toLowerCase(); } else if (/^back/.test(p.id)) p.name = 'Trouser ' + p.name.toLowerCase(); }

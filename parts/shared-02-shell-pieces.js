@@ -102,8 +102,23 @@
       let l = len(n); if (l < 1e-7) { n = r; l = len(r) || 1; }
       if (n[0] * r[0] + n[2] * r[2] < 0) l = -l;
       const bw = legG(Math.min(q, yc)).bell || 0, rl = Math.hypot(r[0], r[2]) || 1, x = P[0] + n[0] / l * e0 + r[0] / rl * bw;   // a flared leg stands off the calf, evenly all round
-      return [sgn * Math.max(-0.3, sgn * x), P[1] + n[1] / l * e0 * 0.5, P[2] + n[2] / l * e0 + r[2] / rl * bw];
+      const out = [sgn * Math.max(-0.3, sgn * x), P[1] + n[1] / l * e0 * 0.5, P[2] + n[2] / l * e0 + r[2] / rl * bw];
+      // Under a man's crotch his ring runs on in behind his fullness (it is folded there), and cloth that hugged it went in
+      // there too: cloth that lies inside him goes over his frontmost surface instead. (Cloth between his legs, behind him
+      // but outside him, stays.)
+      if (body.pouchOn && q <= yc && q > yc - 14 && Math.sin(TAU * p) > 0 && Math.abs(out[0]) < 5.5) {
+        const k = Math.round(out[1] * 5), R = frontRow(k); if (inRing(R.ring, out[0], out[2])) out[2] = Math.max(out[2], frontAt(out[0], out[1]) + e0); }
+      return out;
     };
+    // the body's ring on this side at a height (k / 5), and its frontmost surface by distance from the centre line
+    const fronts = new Map(), frontRow = k => { let R = fronts.get(k); if (R) return R; R = new Float32Array(60).fill(-1e9); const ring = new Float32Array(1800);
+      for (let i = 0; i < 900; i++) { const Q = body.lower(sgn, i / 900, k / 5), j = Math.round(Math.abs(Q[0]) * 10); ring[2 * i] = Q[0]; ring[2 * i + 1] = Q[2]; if (j < 60 && Q[2] > R[j]) R[j] = Q[2]; }
+      for (let j = 0; j < 60; j++) if (R[j] < -1e8) R[j] = Math.max(j > 0 ? R[j - 1] : -1e9, j < 59 ? R[j + 1] : -1e9);
+      R.ring = ring; fronts.set(k, R); return R; };
+    const frontAt = (x, yy) => { const kf = yy * 5, k0 = Math.floor(kf), at = k => { const R = frontRow(k), f = Math.min(58.999, Math.abs(x) * 10), j = Math.floor(f); return lerp(R[j], R[j + 1], f - j); };
+      return lerp(at(k0), at(k0 + 1), kf - k0); };
+    const inRing = (ring, x, z) => { let c = 0; for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) { const xi = ring[i], zi = ring[i + 1], xj = ring[j], zj = ring[j + 1];
+      if ((xi > x) !== (xj > x) && z < zi + (zj - zi) * (x - xi) / (xj - xi)) c++; } return c % 2 === 1; };
     const wornF = tight ? hugF : surf(true);
     return { orient: sgn, yq: true, f0: surf(false), f: (p, q) => body.poseLeg(sgn, wornF(p, q)) };
   }

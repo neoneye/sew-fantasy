@@ -1088,14 +1088,17 @@
   // that would not go together in cloth with no give (more than 2.5 % and more than 1 cm apart) has both edges brought to
   // their mean length. A sleeve head is left longer than its armhole on purpose, but only by so much: where it is more
   // than 6 % longer (or shorter at all), the armhole is re-cut to leave it 3 %. An edge that is gathered on purpose is
-  // left alone. Only the flat pieces change; each change is recorded on the piece, and the audit reports it.
+  // left alone, and so is a seam to a strip cut by its own length rule (spec.full: a binding or a ruffle, recut just after
+  // this to so many times the edge it is sewn to): truing that seam would only pull the other edge, and the corners at its
+  // ends, towards the strip (it shortened a zip swimsuit's crotch by a centimetre, its leg edge trued to the binding). Only
+  // the flat pieces change; each change is recorded on the piece, and the audit reports it.
   const gathersOn = o => o.seam === 'elastic' || !!o.gather || /\bgather/i.test(o.name);
   SF.trueSeams = function (g) {
     const len = side => side.reduce((a, [id, sg]) => a + g.byId[id].edgeLen(sg), 0), touched = new Set();
     for (let pass = 0; pass < 3; pass++) { let moved = false;
       for (const o of g.ops) { if (gathersOn(o)) continue;
         for (const j of o.joins || []) {
-          if ([...j.a, ...j.b].some(([id]) => !g.byId[id] || g.byId[id].spec.ribbon)) continue;
+          if ([...j.a, ...j.b].some(([id, sg]) => !g.byId[id] || g.byId[id].spec.ribbon || (g.byId[id].spec.full && g.byId[id].spec.full.seg === sg))) continue;
           const la = len(j.a), lb = len(j.b); if (la < 2 || lb < 2) continue;
           const capA = j.a.some(e => e[1] === 'cap'), capB = j.b.some(e => e[1] === 'cap'); let ta = la, tb = lb;
           if (capA !== capB) { const r = capA ? la / lb : lb / la; if (r >= 0.995 && r <= 1.06) continue; if (capA) tb = la / 1.03; else ta = lb / 1.03; }

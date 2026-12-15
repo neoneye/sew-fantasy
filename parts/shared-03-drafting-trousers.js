@@ -106,7 +106,15 @@
     // for the shoes: where the legs end, and whether they are loose there. A loose leg is worn over a boot, a close one inside it.
     const legs = { hem: yH, loose: !o.close || !!o.bell, ...(o.stirrup ? { stirrup: true } : {}) };   /* o.stirrup: a strap under each foot, drawn on the figure's own foot (legs.stirrup) */
     // the hem of short shorts is cut higher at the side of the thigh than at the inside leg
-    const cut = fit.cut || 0, hemQ = p => yH + cut * (1 - Math.cos(TAU * p)) / 2;
+    // On a man, shorts whose inside leg is shorter than his fullness hangs cut across it: the hem dips towards the inside leg,
+    // front and back alike (as a running short's curved hem runs, high at the side), until it clears him there, the crease round him included (2 cm low down), by half a centimetre; the outside leg keeps the length the slider gives.
+    // (A ribbed cuff is a level tube hanging below the hem, and covers him already. o.level: a builder that cuts its own back
+    // legs to the hem as given keeps it.)
+    const inDip = !long && !o.ribCuff && !o.level && body.pouchLow !== null ? body.pouchK * Math.max(0, yH - (body.pouchLow - 2.5)) : 0;   /* as far as his fullness has come in: from nothing, nothing jumps */
+    const cut = fit.cut || 0, hemQ = p => yH + cut * (1 - Math.cos(TAU * p)) / 2 - inDip * ((1 + Math.cos(TAU * p)) / 2) ** 2, yIn = hemQ(0);   // yIn: the hem at the inside leg
+    // the inside leg seam, as a height q0 on it was before: let down by the dip at the hem, by less and less up to 1 cm under the
+    // crotch, and as it was from there up (right at the crotch a row moved by a hair swings the cloth round the curve there)
+    const inQ = q0 => q0 - inDip * clamp((yc - 1 - q0) / Math.max(0.5, yc - 1 - yH), 0, 1);
     const kneeR = body.legSect(y.knee).rx + e + 1.2, hemR = (fit.hem || 40) / TAU;
     const legG = q => {
       const S = body.legSect(q), e1 = o.gathered ? e * lerp(0.6, 0.9, smooth(yc + 3, yc - 18, q)) : e; let rx = S.rx + e1, rz = S.rz + e1;
@@ -127,21 +135,21 @@
     // o.vband: the waistband dips to a V at the centre front, and the front legs are cut down to meet it
     const dip = o.vband ? 3.2 : 0, vF = th => dip * Math.exp(-Math.pow(th / 0.85, 2)), topF = p => yTop - vF(p * PI);
     /* a longer leg needs more rows, or the cloth cuts straight across where the body turns quickly at the crotch */
-    const rowK = long && o.close ? Math.max(1, (yTop - yH) / 105 * 5.4) /* skin-tight: about two rows to a centimetre, or the cloth gapes where the legs part */ : clamp(Math.pow((yTop - yH) / 105, 1.8), 1, 3);
+    const rowK = o.rowK ? o.rowK /* o.rowK: a builder's own, where the rows have to be closer */ : long && o.close ? Math.max(1, (yTop - yH) / 105 * 5.4) /* skin-tight: about two rows to a centimetre, or the cloth gapes where the legs part */ : long ? clamp(Math.pow((yTop - yH) / 105, 1.8), 1, 3) : Math.round(2 * clamp(1 + inDip / Math.max(0.5, yc - 1 - yH), 1, 6)) / 2;   /* a short leg whose hem dips under a man: the rows under the crotch are let down with it, so as many times more of them, or a row cuts the corner over him (in halves, so a hair of fullness changes nothing) */
     const mid = P => Math.abs(P[0]) < 0.16 && P[1] > yc ? [0, P[1], P[2]] : P;   // o.even: the two halves meet exactly in the middle
     const pieces = [], trims = [], sC = frac(yc, yH, topF(0));
     const yk = [yTop - 3, yTop - 7.5];
     for (const sgn of [1, -1]) {
       const s = sgn > 0 ? 'L' : 'R', side = sgn > 0 ? 'left' : 'right', ch = lowerChart(body, shell, legG, sgn);
       pieces.push({
-        id: 'front' + s, name: `Front leg, ${side}`, chart: ch, ...(o.even ? { push: mid } : {}), grain: 0.25, nu: o.smooth ? 56 : 22, nv: Math.round((o.smooth ? 60 : 34) * rowK),
-        B: u => [0.5 * u, hemQ(0.5 * u)], T: u => [0.5 * u, topF(0.5 * u)], L: lin([0, yH], [0, topF(0)]), R: lin([0.5, yH + cut], [0.5, topF(0.5)]),
+        id: 'front' + s, name: `Front leg, ${side}`, chart: ch, ...(o.even ? { push: mid } : {}), grain: 0.25, nu: o.smooth ? 56 : long ? 22 : 30, nv: Math.round((o.smooth ? 60 : 34) * rowK),
+        B: u => [0.5 * u, hemQ(0.5 * u)], T: u => [0.5 * u, topF(0.5 * u)], L: v => [0, inQ(lerp(yH, topF(0), v))], R: lin([0.5, yH + cut], [0.5, topF(0.5)]),
         segs: { inseam: ['L', 0, sC], rise: ['L', sC, 1], side: ['R', 0, 1], hem: ['B', 0, 1], waist: ['T', 0, 1] },
       });
       const yT = jeans ? yk : [yTop, yTop], sB = frac(yc, yH, yT[1]);
       pieces.push({
-        id: 'back' + s, name: `Back leg, ${side}`, chart: ch, ...(o.even ? { push: mid } : {}), grain: 0.75, nu: o.smooth ? 56 : 22, nv: Math.round((o.smooth ? 60 : 34) * rowK),
-        B: u => [0.5 + 0.5 * u, hemQ(0.5 + 0.5 * u)], T: lin([0.5, yT[0]], [1, yT[1]]), L: lin([0.5, yH + cut], [0.5, yT[0]]), R: lin([1, yH], [1, yT[1]]),
+        id: 'back' + s, name: `Back leg, ${side}`, chart: ch, ...(o.even ? { push: mid } : {}), grain: 0.75, nu: o.smooth ? 56 : long ? 22 : 30, nv: Math.round((o.smooth ? 60 : 34) * rowK),
+        B: u => [0.5 + 0.5 * u, hemQ(0.5 + 0.5 * u)], T: lin([0.5, yT[0]], [1, yT[1]]), L: lin([0.5, yH + cut], [0.5, yT[0]]), R: v => [1, inQ(lerp(yH, yT[1], v))],
         segs: { side: ['L', 0, 1], inseam: ['R', 0, sB], seat: ['R', sB, 1], hem: ['B', 0, 1], top: ['T', 0, 1] },
       });
       if (jeans) {
@@ -241,7 +249,7 @@
       }
       if (o.cuff) { const cH = o.hemBind ? 0.9 : 2.3; pieces.push({   /* o.hemBind: instead of a turn-up, a narrow binding in this fabric round the leg hem */
         id: 'cuff' + s, name: o.hemBind ? `Hem binding, ${side}` : `Turn-up cuff, ${side}`, chart: ch, grain: 0.5, nu: 36, nv: 2, layer: 1.1, ...(o.hemBind ? { fab: o.hemBind } : {}),
-        B: u => [u, hemQ(u) - 0.35], T: u => [u, hemQ(u) + cH], L: lin([0, yH - 0.35], [0, yH + cH]), R: lin([1, yH - 0.35], [1, yH + cH]),
+        B: u => [u, hemQ(u) - 0.35], T: u => [u, hemQ(u) + cH], L: lin([0, yIn - 0.35], [0, yIn + cH]), R: lin([1, yIn - 0.35], [1, yIn + cH]),
       }); }
     }
     const bandShell = SF.makeShell(body, { ease: e + 0.1, loose: 0 });
