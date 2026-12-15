@@ -980,7 +980,7 @@
         build: (b, f) => gloves(b, { name: 'Evening glove', arm: f.arm, fingers: [0.6, Infinity], thumb: [1.2, Infinity], ease: 0.12 }) },
       drivinggloves: { name: 'Tan leather driving gloves, open knuckles', cloth: 'nappa', print: 'solid', colour: '#9b6b40', thread: '#6e4a2a', stretch: [1.04, 1.02], usual: ['nappa', 'suede'],
         fit: [{ key: 'arm', label: 'Up the arm, above the wrist', min: 1, max: 8, def: 2.5, step: 0.5, unit: 'cm' }],
-        build: (b, f) => gloves(b, { name: 'Driving glove', arm: f.arm, top: phi => lerp(7.2, 10, smooth(-0.3, 0.3, Math.cos(phi))), fingers: [0.6, Infinity], thumb: [1.2, Infinity], ease: 0.15, leather: true, snap: true, openTop: true, snapColour: '#c9c9cc' }) },
+        build: (b, f) => gloves(b, { name: 'Driving glove', arm: f.arm, top: phi => lerp(7.2, 10.8, smooth(-0.3, 0.3, Math.cos(phi))), fingers: [0.6, Infinity], thumb: [1.2, Infinity], ease: 0.15, leather: true, snap: true, openTop: true, snapColour: '#c9c9cc' }) },
       gauntlets: { name: 'Brown leather gauntlets, flared cuff', cloth: 'nappa', print: 'solid', colour: '#5a3a24', thread: '#3a2416', stretch: [1.02, 1.01], usual: ['nappa', 'suede', 'canvas'],
         fit: [{ key: 'arm', label: 'Up the arm, above the wrist', min: 8, max: 24, def: 16, step: 1, unit: 'cm' }, { key: 'flare', label: 'Flare of the cuff', min: 0, max: 5, def: 3, step: 0.5, unit: 'cm' }],
         build: (b, f) => gloves(b, { name: 'Gauntlet', arm: f.arm, fingers: [0.6, Infinity], thumb: [1.2, Infinity], ease: 0.25, leather: true, cuff: 'raw', flare: up => f.flare * smooth(3, f.arm, up) }) },
@@ -995,7 +995,7 @@
         build: (b, f) => gloves(b, { name: 'Vinyl glove', arm: f.arm, fingers: [0.6, Infinity], thumb: [1.2, Infinity], ease: 0.08, machine: 'overlock4' }) },
       fingerlessgloves: { name: 'Black leather fingerless gloves, open knuckles', cloth: 'nappa', print: 'solid', colour: '#151517', thread: '#151517', stretch: [1.04, 1.02], usual: ['nappa', 'suede', 'mattcoat'],
         fit: [{ key: 'arm', label: 'Up the arm, above the wrist', min: 1, max: 10, def: 3, step: 0.5, unit: 'cm' }, { key: 'stub', label: 'Finger left on, from the knuckle', min: 1.5, max: 5, def: 3, step: 0.5, unit: 'cm' }],
-        build: (b, f) => gloves(b, { name: 'Fingerless glove', arm: f.arm, top: phi => lerp(7.2, 10, smooth(-0.3, 0.3, Math.cos(phi))), fingers: [0.6, 0.6 + f.stub], thumb: [1.2, 1.2 + f.stub + 0.6], ease: 0.15, leather: true, snap: true, openTop: true, cuff: 'raw', snapColour: '#9a9aa0' }) },
+        build: (b, f) => gloves(b, { name: 'Fingerless glove', arm: f.arm, top: phi => lerp(7.2, 10.8, smooth(-0.3, 0.3, Math.cos(phi))), fingers: [0.6, 0.6 + f.stub], thumb: [1.2, 1.2 + f.stub + 0.6], ease: 0.15, leather: true, snap: true, openTop: true, cuff: 'raw', snapColour: '#9a9aa0' }) },
       // The 1850s: the crinoline and the skirts over it, the chemise and pantalettes under them, the Bloomer costume of 1851, and the men's
       // frock coat, waistcoat, shirt and cravat, and trousers strapped under the foot.
       crinolinecage: { name: 'Crinoline cage, steel hoops on tapes', cloth: 'batiste', print: 'solid', colour: '#ece6d8', thread: '#d9d2c2', stretch: [1, 1], usual: ['batiste', 'canvas', 'poplin'],

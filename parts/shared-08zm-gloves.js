@@ -45,7 +45,7 @@
 
   // A glove on one hand. o:
   //   arm: how far up the arm it reaches, in cm above the wrist; top: where the hand part ends, in the hand's frame, at each bearing phi
-  //   (10 for a glove with fingers; mitten: on over the fingers, as a mitten); fingers: [from, to] of each finger, in cm of the hand's
+  //   (10.8 for a glove with fingers: a little past the knuckles, so it lies over the fingers' own pieces where they start; mitten: on over the fingers, as a mitten); fingers: [from, to] of each finger, in cm of the hand's
   //   frame along it (to: Infinity for the whole finger, closed at the tip), or null for none; thumb likewise;
   //   ease: how far off the skin, in cm; flare(t): more ease up the arm, t cm above the wrist; layer.
   function glovePieces(body, sgn, o) {
@@ -56,8 +56,9 @@
     const ray = (y, phi) => { const c = Math.cos(phi), s = Math.sin(phi), ox = 0.15, at = r => FF(ox + c * r, y, s * r) - off; let r = 7.5; while (r > 0.05 && at(r) > 0) r -= 0.12; let a = Math.max(0, r), b = r + 0.12; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (at(m) <= 0) a = m; else b = m; } return [ox + c * a, y, s * a]; };
     const arm = (phi, y) => { const t = Math.max(1, body.armLen + y * ky * kh), up = body.armLen - t, r = body.armR(t), ov = body.armOval(t), th = Math.atan2(H.s * Math.sin(phi) / ov[1], -Math.cos(phi) / ov[0]); return body.armPoint(sgn, th, t, r + ease + flare(up)); };
     const hand = (phi, y) => y < -1.6 ? arm(phi, y) : y > -0.8 ? put(ray(y, phi)) : lerp3(arm(phi, y), put(ray(y, phi)), smooth(-1.6, -0.8, y));
-    const yBot = -(o.arm ?? 2) / (ky * kh), a0 = -PI / 2, a1 = 1.5 * PI, top = o.top || (() => 10);
+    const yBot = -(o.arm ?? 2) / (ky * kh), a0 = -PI / 2, a1 = 1.5 * PI, top = o.top || (() => 10.8);
     pieces.push({ id: 'hand' + S, name: `${o.name || 'Glove'}, ${side} hand`, chart: { orient: sgn, face: sgn, f: memo(hand) }, grain: 0, nu: 48, nv: Math.max(30, Math.round((o.arm ?? 2) * 1.2) + 24), layer: o.layer || 0,
+      covers: { arm: o.arm ?? 2, whole: !o.openTop && (!!o.mitten || (!o.top && !!o.fingers && o.fingers[1] === Infinity && !!o.thumb && o.thumb[1] === Infinity)) },   /* for the page: how far up the arm it goes, and whether it closes over the whole hand */
       B: lin([a0, yBot], [a1, yBot]), T: fnp(a0, a1, top), L: lin([a0, yBot], [a0, top(a0)]), R: lin([a1, yBot], [a1, top(a1)]), segs: { cuff: ['B', 0, 1], top: ['T', 0, 1], sideA: ['L', 0, 1], sideB: ['R', 0, 1] } });
     // the fingers and the thumb: bearing psi round each, s along it from where it starts in the palm
     const names = ['index finger', 'middle finger', 'ring finger', 'little finger', 'thumb'], ids = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'];

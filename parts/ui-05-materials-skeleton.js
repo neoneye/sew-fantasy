@@ -264,6 +264,13 @@ const figFeet = {};   // per side: the drawn foot's own frame (footParts' at), f
 // The curl of a drawn hand. A hand in a new curl takes about a third of a second to build, so while the figure moves to a
 // new pose the hand keeps the curl it started with and takes the new one when the figure arrives.
 const handCurl = (k, sgn) => poseAnim ? (sgn < 0 && poseAnim.from[k + 'R'] !== undefined ? poseAnim.from[k + 'R'] : poseAnim.from[k]) : body.pose(k, sgn);
+// A mesh without its triangles that lie wholly above y (in its own frame); y null: as it is.
+function dropAbove(mesh, y) {
+  if (y === null) return mesh;
+  const P = mesh.geometry.attributes.position, I = mesh.geometry.index.array, keep = [];
+  for (let i = 0; i < I.length; i += 3) if (Math.min(P.getY(I[i]), P.getY(I[i + 1]), P.getY(I[i + 2])) < y) keep.push(I[i], I[i + 1], I[i + 2]);
+  mesh.geometry.setIndex(keep); return mesh;
+}
 function buildFigure() {
   bootTuck[1] = bootTuck[-1] = null;
   figure.traverse(o => { if (o.geometry && !o.userData.keepGeo) pendingDispose.push(o.geometry); }); figure.clear();
@@ -393,8 +400,12 @@ function buildFigure() {
       const tuck = slv && slv.spec.B && slv.spec.B(0)[1] > A1.tE + 6 ? Math.min(1.1, A1.be * 0.9) : 0;
       const armG = gridGeo(NA, 36, (u, v) => { const t = lerp(tJ, b.armLen - b.armCuff + 0.1, v); return b.armPoint(sgn, sgn > 0 ? TAU * u : -TAU * u, t, b.armR(t) - tuck * smooth(A1.tE - 7, A1.tE - 2, t) * (1 - smooth(A1.tE + 2, A1.tE + 7, t))); }, true); if (joinN) joinN.forEach((n, i) => armG.attributes.normal.setXYZ(i, ...n)); figure.add(new THREE.Mesh(armG, skin)) /* the hand brings the end of the forearm with it */;
       // the hand: wrist at the end of the arm, fingers on along it, the palm towards the body and the thumb forward
-      { const { kh, put, bend } = handPlace(b, sgn), hand = put(bend(smoothHand(yy => { const t = b.armLen + yy * kh, r = b.armR(t) / kh, o = b.armOval(t); return [r * o[0], r * o[1]]; }, b.armCuff / (HAND_CUFF * kh), handCurl('fingers', sgn), handCurl('fingerRing', sgn))));
-        figure.add(hand); const nails = buildNails(handCurl('fingers', sgn), handCurl('fingerRing', sgn)); if (nails) hand.add(bend(nails)); }   // the nails go with the hand, and bend at the wrist with it
+      // Under a glove that closes over the whole hand, of a cloth that cannot be seen through, the skin it covers is left out
+      // (from a little under its cuff): the glove is cut to a hand drawn a little slimmer than this one, and bent knuckles came through it.
+      { const { kh, put, bend } = handPlace(b, sgn), gl = garment && S.dress !== false && garment.byId && garment.byId['hand' + (sgn > 0 ? 'L' : 'R')], cov = gl && gl.spec.covers;
+        const under = cov && cov.whole && !fabTex(fabOf(gl.id)).userData.open ? -Math.max(0, cov.arm - 0.8) / kh : null;
+        const hand = put(bend(dropAbove(smoothHand(yy => { const t = b.armLen + yy * kh, r = b.armR(t) / kh, o = b.armOval(t); return [r * o[0], r * o[1]]; }, b.armCuff / (HAND_CUFF * kh), handCurl('fingers', sgn), handCurl('fingerRing', sgn)), under)));
+        figure.add(hand); const nails = under === null && buildNails(handCurl('fingers', sgn), handCurl('fingerRing', sgn)); if (nails) hand.add(bend(nails)); }   // the nails go with the hand, and bend at the wrist with it
       { const br = buildBracelet(b, sgn); if (br) figure.add(br); }   // a bracelet, round the arm above the wrist
     }
     const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.userData.head = true; head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
