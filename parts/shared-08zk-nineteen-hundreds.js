@@ -9,11 +9,12 @@
   }
 
   // Shirtwaist: the white blouse of the Gibson girl, the shirt cut in embroidered lawn, with a narrow black ribbon tied in a bow under the collar
-  function shirtwaistbow(body, fit) {
-    const g = shirt(body, fit), y = body.y, sh = SF.makeShell(body, { ease: fit.ease + 0.5, loose: 0 }), q0 = y.neck - 1.4, z0 = sh(0, q0)[2] + 0.7, RIB = { cloth: 'satin', print: 'solid', colour: '#141416' };
-    const bw = tapeBow('bow', 'Bow at the collar', [0, q0, z0], 0.8, 3.2, 9, 1.1, q => sh(0, q)[2] + 0.5 - z0).map(p => ({ ...p, fab: RIB }));
+  // o: a wider bow for a cravat (w its width, loop and tail their lengths)
+  function shirtwaistbow(body, fit, o = {}) {
+    const g = shirt(body, fit), y = body.y, sh = SF.makeShell(body, { ease: fit.ease + 0.5, loose: 0 }), q0 = y.neck - (o.down ?? 1.4), z0 = sh(0, q0)[2] + 0.7, RIB = { cloth: 'satin', print: 'solid', colour: '#141416' };
+    const bw = tapeBow('bow', o.cravat ? 'Cravat' : 'Bow at the collar', [0, q0, z0], o.w ?? 0.8, o.loop ?? 3.2, o.tail ?? 9, o.spread ?? 1.1, q => sh(0, q)[2] + 0.5 - z0).map(p => ({ ...p, fab: RIB }));
     g.pieces.push(...bw);
-    g.ops.push({ name: 'Tie the ribbon', machine: null, seam: 'button', bring: bw.map(p => p.id), note: 'A narrow black silk ribbon, passed round the neck under the collar and tied in a bow in front, its ends left long.' });
+    g.ops.push({ name: o.cravat ? 'Tie the cravat' : 'Tie the ribbon', machine: null, seam: 'button', bring: bw.map(p => p.id), note: o.cravat ? 'A long strip of black silk, folded lengthwise, wrapped twice round the high collar and tied in a wide flat bow in front.' : 'A narrow black silk ribbon, passed round the neck under the collar and tied in a bow in front, its ends left long.' });
     return g;
   }
 
