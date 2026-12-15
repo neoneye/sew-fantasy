@@ -119,20 +119,7 @@
   // down round the ankles. Three garments and a belt in one; each keeps its own pieces and its own steps.
   function aerobics(body, fit) {
     const y = body.y, TIGHTS = { cloth: 'spandex', print: 'solid', colour: '#2a8fd6' }, WARM = { cloth: 'ribknit', print: 'solid', colour: '#f2d21f' }, BELT = { cloth: 'shinyribbon', print: 'solid', colour: '#f2d21f' };
-    const thong = clamp((fit.thong || 0) / 100, 0, 1);
-    // fit.thong: how much of the seat the back leaves bare, from none (the cut as it was) to a thong. The back's leg opening is
-    // drawn in towards the middle: from the crotch seam up to about 40 % of the way to the leg line it is a strip a few cm
-    // wide down the centre back, widening a little as it goes up; above that its edges run up and out over the seat to the
-    // sides in a V, to where Leg cut height puts the leg line. In between, the cut is that much of the way from the full back
-    // to the thong. At the crotch seam itself the back keeps its width, to meet the front.
-    const openings = (b, shell, yLeg) => {
-      const c = b.y.crotch, base = b.pelvicFit ? aerobicsOpenings(b, shell, yLeg) : { front: legCurve(b, shell, c, yLeg, 2.3), back: legCurve(b, shell, c, yLeg, 0.85) };
-      if (!thong) return base;
-      const yK = c - SWIM_U, yS = lerp(c, yLeg, 0.4), strip = q => angOut(shell, q, lerp(1, 2.2, smooth(c, yS, q)), true), aS = strip(yS);
-      const cut = q => q <= yS ? strip(q) : lerp(aS, PI / 2, Math.pow((q - yS) / (yLeg - yS), 1.25));   /* the V, rounding into the strip at its foot */
-      return { front: base.front, back: q => { const a = base.back(q); return q >= yLeg ? a : lerp(a, Math.min(a, cut(q)), thong * smooth(yK, c, q)); } };
-    };
-    const top = swimsuit(body, { leg: fit.leg, neck: fit.neck, back: fit.back, zip: 0 }, { openings: body.pelvicFit || thong ? openings : null }), low = hosiery(body, { rise: 1 }, { tights: true });
+    const top = swimsuit(body, { leg: fit.leg, neck: fit.neck, back: fit.back, thong: fit.thong, zip: 0 }, { openings: body.pelvicFit ? aerobicsOpenings : null }), low = hosiery(body, { rise: 1 }, { tights: true });
     if (body.pelvicFit) fitAerobics(body, top, low);
     for (const p of low.pieces) { p.fab = TIGHTS; p.name = p.id === 'band' ? 'Waist elastic of the tights' : 'Tights: ' + p.name.toLowerCase(); }
     for (const p of top.pieces) { p.layer = (p.layer || 0) + 0.3; }   /* the leotard lies over the tights */
@@ -226,7 +213,7 @@
   // Leotard over cycling shorts: a zebra leotard cut high on the hip, worn over close black shorts to the thigh, with white socks
   // pushed down round the ankles and a neon bum bag.
   function leotardshorts(body, fit) {
-    const y = body.y, top = swimsuit(body, { leg: fit.leg, neck: fit.neck, back: fit.back, zip: 0 });
+    const y = body.y, top = swimsuit(body, { leg: fit.leg, neck: fit.neck, back: fit.back, thong: fit.thong, zip: 0 });
     for (const p of top.pieces) p.layer = (p.layer || 0) + 0.3;
     const g = wornOver(top, trousers(body, { length: fit.shorts, rise: 1, ease: 0.4 }, { knit: true, high: true, close: true }), { cloth: 'spandex', print: 'solid', colour: '#15151a' }, 'shorts');
     const socks = slouchTubes(body, 'sock', 'Slouch sock', y.ankle - 1, y.ankle + 15, { cloth: 'ribknit', print: 'solid', colour: '#f3f1ea' }, 2.2); g.pieces.push(...socks);

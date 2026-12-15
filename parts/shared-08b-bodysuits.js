@@ -77,7 +77,7 @@
     const pair = (id, name, back, d) => { for (const s of ['L', 'R']) pieces.push({ chart: tc, nu: 12, nv: 34, ...place(s, back, d), id: id + s, name: `${name}, ${s === 'L' ? 'left' : 'right'}` }); };
     // one quarter of the suit, front or back: every line of it as a function of height, in angle from the centre
     const quarter = (back, expo, neck, fL, fW) => {
-      const lc = legCurve(body, shell, y.crotch, yLeg, expo), yN = neck(aN), xN = shell(back ? PI - aN : aN, yN)[0], xU = wide(yU), t0 = lc(yK);
+      const lc = back ? thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, expo), fit.thong) : legCurve(body, shell, y.crotch, yLeg, expo), yN = neck(aN), xN = shell(back ? PI - aN : aN, yN)[0], xU = wide(yU), t0 = lc(yK);
       // the armhole: from the collar down and out to the underarm, as seen from in front, hollowed a little
       const xE = q => lerp(xU, xN, Math.pow(frac(q, yU, yN), 0.86)), E = q => angOut(shell, q, xE(q), back);
       const slope = q => Math.hypot(1, (xE(q + 0.5) - xE(q - 0.5))), xI = q => Math.max(1.2, xE(q) - lerp(1, 0.78, frac(q, yU, yN)) * bw * slope(q)), I = q => angOut(shell, q, xI(q), back);

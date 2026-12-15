@@ -20,7 +20,7 @@
   function halterbody(body, fit) {
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body);
     const yK = y.crotch - SWIM_U, yW = y.waist + 1, yLeg = Math.min(y.hip + fit.leg, yW - 1.5), yB = Math.min(yW + fit.back, y.armpit - 5), yTp = lerp(y.armpit, y.shoulder, 0.9);
-    const lcF = legCurve(body, shell, y.crotch, yLeg, 2.3), lcB = legCurve(body, shell, y.crotch, yLeg, 0.85), t0 = lcF(yK);
+    const lcF = legCurve(body, shell, y.crotch, yLeg, 2.3), lcB = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, 0.85), fit.thong), t0 = lcF(yK);
     const xi = body.neckR * 0.95, tI = angX(shell, yTp, xi), tO = angX(shell, yTp, xi + 4.4);
     const fl = (a, b) => [frac(a, yK, yW), frac(b, yK, yW)], fb = (a, b) => [frac(a, yK, yB), frac(b, yK, yB)], fu = (a, b) => [frac(a, yW, yTp), frac(b, yW, yTp)];
     const sideF = fnq(lcF, yK, yW), sideB = fnq(q => PI - lcB(q), yK, yB);

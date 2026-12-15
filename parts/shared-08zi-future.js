@@ -27,7 +27,7 @@
 
   // A clear raincoat with its hood, over a black wet-look bodysuit with a stand collar: what shows through the coat is part of the look
   function clearmac(body, fit) {
-    return outfit(body, [['rashsuit', { leg: 9, neck: 3, sleeve: 70, zip: 0 }, { build: standTop, fab: { cloth: 'vinyl', print: 'solid', colour: '#0d0d10' }, word: 'bodysuit', tag: 'body' }],
+    return outfit(body, [['rashsuit', { leg: 9, neck: 3, sleeve: 70, zip: 0, thong: fit.thong }, { build: standTop, fab: { cloth: 'vinyl', print: 'solid', colour: '#0d0d10' }, word: 'bodysuit', tag: 'body' }],
       ['raincoat', { length: fit.length, flare: fit.flare, ease: fit.ease }]]);
   }
   // A suit for the boardroom of a company that owns the city: a double-breasted jacket with the shoulders padded far out, trousers

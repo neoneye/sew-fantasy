@@ -8,7 +8,7 @@
     const yK = y.crotch - SWIM_U, yW = y.waist, hS = o.sideSeam ? 2.2 : 0, yLeg = Math.min(y.hip + fit.leg, yW - 3), yBk = yLeg + (hS || 3.5),   /* o.sideSeam: front and back both taper to the side and meet there in a short seam, hS cm long, with no tie between them */
     yR = y.bust - 1, yU2 = y.under + 0.5, yV = o.vee ? yR + 0.6 : o.plunge ? yW + 3 : y.under + 1.2, k0 = o.vee ? yBk - 1.5 : o.gap ? yLeg - 1 : yW - (o.keyLow ?? 2), k1 = o.vee ? yR : o.plunge ? yW + 1.5 : y.under - 1.2, nk = o.keyhole === 2 ? 2 : 1;   /* o.plunge: the neckline opens right down to the waist; o.keyhole: 2 = two openings, one above the other */
     const at = o.tall ?? clamp((y.bust + 9.5 - y.armpit) / (y.shoulder - y.armpit), 0.05, 0.7), ST = strapTop(body, shell, y.armpit - 3, { at, x: 0.5, w: 1 })   /* o.tall: the cups are long triangles that run up to the shoulders, so only a short tie is left */, yA = ST.yA, tO = ST.tF, tI = Math.max(0.1, tO - 0.14);
-    const lcF = legCurve(body, shell, y.crotch, yLeg, 2.3), lcB = legCurve(body, shell, y.crotch, yLeg, 0.85), t0 = lcF(yK), wHip = hS ? H : 1.12, wW = fit.waist / 100, cO = bt + 0.5;
+    const lcF = legCurve(body, shell, y.crotch, yLeg, 2.3), lcB = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, 0.85), fit.thong), t0 = lcF(yK), wHip = hS ? H : 1.12, wW = fit.waist / 100, cO = bt + 0.5;
     // o.vee: the front is a V. A narrow strip rises from the crotch to a point at the chain; there it splits into two
     // bands that run up and out to the sides of the bust, leaving the belly bare between them. Each band turns into
     // a cup whose lower edge climbs back to the middle, where a ring joins the two cups.
@@ -181,6 +181,19 @@
     };
   }
 
+  // The back's leg opening cut away towards a thong (fit.thong, Seat cut away: 0, the opening lc as it is, to 100, a thong).
+  // lc gives, at each height, how far round from the centre back the back reaches. At 100 the back is a strip down the
+  // centre back from the crotch seam up to 40 % of the way to the leg line, 2 cm wide at the bottom of the seat and 4.4 cm
+  // at its top, and above that its edges run up and out over the seat to the sides in a V, to the leg line at yLeg. In
+  // between, the cut is that much of the way from lc to the thong. At the crotch seam the back keeps its width, to meet the
+  // front, and above the leg line nothing changes.
+  function thongCut(body, shell, yLeg, lc, thong) {
+    const k = clamp((thong || 0) / 100, 0, 1); if (!k) return lc;
+    const c = body.y.crotch, yK = c - SWIM_U, yS = lerp(c, yLeg, 0.4), strip = q => angOut(shell, q, lerp(1, 2.2, smooth(c, yS, q)), true), aS = strip(yS);
+    const cut = q => q <= yS ? strip(q) : lerp(aS, PI / 2, Math.pow((q - yS) / (yLeg - yS), 1.25));   /* the V, rounding into the strip at its foot */
+    return q => { const a = lc(q); return q >= yLeg ? a : lerp(a, Math.min(a, cut(q)), k * smooth(yK, c, q)); };
+  }
+
   // Optional zip down the centre front or the centre back of a swimsuit (fit.zip: 0 none, 1 front, 2 back).
   // The panel is slashed from the neckline and the zip set into the slash. Returns the zip piece and its operation.
   function swimZip(which, body, shell, ynF, ynB, yK, yMin = -1e9) {
@@ -314,7 +327,7 @@
     const yK = y.crotch - SWIM_U, yLeg = y.hip + fit.leg, yU = y.armpit - 3, ST = strapTop(body, shell, yU, o.st), yT = ST.yA, yS = yT, rise = lerp(y.shoulder, y.neck, 0.68) - yT;
     const openings = o.openings && o.openings(body, shell, yLeg);
     const lcF = openings ? openings.front : legCurve(body, shell, y.crotch, yLeg, o.legF || 2.3);
-    const lcB = openings ? openings.back : legCurve(body, shell, y.crotch, yLeg, 0.85);
+    const lcB = thongCut(body, shell, yLeg, openings ? openings.back : legCurve(body, shell, y.crotch, yLeg, 0.85), fit.thong);
     const nF = ST.neckF(Math.max(1.5, fit.neck - rise)), nB = ST.neckB(Math.max(1.5, fit.back - rise)), ynF = o.neck ? o.neck(ST, shell, fit) : (th => nF(th)), ynB = th => nB(th - PI);
     const fr = (a, b) => [frac(a, yK, yT), frac(b, yK, yT)];
     const segs = { legR: ['L', ...fr(yK, yLeg)], sideR: ['L', ...fr(yLeg, yU)], armR: ['L', ...fr(yU, yS)], legL: ['R', ...fr(yK, yLeg)], sideL: ['R', ...fr(yLeg, yU)], armL: ['R', ...fr(yU, yS)], crotch: ['B', 0, 1], neck: ['T', 0, 1] };
@@ -427,7 +440,7 @@
       ring = o.neckOut !== undefined ? ringNeck(body, shell, o.neckOut, yN, fit.neck, o.collar ? 0.3 : 1.6) : null,
       yT = ring ? ring.qS : yN, sc = o.sleeveless ? roundScoop(0.44, yU, yS) : sleeveScoop(body, shell, 0.4, yU, yS);   /* sleeveless: the opening ends at the shoulder tip; higher up the body narrows and pinches it to a point */
     const cut = o.cutIn ? cutArm(body, shell, o.cutIn, yU, yK, yT) : null, yA = cut ? cut.qc : yS, scF = cut ? cut.F : sc, scB = cut ? cut.B : sc;
-    const lcF = legCurve(body, shell, y.crotch, yLeg, o.legF || 2.3, !!o.legRound), lcB = legCurve(body, shell, y.crotch, yLeg, 0.85, !!o.legRound), nF1 = ring ? ring.at : neckFn(yT, fit.neck, 1.5), nB1 = ring ? ring.at : neckFn(yT, 1.6, 2);
+    const lcF = legCurve(body, shell, y.crotch, yLeg, o.legF || 2.3, !!o.legRound), lcB = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, 0.85, !!o.legRound), fit.thong), nF1 = ring ? ring.at : neckFn(yT, fit.neck, 1.5), nB1 = ring ? ring.at : neckFn(yT, 1.6, 2);
     // o.one: on the sleeve's side the shoulder seam is short. It ends at yTR, part of the way from the shoulder tip
     // to the neck, and both the front and the back neck edge run to that point.
     const yTR = o.one ? lerp(y.shoulder, y.neck, 0.5) : yT;   /* the neck hole ends half way out along the shoulder, leaving the top of the shoulder beside the neck bare */
@@ -543,7 +556,7 @@
   function cutoutsuit(body, fit, o = {}) {   // o.oval: one oval opening over the belly, and a zip from the neck down to it
     const y = body.y, H = PI / 2, { shell, chart: tc } = swimChart(body);
     const yK = y.crotch - SWIM_U, yLeg = y.hip + fit.leg, yU = y.armpit - (o.oval ? 3.5 : 3), yT = o.oval ? y.neck - 0.3 : y.neck - 0.4, yS = o.oval ? lerp(y.shoulder, yT, 0.48) /* the armhole is cut in over the top of the shoulder, about half way to the neck, so the shoulder tip is bare */ : y.shoulder + 0.4 /* o.oval: the neck hole is wider, its side a little way out along the shoulder, which leaves room for a round hole */, sc = o.oval ? (q => { if (q <= yU || q >= yS) return 0; const t = (q - yU) / (yS - yU); return lerp(0.42, 0.72, smooth(0.25, 0.9, t)) * Math.pow(1 - Math.pow(Math.abs(2 * t - 1), 2.3), 1 / 2.3); }) /* wider in its upper half, where it takes the cap of the shoulder with it */ : scoop(0.5, yU, yS);   /* o.oval: round armholes that end at the shoulder tip; carried higher, the body narrows and pinches the opening to a point */
-    const lcF = legCurve(body, shell, y.crotch, yLeg, 2.3, !!o.oval), lcB = legCurve(body, shell, y.crotch, yLeg, 0.85, !!o.oval), nF0 = neckFn(yT, o.oval ? 3.3 : 3.6, 1.6), nB0 = neckFn(yT, fit.back, 2.2); let ynF = nF0, ynB = nB0;
+    const lcF = legCurve(body, shell, y.crotch, yLeg, 2.3, !!o.oval), lcB = thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, 0.85, !!o.oval), fit.thong), nF0 = neckFn(yT, o.oval ? 3.3 : 3.6, 1.6), nB0 = neckFn(yT, fit.back, 2.2); let ynF = nF0, ynB = nB0;
     // o.oval: a round neck hole close round the base of the neck. A neckline drawn by height alone stays near the top
     // of the shoulder for a long way round and runs out along it to a point. A round neckline lies nearly in one
     // plane: here the front edge is the body cut by a plane through the two side points (right beside the neck) that

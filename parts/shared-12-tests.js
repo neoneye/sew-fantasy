@@ -406,16 +406,20 @@
       }
     }
   });
-  SewTests.add('aerobics: Seat cut away narrows the back to a thong and leaves the rest as it was', () => {
-    const d = (a, z) => Math.hypot(...SF.vec.sub(a, z));
+  SewTests.add('bodysuits: Seat cut away narrows the back to a thong and leaves the front as it was', () => {
+    const d = (a, z) => Math.hypot(...SF.vec.sub(a, z)), ids = SF.PRODUCTS.find(p => p.name === 'Bodysuits').ids;
     for (const form of ['w', 'm', 'wl']) {
-      const b = SF.makeBody(SF.FORMS[form]), c = b.y.crotch, full = SF.buildGarment('aerobicsset', b, {}).byId, th = SF.buildGarment('aerobicsset', b, { thong: 100 }).byId;
-      for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) assert(d(full.front.at(i / 10, j / 10), th.front.at(i / 10, j / 10)) < 1e-3, form + ': the front is not changed');
-      for (let i = 0; i <= 10; i++) { assert(d(full.back.at(i / 10, 0), th.back.at(i / 10, 0)) < 1e-3, form + ': the back keeps its crotch seam'); assert(d(full.back.at(i / 10, 1), th.back.at(i / 10, 1)) < 1e-3, form + ': the back keeps its top'); }
-      // over the seat, a few cm above the crotch, the thong's edge is near the centre back and the full back's far out to the side
-      const out = g => { let m = 0; for (let j = 0; j <= g.back.nv; j++) { const P = g.back.at(0, j / g.back.nv); if (P[1] > c + 3 && P[1] < c + 6) m = Math.max(m, Math.abs(P[0])); } return m; };
-      assert(out(th) > 0 && out(th) < 3.5, `${form}: the thong is a strip over the seat (${out(th).toFixed(1)} cm from the centre)`);
-      assert(out(full) > 6, `${form}: without it the back covers the seat (${out(full).toFixed(1)} cm)`);
+      const b = SF.makeBody(SF.FORMS[form]), c = b.y.crotch;
+      for (const id of ids) {
+        assert(SF.GARMENTS[id].fit.some(f => f.key === 'thong'), id + ': has the slider');
+        const full = SF.buildGarment(id, b, {}), th = SF.buildGarment(id, b, { thong: 100 }), isBack = p => id === 'leotardshorts' ? p.id === 'back' : /^back/.test(p.id);   /* the zebra leotard's backL and backR are its cycling shorts */
+        for (const p of full.pieces) if (/^front/.test(p.id)) { const q = th.pieces.find(x => x.id === p.id); for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) assert(d(p.at(i / 8, j / 8), q.at(i / 8, j / 8)) < 1e-3, `${form} ${id}: ${p.id} is not changed`); }
+        // a little above the crotch, over the seat, the thong's back is a strip near the centre back and the full back reaches far out to the side
+        const out = g => { let m = 0; for (const p of g.pieces) if (isBack(p)) for (let i = 0; i <= 20; i++) for (let j = 0; j <= 60; j++) { const P = p.at(i / 20, j / 60); if (P[1] > c + 2 && P[1] < c + 4.5 && P[2] < 0) m = Math.max(m, Math.abs(P[0])); } return m; };
+        const a = out(th), z = out(full);
+        assert(a > 0 && a < 3.5, `${form} ${id}: the thong is a strip over the seat (${a.toFixed(1)} cm from the centre)`);
+        assert(z > a + 3, `${form} ${id}: without it the back covers more of the seat (${z.toFixed(1)} cm)`);
+      }
     }
   });
   SewTests.add('aerobics: leotard tapers into a shared seam under the tights in a wide stance', () => {

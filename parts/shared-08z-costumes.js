@@ -180,7 +180,7 @@
   // where the two meet, and a long panel of the mesh hanging in front and behind, the front one with lace down its middle.
   function meshlace(body, fit) {
     const y = body.y, VINYL = { cloth: 'vinyl', print: 'solid', colour: '#0e0e10' }, LACE = { cloth: 'satin', print: 'guipure', colour: '#0d0d0f' }, yW = y.under - 1.5;
-    const g = cutoutsuit(body, { leg: fit.leg, open: 62, back: fit.back }, { oval: true, ovalB: y.under + 0.6, ovalN: y.bust + 5.5 });
+    const g = cutoutsuit(body, { leg: fit.leg, open: 62, back: fit.back, thong: fit.thong }, { oval: true, ovalB: y.under + 0.6, ovalN: y.bust + 5.5 });
     const { shell } = swimChart(body), P = id => g.pieces.find(p => p.id === id);
     dropParts(g, ['zip']); g.ops = g.ops.filter(q => !/front zip/i.test(q.name));
     // the vinyl top and the mesh body: each piece cut across under the bust
