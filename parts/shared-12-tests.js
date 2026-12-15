@@ -425,7 +425,7 @@
   });
   SewTests.add('thong: Seat cut away narrows the back to a thong and leaves the front as it was', () => {
     const d = (a, z) => Math.hypot(...SF.vec.sub(a, z)), ids = Object.keys(SF.GARMENTS).filter(id => SF.GARMENTS[id].fit.some(f => f.key === 'thong'));
-    for (const name of ['Swimsuits', 'Monokinis', 'Bikinis', 'Bodysuits']) for (const id of SF.PRODUCTS.find(p => p.name === name).ids) assert(ids.includes(id) || ['wetsuit', 'pythongold'].includes(id), `${name}: ${id} has the slider`);   /* the wetsuit has legs, the python suit is a thong already */
+    for (const name of ['Swimsuits', 'Monokinis', 'Bikinis', 'Bodysuits']) for (const id of SF.PRODUCTS.find(p => p.name === name).ids) assert(ids.includes(id) || ['wetsuit', 'pythongold', 'bathingdress', 'stripebathing'].includes(id), `${name}: ${id} has the slider`);   /* the wetsuit, the bathing dress's bloomers and the striped bathing suit have legs, the python suit is a thong already */
     for (const id of ['tulleteddy', 'heartset', 'meshbrief', 'lacehalter', 'redfoilbody', 'sequinbody']) assert(ids.includes(id), id + ' has the slider');
     // the back pieces: the zebra leotard's backL and backR are its cycling shorts, the racer backs' seat panels are its back
     const isBack = (id, p) => id === 'leotardshorts' ? p.id === 'back' : /^(back|botB|briefB|seat)/.test(p.id);

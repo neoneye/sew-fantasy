@@ -27,16 +27,16 @@
 
   // Two garments worn together must not share an id: prefixIds(g, 'tee') renames every piece and trim of g (front becomes teeFront),
   // and every step's references to them.
-  function prefixIds(g, pre) {
+  function prefixIds(g, pre, keep = []) {   // keep: ids left as they are (the audit knows a waistband, a collar or a cuff by its id)
     const map = new Map(), nm = id => pre + id[0].toUpperCase() + id.slice(1);
-    for (const p of g.pieces) { map.set(p.id, nm(p.id)); p.id = nm(p.id); }
+    for (const p of g.pieces) { if (keep.includes(p.id)) continue; map.set(p.id, nm(p.id)); p.id = nm(p.id); }
     for (const t of g.trims || []) { map.set(t.id, nm(t.id)); t.id = nm(t.id); }
     for (const t of g.trims || []) if (map.has(t.host)) t.host = map.get(t.host);
     const one = s => { const [id, ...r] = s.split('.'); return [map.get(id) || id, ...r].join('.'); }, many = s => s.split('+').map(one).join('+'), head = a => { a[0] = map.get(a[0]) || a[0]; };
     for (const q of g.ops) {
       if (q.bring) q.bring = q.bring.map(one);
       if (q.caught) q.caught = q.caught.map(many);
-      if (q.stitch) for (const s of q.stitch) s.e = many(s.e);
+      if (q.stitch) for (const s of q.stitch) if (s.e) s.e = many(s.e);
       if (q.joins) for (const j of q.joins) for (const side of [j.a, j.b]) side.forEach(head);
       for (const k of ['tacks', 'holes']) if (q[k]) q[k].forEach(head);
     }
@@ -91,14 +91,18 @@
 
   // Ringer tee: a small close T-shirt with a band of another colour round the neck and round each sleeve
   function ringertee(body, fit) {
-    const g = captee(body, { ...fit, rise: 0 }), RING = { cloth: 'finerib', print: 'solid', colour: ['#c8202c', '#1f2c5c', '#2e7d4f'][fit.ring | 0] }, bands = [];
+    return ringBands(captee(body, { ...fit, rise: 0 }), body, { cloth: 'finerib', print: 'solid', colour: ['#c8202c', '#1f2c5c', '#2e7d4f'][fit.ring | 0] }, 'A ringer has no turned hem on its sleeves.');
+  }
+  // the neck band and a band round the end of each sleeve of a captee in another colour
+  function ringBands(g, body, RING, why) {
+    const bands = [];
     g.pieces.find(p => p.id === 'neckBand').fab = RING;
     for (const sgn of [1, -1]) {
       const s = sgn > 0 ? 'L' : 'R', cap = g.pieces.find(p => p.id === 'cap' + s); let tH = Infinity; for (let i = 0; i <= 40; i++) tH = Math.min(tH, cap.B(i / 40)[1]);
       const band = cuffRing(body, sgn, 'ringBand', 'Sleeve band', tH - 0.3, tH + 1.6, t => body.armR(clamp(t, 0, body.armLen)) + 0.9, { fab: RING, nv: 6, on: { f: cap.chart.f, t: tH } }); g.pieces.push(band); bands.push(band.id);
     }
     const hem = g.ops.find(q => /^Hem/.test(q.name)); hem.name = 'Hem the shirt'; hem.stitch = hem.stitch.filter(t => !/^cap/.test(t.e));
-    g.ops.splice(g.ops.indexOf(hem), 0, { name: 'Attach the sleeve bands', machine: 'overlock4', seam: 'superimposed', bring: bands, joins: ['L', 'R'].flatMap(s => [J(`ringBand${s}.l`, `ringBand${s}.r`, 0.2), J(`ringBand${s}.t`, `cap${s}.wrist`, 1)]), note: 'A strip of rib in the colour of the neck band, joined into a ring, folded double and stretched on round the end of each sleeve, edges level. A ringer has no turned hem on its sleeves.' });
+    g.ops.splice(g.ops.indexOf(hem), 0, { name: 'Attach the sleeve bands', machine: 'overlock4', seam: 'superimposed', bring: bands, joins: ['L', 'R'].flatMap(s => [J(`ringBand${s}.l`, `ringBand${s}.r`, 0.2), J(`ringBand${s}.t`, `cap${s}.wrist`, 1)]), note: 'A strip of rib in the colour of the neck band, joined into a ring, folded double and stretched on round the end of each sleeve, edges level. ' + why });
     return g;
   }
 

@@ -942,6 +942,28 @@
       bandagedress: { name: 'Red bandage dress, strapless', cloth: 'ponte', print: 'solid', colour: '#b3142a', thread: '#9c1125', stretch: [0.92, 0.95], usual: ['ponte', 'spandex', 'jersey'],
         fit: [{ key: 'length', label: 'Hem, below the waist', min: 28, max: 62, def: 40, step: 1, unit: 'cm' }, { key: 'top', label: 'Top edge, above the bust point', min: 2, max: 9, def: 5, step: 0.5, unit: 'cm' }, { key: 'band', label: 'Width of the bands', min: 4, max: 10, def: 6.5, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0, max: 1, def: 0.2, step: 0.05, unit: 'cm' }],
         build: bandage },
+      // The 1900s: the shirtwaist and walking skirt of the Gibson girl, the white cotton underclothes under them, a tea gown, bathing in wool, and
+      // the men's tweed Norfolk suit, sack suit and the linen duster worn in an open motor car.
+      shirtwaist1900: { ...like('stripedshirt', { name: 'White lawn shirtwaist, black ribbon bow', cloth: 'batiste', print: 'solid', colour: '#f6f4ee', thread: '#e8e4dc', usual: ['batiste', 'voile', 'poplin', 'linen'], defs: { length: -8, ease: 3.2 } }), build: shirtwaistbow },
+      walkingskirt: { name: 'Navy serge walking skirt, ankle length', cloth: 'gabardine', print: 'solid', colour: '#1f2a44', thread: '#1a2338', stretch: [1.02, 1.03], usual: ['gabardine', 'flannel', 'melton', 'doublewool'],
+        fit: [{ key: 'length', label: 'Length below the waistband', min: 60, max: 110, def: 110, step: 1, unit: 'cm' }, { key: 'flare', label: 'Flare', min: 10, max: 80, def: 30, step: 1, unit: '%' }, { key: 'rise', label: 'Top edge, from the natural waist', min: -4, max: 4, def: 1, step: 0.5, unit: 'cm' }],
+        build: (b, f) => longSkirt(b, f, { band: 6, maxi: true }) },
+      petticoat: { name: 'White cotton petticoat, two flounces', cloth: 'batiste', print: 'solid', colour: '#f6f3ec', thread: '#e6e1d6', stretch: [1.04, 1.05], usual: ['batiste', 'poplin', 'linen', 'voile'],
+        fit: [{ key: 'length', label: 'Length below the waistband', min: 60, max: 110, def: 110, step: 1, unit: 'cm' }, { key: 'flare', label: 'Flare', min: 10, max: 90, def: 30, step: 1, unit: '%' }, { key: 'rise', label: 'Top edge, from the natural waist', min: -4, max: 4, def: 0, step: 0.5, unit: 'cm' }],
+        build: (b, f) => longSkirt(b, f, { band: 3, maxi: true, tiers: 2, waves: 12 }, 0.8) },
+      drawers1900: { name: 'White cotton drawers, lace at the knee', cloth: 'batiste', print: 'solid', colour: '#f5f2ea', thread: '#e6e1d6', stretch: [1.06, 1.06], usual: ['batiste', 'poplin', 'linen', 'flannel'],
+        fit: [{ key: 'length', label: 'Inside leg', min: 18, max: 48, def: 31, step: 1, unit: 'cm' }, { key: 'width', label: 'Leg width (round the leg)', min: 56, max: 100, def: 70, step: 1, unit: 'cm' }, { key: 'lace', label: 'Width of the lace', min: 2, max: 9, def: 5.5, step: 0.5, unit: 'cm' }],
+        build: drawers },
+      teagown: like('silkgown', { name: 'White lawn tea gown, ruffled V', cloth: 'batiste', print: 'solid', colour: '#f5f2ea', thread: '#e6e1d6', usual: ['batiste', 'voile', 'crepe', 'chiffon'], defs: { length: 34 } }),
+      bathingdress: { name: 'Navy wool bathing dress over bloomers, white bands', cloth: 'jersey', print: 'solid', colour: '#1d2747', thread: '#1d2747', stretch: [0.92, 0.95], usual: ['jersey', 'finerib', 'stockinette'],
+        fit: [{ key: 'length', label: 'Skirt, below the waist', min: 20, max: 50, def: 36, step: 1, unit: 'cm' }, { key: 'flare', label: 'Skirt flare', min: 10, max: 60, def: 24, step: 1, unit: '%' }, { key: 'legs', label: 'Bloomers, inside leg', min: 16, max: 40, def: 30, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length, under the arm', min: 1, max: 10, def: 5, step: 0.5, unit: 'cm' }, { key: 'neck', label: 'Neckline depth', min: 1, max: 12, def: 6, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.6, max: 3, def: 1.6, step: 0.1, unit: 'cm' }],
+        build: bathingdress },
+      stripebathing: like('pinkromper', { name: 'Striped wool bathing suit, knee legs', cloth: 'jersey', print: 'breton', colour: '#1f2c5c', thread: '#1f2c5c', stretch: [0.9, 0.95], usual: ['jersey', 'finerib', 'tricot'], defs: { length: 40, sleeve: 18 } }),
+      norfolksuit: { name: 'Tweed belted jacket and knickerbockers, wool socks', cloth: 'herringbone', print: 'solid', colour: '#5a4c3a', thread: '#433829', stretch: [1.04, 1.05], usual: ['herringbone', 'flannel', 'melton', 'corduroy'],
+        fit: [{ key: 'length', label: 'Jacket, below the waist', min: 8, max: 26, def: 18, step: 1, unit: 'cm' }, { key: 'legs', label: 'Knickerbockers, below the knee', min: 0, max: 12, def: 5, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease (cloth off body)', min: 2, max: 5, def: 3.4, step: 0.1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 50, max: 62, def: 58, step: 1, unit: 'cm' }],
+        build: norfolk },
+      sacksuit: like('seersuckersuit', { name: 'Grey flannel sack suit, four buttons', cloth: 'flannel', print: 'melange', colour: '#5f6066', thread: '#4a4b50', usual: ['flannel', 'melton', 'herringbone', 'gabardine'], defs: { button: 1, lapel: 5.5, jacket: 6, hem: 40 }, build: (b, f) => loungesuit(b, f, { buttons: 4, bstep: 7 }) }),
+      dustercoat: like('coatbutton', { name: 'Linen motoring duster, ankle length', cloth: 'linen', print: 'solid', colour: '#d8cbae', thread: '#bfb193', usual: ['linen', 'canvas', 'gabardine', 'chambray'], defs: { length: 100, flare: 40, ease: 3 } }),
     });
   }
   SF.defaultFit = id => Object.fromEntries(SF.GARMENTS[id].fit.map(f => [f.key, f.def]));
@@ -1186,6 +1208,9 @@
           // a band that carries a button or a buttonhole is cut longer than the edge it is sewn to: the extra is the lap
           const lap = g.trims.some(t => t.host === id) || g.ops.some(q => (q.holes || []).some(h => h[0] === id));
           done.add(id); out.push({ step: o.n, kind: R.kind, band: [id, sg], to, lap }); break; } } }
+    // a waistband takes only what no other band is sewn to: the top of a sock under knickerbockers has its own welt
+    const claimed = new Set(out.filter(b => b.kind !== 'waist').flatMap(b => b.to.map(t => t.join('.'))));
+    for (const b of out) if (b.kind === 'waist') b.to = b.to.filter(t => !claimed.has(t.join('.')));
     return out;
   };
 
