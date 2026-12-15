@@ -289,6 +289,20 @@ function braceletMats() {
   for (const m of Object.values(BRACELET_MATS)) m.userData.shared = true;
   return BRACELET_MATS;
 }
+// How far a glove worn on that arm stands off the skin round the wrist, t cm from the shoulder: a bracelet is worn over it,
+// as over the long evening gloves of 1890 to 1950. Measured on the glove's hand piece as it is worn (its points within a
+// couple of cm of the bracelet), past the skin at each point's own bearing, plus the cloth's thickness; 0 with no glove.
+function gloveLift(b, sgn, t) {
+  const p = garment && S.dress !== false && garment.byId && garment.byId['hand' + (sgn > 0 ? 'L' : 'R')]; if (!p || !p.pos) return 0;
+  const F = b.armFrame(sgn, t), r = b.armR(t), o = b.armOval(t), P = p.pos, out = [];
+  for (let k = 0; k < P.length; k += 3) {
+    const v = [P[k] - F.c[0], P[k + 1] - F.c[1], P[k + 2] - F.c[2]], dot = a => v[0] * a[0] + v[1] * a[1] + v[2] * a[2], along = dot(F.d); if (along < -2 || along > 1.5) continue;
+    const x = dot(F.u), y = dot(F.w), th = Math.atan2(y, x), skin = Math.hypot(Math.cos(th) * r * o[0], Math.sin(th) * r * o[1]), d = Math.hypot(x, y);
+    if (d < 3 * skin) out.push(d - skin);   // not the glove's far-off parts (the hand, when the wrist is bent)
+  }
+  if (out.length < 8) return 0;
+  out.sort((a, c) => a - c); return Math.max(0, out[Math.floor(out.length * 0.9)]) + 0.12;
+}
 // The bracelet on one arm of the body b (sgn: 1 the left), or null.
 function buildBracelet(b, sgn) {
   const it = BRACELETS[S.bracelet]; if (!it || !it.c) return null;
@@ -296,9 +310,9 @@ function buildBracelet(b, sgn) {
   const id = S.bracelet, J = jwMats('wrist'), BM = braceletMats(), main = it.mat === 'metal' ? J.metal : BM[it.mat], col = S.braceletC || it.c, G = new THREE.Group();
   if (!it.multi) main.color.set(col);
   // a point at bearing th round the arm (0 the back of the wrist, PI / 2 the thumb's side), t cm from the shoulder, off cm off the skin
-  const at = (th, t, off) => { const F = b.armFrame(sgn, t), r = b.armR(t), o = b.armOval(t), c = Math.cos(th) * (r * o[0] + off), s = Math.sin(th) * (r * o[1] + off); return jwV(...[0, 1, 2].map(i => F.c[i] + F.u[i] * c + F.w[i] * s)); };
+  const T0 = b.armLen - 1.6, lift = gloveLift(b, sgn, T0);   // just above the wrist bone; over a glove, on the glove
+  const at = (th, t, off) => { off += lift; const F = b.armFrame(sgn, t), r = b.armR(t), o = b.armOval(t), c = Math.cos(th) * (r * o[0] + off), s = Math.sin(th) * (r * o[1] + off); return jwV(...[0, 1, 2].map(i => F.c[i] + F.u[i] * c + F.w[i] * s)); };
   const out = (th, t) => { const F = b.armFrame(sgn, t), o = b.armOval(t); return jwV(...[0, 1, 2].map(i => F.u[i] * Math.cos(th) / o[0] + F.w[i] * Math.sin(th) / o[1])).normalize(); };
-  const T0 = b.armLen - 1.6;   // just above the wrist bone
   // a band round the arm: width w along it, thickness h, off the skin by off; col(th, a) a vertex colour (a: -1..1 across it), if any
   const band = (t, w, h, off, mat, colour, N = 96, round = 0.35) => {
     const pos = [], cols = [], idx = [], M = 8, c = new THREE.Color();
@@ -307,7 +321,7 @@ function buildBracelet(b, sgn) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (colour) g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx); g.computeVertexNormals(); G.add(new THREE.Mesh(g, mat)); };
   // a round ring of wire, loose: radius past the arm's widest by gap
   const loop = (t, rWire, gap, mat, colour) => { const r = b.armR(t), o = b.armOval(t); band(t, rWire * 2, rWire * 2, gap + r * (Math.max(o[0], o[1]) - Math.min(o[0], o[1])) * 0.5, mat, colour, 72, 1); };
-  const beads = (t, r, off, mat) => { const L = TAU * (b.armR(t) + off + r), n = Math.floor(L / (2.04 * r)); for (let i = 0; i < n; i++) G.add(jwBall(mat, r, at(TAU * i / n, t, off + r))); };
+  const beads = (t, r, off, mat) => { const L = TAU * (b.armR(t) + lift + off + r), n = Math.floor(L / (2.04 * r)); for (let i = 0; i < n; i++) G.add(jwBall(mat, r, at(TAU * i / n, t, off + r))); };
   const gem = (th, t, rr, off, mat = J.gem) => { const n = out(th, t); G.add(gemMesh(mat, rr, at(th, t, off).toArray(), n, 0.7)); };
   if (id === 'victorian') { band(T0, 1.3, 0.28, 0.35, main); const garnet = J.gem.clone(); garnet.color.set('#8a1424'); garnet.iridescence = 0.1; gem(0, T0, 0.5, 0.62, garnet); for (const s of [-1, 1]) G.add(jwBall(main, 0.14, at(s * 0.28, T0, 0.68))); }
   if (id === 'jet') for (const dt of [-0.75, 0, 0.75]) beads(T0 + dt, 0.3, 0.05, main);
@@ -317,7 +331,7 @@ function buildBracelet(b, sgn) {
   if (id === 'charm') { loop(T0, 0.13, 0.45, main); const n = 8, down = jwV(0, -1, 0); for (let i = 0; i < n; i++) { const th = TAU * (i + 0.5) / n, P = at(th, T0, 0.75), top = P.clone().addScaledVector(down, 0.12); G.add(jwRing(main, 0.16, 0.05, top, jwV(...b.armFrame(sgn, T0).d))); if (i % 2) { const d = jwDrop(main, 1.25, 0.6, top.clone().addScaledVector(down, 0.15)); d.scale.set(1, 1, 0.3); G.add(d); } else { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 24), main); c.position.copy(top).addScaledVector(down, 0.7); c.quaternion.setFromUnitVectors(jwV(0, 1, 0), out(th, T0)); G.add(c); } } }   // charms: drops and little discs, hanging from rings on the chain
   if (id === 'friendship') { const pal = [col, '#f2c230', '#2a9d8f', '#f4f1ea', '#3d5a9e']; band(T0, 1.1, 0.22, 0.02, BM.thread, (th, a) => pal[((Math.floor(th / TAU * 30 + a * 1.6) % pal.length) + pal.length) % pal.length], 240, 0.5); }   // diagonal stripes, as the knots of a candy-stripe pattern lie
   if (id === 'jelly') { const pal = [col, '#3fd0ff', '#b6ff3f', '#ffffff', '#8a4dff', '#ff8a1f', '#111114']; for (let k = 0; k < 11; k++) loop(T0 + 1.3 - k * 0.26, 0.11, 0.25 + 0.15 * (k % 3), BM.jelly, () => pal[k % pal.length]); }
-  if (id === 'tennis') { band(T0, 0.45, 0.12, 0.08, main); const n = Math.round(TAU * (b.armR(T0) + 0.3) / 0.52); for (let i = 0; i < n; i++) gem(TAU * i / n, T0, 0.24, 0.2); }
+  if (id === 'tennis') { band(T0, 0.45, 0.12, 0.08, main); const n = Math.round(TAU * (b.armR(T0) + lift + 0.3) / 0.52); for (let i = 0; i < n; i++) gem(TAU * i / n, T0, 0.24, 0.2); }
   if (id === 'slap') { const pal = [col, '#2bff88', '#fff23a', '#111114']; band(T0, 2.4, 0.16, 0.04, BM.thread, (th, a) => pal[(Math.floor(th / TAU * 16 + 2.5 * Math.abs(Math.sin(th * 8 + a * 2))) % pal.length + pal.length) % pal.length], 140, 0.25); }
   if (id === 'silicone') band(T0, 1.3, 0.3, 0.03, main);
   if (id === 'smartwatch') { band(T0 - 0.6, 2.1, 0.25, 0.03, main); const P = at(0, T0 - 0.6, 0.28), n = out(0, T0 - 0.6), F = b.armFrame(sgn, T0 - 0.6); const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 3.8, 1, 1, 1), BM.dark); box.position.copy(P).addScaledVector(n, 0.4); const x = jwV(...F.d).cross(n).normalize(), z = n.clone().cross(x).normalize(); box.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, z)); G.add(box); }   // the case, square to the band
