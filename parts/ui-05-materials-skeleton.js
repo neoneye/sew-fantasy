@@ -395,6 +395,7 @@ function buildFigure() {
       // the hand: wrist at the end of the arm, fingers on along it, the palm towards the body and the thumb forward
       { const { kh, put, bend } = handPlace(b, sgn), hand = put(bend(smoothHand(yy => { const t = b.armLen + yy * kh, r = b.armR(t) / kh, o = b.armOval(t); return [r * o[0], r * o[1]]; }, b.armCuff / (HAND_CUFF * kh), handCurl('fingers', sgn), handCurl('fingerRing', sgn))));
         figure.add(hand); const nails = buildNails(handCurl('fingers', sgn), handCurl('fingerRing', sgn)); if (nails) hand.add(bend(nails)); }   // the nails go with the hand, and bend at the wrist with it
+      { const br = buildBracelet(b, sgn); if (br) figure.add(br); }   // a bracelet, round the arm above the wrist
     }
     const hr = (H - y.chin) / 2, hy = hr * 0.98 + 1.5, head = new THREE.Group(); head.userData.head = true; head.position.set(0, y.chin - 1.5, 0.3);   // pivots at the top of the neck
     const hq = Object.fromEntries(SF.HEAD.map(d => [d.key, (b.M[d.key] ?? d.def) / (d.unit === '%' ? 100 : 1)]));

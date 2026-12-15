@@ -1,4 +1,4 @@
-// -------- jewellery: earrings, piercings, necklaces
+// -------- jewellery: earrings, piercings, necklaces, bracelets
 // Earrings hang from the lobes of the head's own ears (they go with the ears' size and angle and with the head); piercings
 // sit on the face, placed from where the nose, the mouth and the brows are; necklaces lie on the neck and the chest, worked
 // out from the body's own surface. Each card's Colour changes its metal (or its pearls, or its band) without rebuilding.
@@ -53,8 +53,9 @@ function jwMats(card) {
 }
 // the cards' colours, on their main materials (nothing is rebuilt)
 function jewelApply() {
-  for (const [card, T, key, ck] of [['ear', EARRINGS, 'earrings', 'earringC'], ['pierce', PIERCINGS, 'piercings', 'piercingC'], ['neck', NECKLACES, 'necklace', 'necklaceC'], ['navel', NAVELS, 'navel', 'navelC']]) {
-    const it = T[S[key]]; if (it && it.c) jwMats(card)[it.mat].color.set(S[ck] || it.c);
+  for (const [card, T, key, ck] of [['ear', EARRINGS, 'earrings', 'earringC'], ['pierce', PIERCINGS, 'piercings', 'piercingC'], ['neck', NECKLACES, 'necklace', 'necklaceC'], ['navel', NAVELS, 'navel', 'navelC'], ['wrist', BRACELETS, 'bracelet', 'braceletC']]) {
+    const it = T[S[key]]; if (!it || !it.c || it.multi) continue;   /* a bracelet of several colours is drawn again instead */
+    (it.mat === 'metal' || it.mat === 'pearl' || it.mat === 'velvet' ? jwMats(card)[it.mat] : braceletMats()[it.mat]).color.set(S[ck] || it.c);
   }
 }
 const jwV = (...a) => new THREE.Vector3(...a);
@@ -250,5 +251,76 @@ function buildNavel(tg, nu, nv, yJ, yTop, vt, yN) {
     }
     J.userData.xrayHide = true; G.add(J); jewelApply();
   }
+  return G;
+}
+
+// -------- bracelets: what is worn round the wrist, from the 1850s to now
+// They go round the arm just above the wrist, worked out from the arm's own section there, so they follow the pose and the
+// figure's size: a cuff or a band lies on the skin, a bangle stands a little off it. On: which wrist ('left', 'right',
+// 'both'; the figure's own). multi: it is of several colours, which the Colour changes only by drawing it again.
+const BRACELETS = {
+  none: { name: 'None' },
+  victorian: { name: 'Victorian gold bangle with a garnet (1850s–80s)', c: '#d9b45a', mat: 'metal' },
+  jet: { name: 'Jet beads, three strands (1860s–80s mourning)', c: '#151518', mat: 'glossy' },
+  deco: { name: 'Art Deco platinum and diamond bracelet (1920s)', c: '#e4e6ea', mat: 'metal' },
+  watch: { name: 'Gold watch on a leather strap (1920s on)', c: '#6b3f22', mat: 'rubber' },
+  bakelite: { name: 'Bakelite bangles, three colours (1930s)', c: '#b5302a', mat: 'glossy', multi: true },
+  charm: { name: 'Gold charm bracelet (1950s)', c: '#e0b85c', mat: 'metal' },
+  friendship: { name: 'Woven friendship bracelet (1970s on)', c: '#e2453c', mat: 'thread', multi: true },
+  jelly: { name: 'Jelly bracelets, a stack (1980s)', c: '#ff4fa3', mat: 'jelly', multi: true },
+  tennis: { name: 'Diamond tennis bracelet (1980s on)', c: '#e4e6ea', mat: 'metal' },
+  slap: { name: 'Slap bracelet, neon print (1990s)', c: '#ff3fa0', mat: 'thread', multi: true },
+  silicone: { name: 'Yellow silicone wristband (2000s)', c: '#f2cf1d', mat: 'rubber' },
+  smartwatch: { name: 'Smartwatch, black band (2010s on)', c: '#1a1a1e', mat: 'rubber' },
+};
+const BRACELET_ON = { left: 'Left wrist', right: 'Right wrist', both: 'Both wrists' };
+const BRACELET_MATS = {};
+function braceletMats() {
+  if (BRACELET_MATS.glossy) return BRACELET_MATS;
+  const env = metalEnv();
+  Object.assign(BRACELET_MATS, {
+    glossy: new THREE.MeshPhysicalMaterial({ color: '#151518', roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 0.8 }),
+    rubber: new THREE.MeshPhysicalMaterial({ color: '#f2cf1d', roughness: 0.62, sheen: 0.3, sheenRoughness: 0.6 }),
+    thread: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, vertexColors: true }),
+    jelly: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.78, vertexColors: true, envMap: env, envMapIntensity: 0.6 }),
+    dark: new THREE.MeshPhysicalMaterial({ color: '#0b0c10', roughness: 0.08, clearcoat: 1, envMap: env, envMapIntensity: 1.2 }),
+    dial: new THREE.MeshStandardMaterial({ color: '#f4f0e6', roughness: 0.5 }),
+  });
+  for (const m of Object.values(BRACELET_MATS)) m.userData.shared = true;
+  return BRACELET_MATS;
+}
+// The bracelet on one arm of the body b (sgn: 1 the left), or null.
+function buildBracelet(b, sgn) {
+  const it = BRACELETS[S.bracelet]; if (!it || !it.c) return null;
+  const on = S.braceletOn || 'left'; if (on !== 'both' && (on === 'left') !== (sgn > 0)) return null;
+  const id = S.bracelet, J = jwMats('wrist'), BM = braceletMats(), main = it.mat === 'metal' ? J.metal : BM[it.mat], col = S.braceletC || it.c, G = new THREE.Group();
+  if (!it.multi) main.color.set(col);
+  // a point at bearing th round the arm (0 the back of the wrist, PI / 2 the thumb's side), t cm from the shoulder, off cm off the skin
+  const at = (th, t, off) => { const F = b.armFrame(sgn, t), r = b.armR(t), o = b.armOval(t), c = Math.cos(th) * (r * o[0] + off), s = Math.sin(th) * (r * o[1] + off); return jwV(...[0, 1, 2].map(i => F.c[i] + F.u[i] * c + F.w[i] * s)); };
+  const out = (th, t) => { const F = b.armFrame(sgn, t), o = b.armOval(t); return jwV(...[0, 1, 2].map(i => F.u[i] * Math.cos(th) / o[0] + F.w[i] * Math.sin(th) / o[1])).normalize(); };
+  const T0 = b.armLen - 1.6;   // just above the wrist bone
+  // a band round the arm: width w along it, thickness h, off the skin by off; col(th, a) a vertex colour (a: -1..1 across it), if any
+  const band = (t, w, h, off, mat, colour, N = 96, round = 0.35) => {
+    const pos = [], cols = [], idx = [], M = 8, c = new THREE.Color();
+    for (let i = 0; i <= N; i++) { const th = TAU * i / N; for (let k = 0; k < M; k++) { const a = Math.cos(TAU * k / M), e = Math.sin(TAU * k / M), across = Math.sign(a) * Math.pow(Math.abs(a), round), up = Math.sign(e) * Math.pow(Math.abs(e), round); pos.push(...at(th, t + across * w / 2, off + h / 2 + up * h / 2).toArray()); if (colour) { c.set(colour(th, across)); cols.push(c.r, c.g, c.b); } } }
+    for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const a = i * M + k, bb = i * M + (k + 1) % M, cc = a + M, d = bb + M; idx.push(a, d, cc, a, bb, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (colour) g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx); g.computeVertexNormals(); G.add(new THREE.Mesh(g, mat)); };
+  // a round ring of wire, loose: radius past the arm's widest by gap
+  const loop = (t, rWire, gap, mat, colour) => { const r = b.armR(t), o = b.armOval(t); band(t, rWire * 2, rWire * 2, gap + r * (Math.max(o[0], o[1]) - Math.min(o[0], o[1])) * 0.5, mat, colour, 72, 1); };
+  const beads = (t, r, off, mat) => { const L = TAU * (b.armR(t) + off + r), n = Math.floor(L / (2.04 * r)); for (let i = 0; i < n; i++) G.add(jwBall(mat, r, at(TAU * i / n, t, off + r))); };
+  const gem = (th, t, rr, off, mat = J.gem) => { const n = out(th, t); G.add(gemMesh(mat, rr, at(th, t, off).toArray(), n, 0.7)); };
+  if (id === 'victorian') { band(T0, 1.3, 0.28, 0.35, main); const garnet = J.gem.clone(); garnet.color.set('#8a1424'); garnet.iridescence = 0.1; gem(0, T0, 0.5, 0.62, garnet); for (const s of [-1, 1]) G.add(jwBall(main, 0.14, at(s * 0.28, T0, 0.68))); }
+  if (id === 'jet') for (const dt of [-0.75, 0, 0.75]) beads(T0 + dt, 0.3, 0.05, main);
+  if (id === 'deco') { band(T0, 1.5, 0.2, 0.12, main); const n = 9; for (let i = 0; i < n; i++) { const th = (i - (n - 1) / 2) * 0.25; gem(th, T0, 0.36, 0.32); for (const s of [-1, 1]) gem(th + 0.125, T0 + s * 0.42, 0.15, 0.32); } }
+  if (id === 'watch') { band(T0 - 0.6, 1.8, 0.22, 0.05, main); const F = b.armFrame(sgn, T0 - 0.6), P = at(0, T0 - 0.6, 0.3), n = out(0, T0 - 0.6), cs = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.6, 40), J.metal.clone()); cs.material.color.set('#d9b45a'); cs.position.copy(P).addScaledVector(n, 0.3); cs.quaternion.setFromUnitVectors(jwV(0, 1, 0), n); G.add(cs); const dl = new THREE.Mesh(new THREE.CircleGeometry(1.35, 40), BM.dial); dl.position.copy(P).addScaledVector(n, 0.61); dl.quaternion.setFromUnitVectors(jwV(0, 0, 1), n); G.add(dl); for (const [L, a] of [[0.9, 0.6], [1.15, 2.4]]) { const hd = jwRod(BM.dark, 0.05, dl.position.clone(), dl.position.clone().addScaledVector(jwV(...F.d), -Math.cos(a) * L).addScaledVector(jwV(...F.w), Math.sin(a) * L * sgn).addScaledVector(n, 0.02)); G.add(hd); } }
+  if (id === 'bakelite') for (const [c, dt] of [[col, -1.25], ['#e3b13a', 0.05], ['#2f6b46', 1.3]]) { const m = BM.glossy.clone(); m.color.set(c); band(T0 + 0.5 + dt, 1.1, 0.55, 0.6, m, null, 72, 0.6); }
+  if (id === 'charm') { loop(T0, 0.13, 0.45, main); const n = 8, down = jwV(0, -1, 0); for (let i = 0; i < n; i++) { const th = TAU * (i + 0.5) / n, P = at(th, T0, 0.75), top = P.clone().addScaledVector(down, 0.12); G.add(jwRing(main, 0.16, 0.05, top, jwV(...b.armFrame(sgn, T0).d))); if (i % 2) { const d = jwDrop(main, 1.25, 0.6, top.clone().addScaledVector(down, 0.15)); d.scale.set(1, 1, 0.3); G.add(d); } else { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 24), main); c.position.copy(top).addScaledVector(down, 0.7); c.quaternion.setFromUnitVectors(jwV(0, 1, 0), out(th, T0)); G.add(c); } } }   // charms: drops and little discs, hanging from rings on the chain
+  if (id === 'friendship') { const pal = [col, '#f2c230', '#2a9d8f', '#f4f1ea', '#3d5a9e']; band(T0, 1.1, 0.22, 0.02, BM.thread, (th, a) => pal[((Math.floor(th / TAU * 30 + a * 1.6) % pal.length) + pal.length) % pal.length], 240, 0.5); }   // diagonal stripes, as the knots of a candy-stripe pattern lie
+  if (id === 'jelly') { const pal = [col, '#3fd0ff', '#b6ff3f', '#ffffff', '#8a4dff', '#ff8a1f', '#111114']; for (let k = 0; k < 11; k++) loop(T0 + 1.3 - k * 0.26, 0.11, 0.25 + 0.15 * (k % 3), BM.jelly, () => pal[k % pal.length]); }
+  if (id === 'tennis') { band(T0, 0.45, 0.12, 0.08, main); const n = Math.round(TAU * (b.armR(T0) + 0.3) / 0.52); for (let i = 0; i < n; i++) gem(TAU * i / n, T0, 0.24, 0.2); }
+  if (id === 'slap') { const pal = [col, '#2bff88', '#fff23a', '#111114']; band(T0, 2.4, 0.16, 0.04, BM.thread, (th, a) => pal[(Math.floor(th / TAU * 16 + 2.5 * Math.abs(Math.sin(th * 8 + a * 2))) % pal.length + pal.length) % pal.length], 140, 0.25); }
+  if (id === 'silicone') band(T0, 1.3, 0.3, 0.03, main);
+  if (id === 'smartwatch') { band(T0 - 0.6, 2.1, 0.25, 0.03, main); const P = at(0, T0 - 0.6, 0.28), n = out(0, T0 - 0.6), F = b.armFrame(sgn, T0 - 0.6); const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 3.8, 1, 1, 1), BM.dark); box.position.copy(P).addScaledVector(n, 0.4); const x = jwV(...F.d).cross(n).normalize(), z = n.clone().cross(x).normalize(); box.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, z)); G.add(box); }   // the case, square to the band
+  G.userData.xrayHide = true;
   return G;
 }

@@ -9,10 +9,11 @@ const S = {
 S.M = { ...SF.FORMS[S.form] };
 // The face: eyes, eyebrows and makeup. Each is a look picked from a list and a colour, empty for the look's own; in a link
 // as &eyes=doll&eyec=3c7fbf (six hex digits, no #).
-const LOOK_KEYS = [['lips', 'lipC', 'lipc'], ['eyes', 'eyeC', 'eyec'], ['brows', 'browC', 'browc'], ['shadow', 'shadowC', 'shadowc'], ['liner', 'linerC', 'linerc'], ['nails', 'nailC', 'nailc'], ['toeNails', 'toeNailC', 'toenailc', 'toenails'], ['cheeks', 'cheekC', 'cheekc'], ['details', 'detailC', 'detailc'], ['beard', 'beardC', 'beardc'], ['earrings', 'earringC', 'earringc'], ['piercings', 'piercingC', 'piercingc'], ['necklace', 'necklaceC', 'necklacec'], ['navel', 'navelC', 'navelc']];   // setting, its colour, the colour's name in a link, the setting's name in a link (without it, the setting's)
+const LOOK_KEYS = [['lips', 'lipC', 'lipc'], ['eyes', 'eyeC', 'eyec'], ['brows', 'browC', 'browc'], ['shadow', 'shadowC', 'shadowc'], ['liner', 'linerC', 'linerc'], ['nails', 'nailC', 'nailc'], ['toeNails', 'toeNailC', 'toenailc', 'toenails'], ['cheeks', 'cheekC', 'cheekc'], ['details', 'detailC', 'detailc'], ['beard', 'beardC', 'beardc'], ['earrings', 'earringC', 'earringc'], ['piercings', 'piercingC', 'piercingc'], ['necklace', 'necklaceC', 'necklacec'], ['navel', 'navelC', 'navelc'], ['bracelet', 'braceletC', 'braceletc']];   // setting, its colour, the colour's name in a link, the setting's name in a link (without it, the setting's)
 for (const [k, c, q, ql] of LOOK_KEYS) { S[k] = Q.get(ql || k) || 'none'; S[c] = /^[0-9a-f]{6}$/i.test(Q.get(q) || '') ? '#' + Q.get(q) : ''; }
 // the nails' shape and the length of their free edge in mm (&nailshape=almond&naillen=8), checked against the tables where the Nails card is made
 S.nailShape = Q.get('nailshape') || 'oval'; S.nailLen = Q.has('naillen') ? +Q.get('naillen') : 3;
+S.braceletOn = Q.get('braceleton') || 'left';   // which wrist a bracelet is on (&braceleton=both), checked against BRACELET_ON where the card is made
 S.toeNailShape = Q.get('toenailshape') || 'square'; S.toeNailLen = Q.has('toenaillen') ? +Q.get('toenaillen') : 1;
 const hairOf = id => ({ style: id, cut: 'loose', len: 38, curl: 0, vol: 30, c1: '#4b2a17', c2: '#ead6a8', mix: 'one', ...SF.HAIR_STYLES[id] });
 S.hair = hairOf(SF.HAIR_STYLES[Q.get('hair')] ? Q.get('hair') : 'none');
@@ -27,7 +28,7 @@ const LS_KEY = 'sew-fantasy:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.B
 if (!STILL) try { const old = localStorage.getItem('sewing-factory:measure:v1'); if (old !== null && localStorage.getItem(LS_KEY) === null) localStorage.setItem(LS_KEY, old); } catch (e) { /* storage blocked */ }
 function saveSettings() {
   if (STILL) return;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), nailShape: S.nailShape, nailLen: S.nailLen, toeNailShape: S.toeNailShape, toeNailLen: S.toeNailLen, garment: S.garment, look: S.fit && { garment: S.garment, fit: S.fit, fabric: S.fabric, over: S.over, thread: S.thread, lab: S.labLook || null }, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), nailShape: S.nailShape, nailLen: S.nailLen, braceletOn: S.braceletOn, toeNailShape: S.toeNailShape, toeNailLen: S.toeNailLen, garment: S.garment, look: S.fit && { garment: S.garment, fit: S.fit, fabric: S.fabric, over: S.over, thread: S.thread, lab: S.labLook || null }, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
 }
 let SAVED_LOOK = null;   // the garment's fit and cloths as they were left, put back once it is drafted (restoreLook)
 if (!STILL) try {
@@ -38,6 +39,7 @@ if (!STILL) try {
   if (o && !Q.has('glasses') && typeof o.glasses === 'string') S.glasses = o.glasses;
   if (o) for (const [k, c, , ql] of LOOK_KEYS) if (!Q.has(ql || k) && typeof o[k] === 'string') { S[k] = o[k]; if (typeof o[c] === 'string' && /^#[0-9a-f]{6}$/i.test(o[c])) S[c] = o[c]; }
   if (o && !Q.has('nailshape') && typeof o.nailShape === 'string') S.nailShape = o.nailShape;
+  if (o && !Q.has('braceleton') && typeof o.braceletOn === 'string') S.braceletOn = o.braceletOn;
   if (o && !Q.has('naillen') && ok(o.nailLen, 0, 30)) S.nailLen = o.nailLen;
   if (o && !Q.has('toenailshape') && typeof o.toeNailShape === 'string') S.toeNailShape = o.toeNailShape;
   if (o && !Q.has('toenaillen') && ok(o.toeNailLen, 0, 15)) S.toeNailLen = o.toeNailLen;
