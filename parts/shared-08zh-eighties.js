@@ -215,7 +215,7 @@
   function leotardshorts(body, fit) {
     const y = body.y, top = swimsuit(body, { leg: fit.leg, neck: fit.neck, back: fit.back, thong: fit.thong, zip: 0 });
     for (const p of top.pieces) p.layer = (p.layer || 0) + 0.3;
-    const g = wornOver(top, trousers(body, { length: fit.shorts, rise: 1, ease: 0.4 }, { knit: true, high: true, close: true }), { cloth: 'spandex', print: 'solid', colour: '#15151a' }, 'shorts');
+    const g = wornOver(top, trousers(body, { length: fit.shorts, rise: 1, ease: 0 }, { knit: true, high: true, close: true }), { cloth: 'spandex', print: 'solid', colour: '#15151a' }, 'shorts');
     const socks = slouchTubes(body, 'sock', 'Slouch sock', y.ankle - 1, y.ankle + 15, { cloth: 'ribknit', print: 'solid', colour: '#f3f1ea' }, 2.2); g.pieces.push(...socks);
     g.ops.push({ name: 'Close the slouch socks', machine: 'overlock4', seam: 'superimposed', bring: socks.map(p => p.id), joins: ['L', 'R'].map(s => J(`sock${s}.inF`, `sock${s}.inB`, 0.3)), selfEdged: true, note: 'Thick ribbed socks, knitted as tubes much longer than the calf and pushed down round the ankle. Only the leg of each is drafted here; the foot is the figure\'s own.' });
     g.pieces.push(...bumBag(body, y.waist - 1, { cloth: 'nylontaffeta', print: 'solid', colour: '#c8f51e' })); g.ops.push(bagOp());
