@@ -8,7 +8,7 @@
     const y = body.y, yc = y.crotch, e = 0.18, yH = y.ankle;
     const shell = SF.makeShell(body, { ease: e, loose: 0, full: true });
     const legG = q => { const S = body.legSect(q); return { cx: S.cx, rx: S.rx + e, rz: S.rz + e, cz: S.cz, ease: e, sharp: 3, close: true, bell: 0 }; };
-    const yTop = o.tights ? y.waist - 1.5 + (fit.rise || 0) : clamp(yc - (fit.top ?? 9), y.knee + 6, yc - 3), welt = o.tights ? 0 : fit.welt ?? 7.5;
+    const yTop = o.tights ? y.waist - 1.5 + (fit.rise || 0) : o.knee ? y.knee - 2 - (fit.top ?? 0) /* o.knee: socks to just under the knee */ : clamp(yc - (fit.top ?? 9), y.knee + 6, yc - 3), welt = o.tights ? 0 : fit.welt ?? 7.5;
     const net = o.nets ? { print: o.nets[Math.round(fit.net ?? 1)] } : null, pieces = [], ops = [], both = f => ['L', 'R'].map(f), sC = frac(yc, yH, yTop);
     for (const sgn of [1, -1]) {
       const s = sgn > 0 ? 'L' : 'R', side = sgn > 0 ? 'left' : 'right', ch = lowerChart(body, shell, legG, sgn);
@@ -201,9 +201,9 @@
   function dress(body, fit, o = {}) {
     const sw = o.strap ?? 3.4;
     const y = body.y, H = PI / 2;
-    const yW = y.waist, yHem = Math.max(6, yW - fit.length);
+    const yW = o.yW ?? y.waist, yHem = Math.max(6, yW - fit.length);   // o.yW: the waist seam higher, under the bust (an empire waist)
     const flare = Math.min(fit.flare * 0.0042, Math.max(0, (43 - body.M.hip / TAU - 2 - fit.ease) / (yW - yHem)));
-    const shell = SF.makeShell(body, { ease: fit.ease, loose: o.tight ? 0.12 : 1, hangTop: y.waist, flare, flareTop: y.waist - 1, soft: true, full: !!o.tight });   // full: the hips' whole outline, not the pelvis rounding under to the crotch, or a close skirt caves in there   // tight: the skirt hugs the hips instead of hanging from them
+    const shell = SF.makeShell(body, { ease: fit.ease, loose: o.tight ? 0.12 : 1, hangTop: yW, flare, flareTop: yW - 1, soft: true, full: !!o.tight });   // full: the hips' whole outline, not the pelvis rounding under to the crotch, or a close skirt caves in there   // tight: the skirt hugs the hips instead of hanging from them
     const tc = torsoChart(shell);
     const yU = y.armpit - 1.5, ST = strapTop(body, shell, yU, { at: 0.55, w: sw }), yT = ST.yA, rise = lerp(y.shoulder, y.neck, 0.72) - yT;
     const nF = ST.neckF(Math.max(1.5, fit.neck - rise)), nB = ST.neckB(1.8), ynF = th => nF(th), ynB = th => nB(th - PI);

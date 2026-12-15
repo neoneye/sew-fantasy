@@ -55,9 +55,9 @@
 
   // A bouclé suit: a short collarless jacket buttoned down the front, with a shallow V neck, over a straight skirt to the knee
   // in the same cloth. The skirt's pieces are named apart from the jacket's.
-  function bouclesuit(body, fit) {
+  function bouclesuit(body, fit, o = {}) {   // o.skirt, o.flare: another skirt (pleated, say)
     const y = body.y, top = qipao(body, { length: y.waist - y.hip + fit.jacket, sleeve: fit.sleeve, neck: fit.neck, ease: fit.ease }, { v: true, uni: { front: 'buttons', closed: true, buttons: { n: 4, cols: 1, q0: y.bust + 4, q1: y.waist - 4, r: 0.95, style: 'tack', colour: '#d6b25a' }, cuffs: 0 } });
-    const low = skirt(body, { length: fit.length, flare: 2, rise: 0, ease: 0.6 }, { band: 4 });
+    const low = skirt(body, { length: fit.length, flare: o.flare ?? 2, rise: 0, ease: 0.6 }, o.skirt || { band: 4 });
     const map = Object.fromEntries(low.pieces.map(p => [p.id, 'skirt' + p.id[0].toUpperCase() + p.id.slice(1)]));
     for (const p of low.pieces) { p.id = map[p.id]; p.name = 'Skirt ' + p.name.toLowerCase().replace(/^skirt /, ''); }
     const ren = v => typeof v === 'string' ? v.split('+').map(t => { const [id, ...r] = t.split('.'); return [map[id] || id, ...r].join('.'); }).join('+') : Array.isArray(v) ? v.map(ren) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'note' || k === 'machine' || k === 'seam' || typeof x === 'function' ? x : ren(x)])) : v;
@@ -203,12 +203,13 @@
 
   // A plain pullover of the 1980s in fine wool: a V neck finished with a narrow rib whose two ends meet in a mitre at the point, set-in
   // sleeves that blouse a little over deep rib cuffs, and a deep rib at the hem.
-  function vnecksweater(body, fit) {
-    const y = body.y, rib = fit.rib, yHem = y.hip - fit.length + rib, pieces = [], RIB = { cloth: 'ribknit', print: 'solid' } /* the ribs are plain, whatever the body is knitted in */, shell = coatShell(body, fit.ease, 0, y.armpit, 0.5), B = softBlock(body, { shell, yHem, neck: 1.4, neckB: 0.8, nk: 2.4, lift: 0.5, NR: 160 });
+  function vnecksweater(body, fit, o = {}) {   // o.vest: no sleeves, and a rib round each armhole; its value is the block's tank cut
+    const y = body.y, rib = fit.rib, yHem = y.hip - fit.length + rib, pieces = [], RIB = { cloth: 'ribknit', print: 'solid' } /* the ribs are plain, whatever the body is knitted in */, shell = coatShell(body, fit.ease, 0, y.armpit, 0.5), B = softBlock(body, { shell, yHem, neck: 1.4, neckB: 0.8, nk: 2.4, lift: 0.5, NR: 160, ...(o.vest ? { tank: o.vest } : {}) });
     const qV = B.ring.at(0) - fit.vee, xT = neckW(B) - 0.2, qT = B.ring.at(0.9), vF = B.line(false, x => x >= xT ? 1e4 : qV + (qT + 3 - qV) * Math.pow(x / xT, 1.05));
     const front = B.cell('front', 'Front', { v1: vF, nu: 70, names: { t: 'neck' } }), back = B.cell('back', 'Back', { back: true, nu: 64 }); pieces.push(front, back);
     const L0 = body.armLen, tE = Math.min(fit.sleeve, L0 + 1), t1 = Math.min(tE - fit.cuff, L0 - 0.5);
-    for (const sgn of [1, -1]) { const w = B.sleeve(sgn, t1, 1.2), c = w.chart, f = (a, t) => { const P = c.f(a, t), d = t - 0.45 * L0; if (d <= 0) return P; const r = fit.full * smooth(0, 12, d) * smooth(-0.5, 4, t1 - t) * (0.6 + 0.3 * Math.sin(0.6 * d + 0.8 * Math.sin(a))), n = norm(sub(P, body.armPoint(sgn, a, clamp(t, 0, L0), 0))); return [P[0] + n[0] * r, P[1] + n[1] * r, P[2] + n[2] * r]; };
+    if (o.vest) pieces.push(...armRibs(B, fit.band, RIB));
+    else for (const sgn of [1, -1]) { const w = B.sleeve(sgn, t1, 1.2), c = w.chart, f = (a, t) => { const P = c.f(a, t), d = t - 0.45 * L0; if (d <= 0) return P; const r = fit.full * smooth(0, 12, d) * smooth(-0.5, 4, t1 - t) * (0.6 + 0.3 * Math.sin(0.6 * d + 0.8 * Math.sin(a))), n = norm(sub(P, body.armPoint(sgn, a, clamp(t, 0, L0), 0))); return [P[0] + n[0] * r, P[1] + n[1] * r, P[2] + n[2] * r]; };
       pieces.push({ ...w, chart: { ...c, f, f0: c.f0 || c.f } }, cuffRing(body, sgn, 'cuff', 'Rib cuff', t1 - 0.3, tE, t => body.armR(clamp(t, 0, L0)) + 1.1, { fab: RIB, nv: 14, on: { f, t: t1 } })); }
     // The neck rib. Its sewn edge is the edge of the neck in one loop: from the point of the V up the figure's left, round the back and
     // down again. Its free edge lies the width of the rib in from it; near the point the two sides of the V would cross, so there the free
@@ -238,6 +239,12 @@
       { name: 'Link on the ribs', machine: 'overlock4', seam: 'elastic', bring: ['bandF', 'bandB', 'cuffL', 'cuffR'], joins: [J('bandF.sideL', 'bandB.sideL', 0.2), J('bandF.sideR', 'bandB.sideR', 0.2), J('bandF.top', 'front.hem', 1), J('bandB.top', 'back.hem', 1), ...LR(s => [J(`cuff${s}.l`, `cuff${s}.r`, 0.2), J(`cuff${s}.t`, `cap${s}.wrist`, 1)])], caught: ['bandF.low', 'bandB.low', 'cuffL.b', 'cuffR.b'], note: 'Deep ribs, knitted a little narrower than the edges they finish, so that they draw in and the body and sleeves blouse over them.' },
       { name: 'Link on the V neck', machine: 'overlock4', seam: 'elastic', bring: ['neckBand'], caught: ['neckBand.top'], joins: [J('neckBand.sewn', 'front.neck+back.neck', 0.3), J('neckBand.endA', 'neckBand.endB', 0.2)], note: 'A narrow rib in one strip, linked on from the point of the V up one side, round the back of the neck and down the other, held a little short round the back so that it lies close. Its two ends meet in a mitre at the point, sewn from the inside.' },
     ];
+    if (o.vest) {   // no sleeves: their seams go, and the armhole ribs are linked on with the others
+      const sl = id => /^(cap|cuff)[LR]$/.test(id);
+      for (let i = ops.length - 1; i >= 0; i--) { const q = ops[i]; if (q.name === 'Set in the sleeves') { ops.splice(i, 1); continue; } if (q.joins) q.joins = q.joins.filter(j => !sl(j.a[0][0]) && !sl(j.b[0][0])); if (q.bring) q.bring = q.bring.filter(b => !sl(b)); }
+      Object.assign(ops.find(q => q.name === 'Side and underarm seams'), { name: 'Side seams', note: 'From the hem to the armhole.' });
+      ops.push({ name: 'Link on the armhole ribs', machine: 'overlock4', seam: 'elastic', bring: ['armRibL', 'armRibR'], caught: ['armRibL.top', 'armRibR.top'], joins: ['L', 'R'].flatMap(s => [J(`armRib${s}.sewn`, `front.arm${s}+back.arm${s}`, 0.3), J(`armRib${s}.endA`, `armRib${s}.endB`, 0.2)]), note: 'A narrow rib in one strip round each armhole, joined into a ring under the arm and linked on. A sweater vest is cut deeper under the arm than a sweater, so it goes on over a shirt.' });
+    }
     return { pieces, trims: [], ops };
   }
 
