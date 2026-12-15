@@ -173,7 +173,35 @@ function hairMat() {
   for (let x = 0; x < 128; x++) { const v = Math.round(255 * (0.62 + 0.38 * rnd())), end = 256 * (0.74 + 0.26 * rnd()); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, end); }   // strands of uneven shade that end at uneven lengths
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping;
   HAIR_MAT = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.62, metalness: 0 }); HAIR_MAT.userData.shared = true;
+  HAIR_MAT.customProgramCacheKey = () => 'hairKK'; HAIR_MAT.onBeforeCompile = hairShine;
   return HAIR_MAT;
+}
+// Hair shines across its strands, not in a spot: a hair is a thin glossy cylinder, so a light makes a band of highlight
+// round the head, at right angles to the strands, wherever the strand's direction is at the right angle between the light
+// and the eye (Kajiya and Kay). Two bands, as on real hair (Marschner; Scheuermann's way of drawing them): light bounced
+// off the outside of the hair, white, narrow and shifted a little towards the root because the scales on a hair point to
+// the tip; and light that went into the hair and came out again, in the hair's own colour, wider and shifted towards the
+// tip. Each lock carries its direction (hairT, root to tip) and its way out from the head (hairN), which the bands are
+// shifted along and lit by, so that neighbouring locks, which face this way and that, shine alike; the bands are added for every light, beside the ordinary
+// shading. Where a mesh has no hairT (the empty lock meshes of short and slicked hair) nothing is added.
+const HAIR_SHINE = { shift1: -0.12, shift2: 0.14, exp1: 220, exp2: 20, k1: 0.09, k2: 0.35 };
+function hairShine(sh) {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 hairT, hairN;\nvarying vec3 vHairT, vHairN;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHairT = mat3(modelViewMatrix) * hairT; vHairN = normalMatrix * hairN;');
+  const f = v => v.toFixed(3), S = HAIR_SHINE;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+varying vec3 vHairT, vHairN;
+float hairBand(vec3 T, vec3 H, float e) { float th = dot(T, H); return smoothstep(-1.0, 0.0, th) * pow(sqrt(max(0.0, 1.0 - th * th)), e); }
+void RE_Direct_Hair(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+  RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  float lt = length(vHairT); if (lt < 1e-4) return;
+  vec3 T = vHairT / lt, N = normalize(vHairN), L = directLight.direction, H = normalize(L + geometryViewDir);   /* N: out from the head, the same on both sides of a lock */
+  float lit = saturate(0.75 * dot(N, L) + 0.25);   /* wrapped: a strand is lit a little past its edge */
+  float b1 = hairBand(normalize(T + ${f(S.shift1)} * N), H, ${f(S.exp1)}), b2 = hairBand(normalize(T + ${f(S.shift2)} * N), H, ${f(S.exp2)});
+  reflectedLight.directSpecular += directLight.color * lit * (${f(S.k1)} * b1 + ${f(S.k2)} * b2 * material.diffuseColor);
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Hair`);
 }
 // Hair combed flat back and knotted low on the back of the head. It is the scalp's own surface, a little proud of it
 // and shaded strand by strand; the strands run from the middle of the forehead over and round the head to the knot,
@@ -555,7 +583,7 @@ function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat
   const qi = o.quat.clone().invert(), V = new THREE.Vector3(), ctr = new THREE.Vector3(0, hy, 0.5);
   const out = P => V.set(P[0] * hr, P[1] * hr + hy, P[2] * hr + 0.5).multiplyScalar(hs).applyQuaternion(o.quat).add(o.pos);
   const A = 0.76 * hq.hW + 0.05, B = 1.04, C = 0.9 * hq.hD;
-  const pos = [], col = [], uv = [], idx = [];
+  const pos = [], col = [], uv = [], idx = [], dir = [], up = [];
   const amp = 3.2 * curl * (1 - 0.7 * curl), lam = lerp(17, 2.4, Math.pow(curl, 0.7)), ramp = lerp(10, 1.2, curl), shrink = 1 / Math.sqrt(1 + Math.pow(TAU * amp * 0.7 / lam, 2));
   const kg = 0.5 - 0.24 * vol, ds = Math.max(H.len / 110, Math.min(Math.max(1, H.len / 46), lam / 7)), wide = 1.5 + 0.5 * vol;
   const N = shag ? 2100 : 1700, t = new THREE.Vector3(), n = new THREE.Vector3(), bn = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), prev = new THREE.Vector3(), q = new THREE.Vector3(), w = new THREE.Vector3(), hc = out([0, 0, 0]).clone();
@@ -594,20 +622,21 @@ function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat
       v.copy(p).sub(prev); const l = v.length(); if (l < 1e-4) v.set(0, -1, 0); else v.multiplyScalar(1 / l);
       path.push(p.clone()); free.push(fr2);
     }
-    const ph = TAU * (r1 * curl * curl + 0.15 * r3), i0 = pos.length / 3, u0 = Math.floor(r4 * 4) / 4;
+    const ph = TAU * (r1 * curl * curl + 0.15 * r3), i0 = pos.length / 3, u0 = Math.floor(r4 * 4) / 4, mid = [], midN = [];
     for (let m = 0; m < path.length; m++) {
       const a = path[Math.max(0, m - 1)], b = path[Math.min(path.length - 1, m + 1)], c = path[m], sLen = m * ds, f = m / (path.length - 1);
       t.copy(b).sub(a).normalize(); n.set(c.x, c.y - Math.min(c.y, hc.y), c.z - hc.z * sm(hc.y - 2 * hr, hc.y - hr, c.y)).normalize(); bn.crossVectors(t, n).normalize(); n.crossVectors(bn, t).normalize();
       const psi = TAU * sLen / lam + ph, am = amp * sm(0, ramp, sLen) * free[m], tw = 0;
       q.copy(c).addScaledVector(bn, am * 0.9 * Math.cos(psi)).addScaledVector(n, am * lerp(0.2, 0.6, sm(0.4, 0.8, curl)) * (1 + Math.sin(psi)));   // waves swing mostly sideways; ringlets also come out and in
       w.copy(bn).multiplyScalar(Math.cos(tw)).addScaledVector(n, Math.sin(tw)).multiplyScalar(0.5 * wide * (1 - 0.6 * sm(0.8, 1, f)));
-      pos.push(q.x - w.x, q.y - w.y, q.z - w.z, q.x + w.x, q.y + w.y, q.z + w.z);
+      pos.push(q.x - w.x, q.y - w.y, q.z - w.z, q.x + w.x, q.y + w.y, q.z + w.z); mid.push(q.clone()); midN.push(n.clone());
       tmp.copy(two ? c2 : c1); if (H.mix === 'tips') tmp.lerp(c2, sm(0.35, 0.8, f)); tmp.multiplyScalar(shade);
       col.push(tmp.r, tmp.g, tmp.b, tmp.r, tmp.g, tmp.b); uv.push(u0, f, u0 + 0.25, f);
       if (m) { const e0 = i0 + 2 * (m - 1); idx.push(e0, e0 + 1, e0 + 3, e0, e0 + 3, e0 + 2); }
     }
+    for (let m = 0; m < mid.length; m++) { t.copy(mid[Math.min(mid.length - 1, m + 1)]).sub(mid[Math.max(0, m - 1)]).normalize(); dir.push(t.x, t.y, t.z, t.x, t.y, t.z); const o = midN[m]; up.push(o.x, o.y, o.z, o.x, o.y, o.z); }   // the lock's direction as drawn, waves and all, and its way out from the head, for the shine across it (hairShine)
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('hairT', new THREE.Float32BufferAttribute(dir, 3)); g.setAttribute('hairN', new THREE.Float32BufferAttribute(up, 3)); g.setIndex(idx); g.computeVertexNormals();
   return { cap: capMesh, locks: new THREE.Mesh(g, hairMat()) };
 }
 const HAND_D = PI / 180, deg = a => a.map(v => v * HAND_D);   // the fingers themselves are SF.HAND_FINGERS (shared-01c-hand.js)
