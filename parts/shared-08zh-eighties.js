@@ -413,5 +413,7 @@
     const top = rashsuit(body, { leg: 4, neck: fit.neck, sleeve: fit.sleeve, zip: 0 }, { plain: true, one: true }), low = trousers(body, { length: 98, rise: 1, ease: 0.4 }, { knit: true, high: true, close: true, long: true });
     for (const p of low.pieces) p.layer = (p.layer || 0) + 0.9;
     for (const p of top.pieces) if (p.id === 'gusset') p.layer = -1.2;
+    // the bodysuit's crotch, under the leggings: drawn sunk into the figure, or round the crotch it stood out through them on every figure
+    for (const p of top.pieces) if (p.id === 'front' || p.id === 'back') { p.layer = -3; p.layerAt = (u, v) => smooth(0.32, 0.14, v); }
     const g = wornOver(low, top, { cloth: 'jersey', print: 'solid', colour: '#e23b6d' }, 'top'); g.legs = low.legs; return g;
   }
