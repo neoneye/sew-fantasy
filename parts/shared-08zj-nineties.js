@@ -65,7 +65,11 @@
     const g = trousers(body, fit, { knit: true, long: true }), STRIPE = { cloth: 'gloss', print: 'solid', colour: '#f3f3f1' }, snaps = [];
     for (const sgn of [1, -1]) {
       const s = sgn > 0 ? 'L' : 'R', F = g.pieces.find(p => p.id === 'front' + s), ch = F.chart, yT = F.T(1)[1] - 0.2, yH = F.B(1)[1];
-      g.pieces.push({ id: 'stripe' + s, name: `Side stripe, ${sgn > 0 ? 'left' : 'right'}`, chart: ch, grain: 0.5, nu: 6, nv: 90, layer: 0.6, fab: STRIPE, B: lin([0.474, yH], [0.526, yH]), T: lin([0.474, yT], [0.526, yT]), L: lin([0.474, yH], [0.474, yT]), R: lin([0.526, yH], [0.526, yT]) });
+      // the same width all the way down, 3.2 cm: a share of the girth would widen it over the thigh
+      // each half measured on its own, along the surface at rest from the side seam: it stretches unevenly round the top of the thigh, and the pose must not change the pattern
+      const F0 = ch.f0 || ch.f, arc = (p0, p1, q) => { let d = 0, P = F0(p0, q); for (let i = 1; i <= 8; i++) { const Q = F0(lerp(p0, p1, i / 8), q); d += Math.hypot(Q[0] - P[0], Q[2] - P[2]); P = Q; } return d; };
+      const edge = sd => q => { let lo = 0, hi = 0.08; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (arc(0.5, 0.5 + sd * m, q) < 1.6) lo = m; else hi = m; } return 0.5 + sd * (lo + hi) / 2; }, pL = edge(-1), pR = edge(1);
+      g.pieces.push({ id: 'stripe' + s, name: `Side stripe, ${sgn > 0 ? 'left' : 'right'}`, chart: ch, grain: 0.5, nu: 6, nv: 90, layer: 1, fab: STRIPE, B: lin([pL(yH), yH], [pR(yH), yH]), T: lin([pL(yT), yT], [pR(yT), yT]), L: fnq(pL, yH, yT), R: fnq(pR, yH, yT) });
       for (let q = yH + 3; q < yT - 7; q += 6.5) { const P = ch.f(0.5, q), n = outOf(P), id = `snap${s}${snaps.length + 1}`; g.trims.push({ ...button(id, 'front' + s, [P[0] + n[0] * 0.2, P[1], P[2] + n[2] * 0.2], n, 0.55, 'snap'), colour: '#f4f4f4' }); snaps.push(id); }
     }
     const i = g.ops.findIndex(q => /^Hem/.test(q.name));

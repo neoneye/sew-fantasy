@@ -120,7 +120,7 @@
       const S = body.legSect(q), e1 = o.gathered ? e * lerp(0.6, 0.9, smooth(yc + 3, yc - 18, q)) : e; let rx = S.rx + e1, rz = S.rz + e1;
       if (o.wide) {   // o.wide: the leg opens out from the crotch to its full width (the Hem setting) and stays there; 'balloon' draws it in again at the hem
         let c = lerp(S.rx + e1 + 1, hemR, smooth(yc + 1, yc - (o.gathered ? 34 : 16), q)); if (o.wide === 'balloon') c *= 1 - 0.3 * Math.pow(smooth(yH + 14, yH, q), 1.3); if (o.wide === 'hammer') c = lerp(c, S.rx + e1 + 0.8, Math.pow(smooth(y.knee + 4, yH + 3, q), 1.6));   /* hammer: full to the knee, then in to a close ankle; so full that the two legs run together to the knee */ rx = Math.max(rx, c); rz = Math.max(rz, c * 0.92); }
-      else if (long && !o.close) { const c = q < y.knee ? lerp(hemR, kneeR, clamp((q - yH) / (y.knee - yH), 0, 1)) : kneeR - (o.even ? 0 : 0.4); rx = Math.max(rx, c); rz = Math.max(rz, c); }
+      else if (long && !o.close) { const c = q < y.knee ? lerp(hemR, kneeR, clamp((q - yH) / (y.knee - yH), 0, 1)) : kneeR - (o.even ? 0 : 0.4 * smooth(y.knee, y.knee + 4, q));   /* taken in above the knee over 4 cm, not at once: a ledge there broke a stripe down the leg */ rx = Math.max(rx, c); rz = Math.max(rz, c); }
       else if (!o.close) { const w = (yc - q) * (fit.flare || 0) * 0.0004 * S.rx; rx += 0.4 + w; rz += 0.4 + w; }
       // The cloth needs room on the inside of the leg too. With none, it lay exactly on the skin along the inseam
       // and the skin showed through in a strip. The two legs' cloth may overlap a little at the very top.
