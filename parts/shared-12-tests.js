@@ -165,6 +165,24 @@
     for (let n = 0; n < 4; n++) { const sp = flat[n], L = sp[3].reduce((a, b) => a + b, 0); assert(tip(flat, n)[1] > sp[0][1] + 0.95 * L, 'a flat finger reaches straight out'); assert(tip(fist, n)[1] < sp[0][1], 'a curled one comes back past its knuckle'); }
     const ring = SF.handFingers(20, 100); assert(d(tip(ring, 0), tip(ring, 4)) < 1, 'thumb tip on index tip');
   });
+  SewTests.add('gloves: every pair is drawn on every figure, flat and in a fist, round the hand and up the arm as far as it should', () => {
+    for (const [fid, F] of Object.entries(SF.FORMS)) for (const curl of [20, 100]) {
+      const b = SF.makeBody({ ...F, fingers: curl });
+      for (const [gid, g] of Object.entries(SF.GLOVES)) for (const sgn of [1, -1]) {
+        const gl = SF.glove(b, sgn, g.o), H = b.handFrame(sgn, false), name = `${gid} on ${fid}, fingers ${curl} %, ${sgn > 0 ? 'left' : 'right'}`;
+        assert(gl.pieces[0].id === 'hand' + (sgn > 0 ? 'L' : 'R'), name + ': the hand piece first');
+        let lo = Infinity, hi = -Infinity;
+        for (const p of gl.pieces) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {
+          const P = p.surf(i / 8, j / 8); assert(P.every(Number.isFinite), `${name}: ${p.id} is drawn at finite points`);
+          const along = (P[0] - H.c[0]) * H.y[0] + (P[1] - H.c[1]) * H.y[1] + (P[2] - H.c[2]) * H.y[2];   // up the hand from the wrist, cm
+          assert(along < b.handLen * 1.15, `${name}: ${p.id} stays on the hand`); if (p === gl.pieces[0]) { lo = Math.min(lo, along); hi = Math.max(hi, along); }
+        }
+        assert(Math.abs(-lo - g.o.arm) < 0.25 * g.o.arm + 1.5, `${name}: up the arm about ${g.o.arm} cm (${(-lo).toFixed(1)})`);
+        assert(hi > b.handLen * 0.35, `${name}: over the hand`);
+        assert(gl.whole === (!g.o.openTop && (!!g.o.mitten || (!g.o.top && g.o.fingers[1] === Infinity))), `${name}: whole only when it closes over the hand`);
+      }
+    }
+  });
   SewTests.add('body: the arm tapes at its measurement from the shoulder point, and the arm span is about the height', () => {
     for (const [id, F] of Object.entries(SF.FORMS)) {
       // the arm hanging as close to the side as it can (a full figure's rests against its hips, a little out): from the shoulder

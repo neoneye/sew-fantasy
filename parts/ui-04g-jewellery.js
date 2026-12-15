@@ -290,11 +290,11 @@ function braceletMats() {
   return BRACELET_MATS;
 }
 // How far a glove worn on that arm stands off the skin round the wrist, t cm from the shoulder: a bracelet is worn over it,
-// as over the long evening gloves of 1890 to 1950. Measured on the glove's hand piece as it is worn (its points within a
-// couple of cm of the bracelet), past the skin at each point's own bearing, plus the cloth's thickness; 0 with no glove.
-function gloveLift(b, sgn, t) {
-  const p = garment && S.dress !== false && garment.byId && garment.byId['hand' + (sgn > 0 ? 'L' : 'R')]; if (!p || !p.pos) return 0;
-  const F = b.armFrame(sgn, t), r = b.armR(t), o = b.armOval(t), P = p.pos, out = [];
+// as over the long evening gloves of 1890 to 1950. Measured on the points P of the glove's hand piece (buildGlove; those within
+// a couple of cm of the bracelet), past the skin at each point's own bearing, plus the cloth's thickness; 0 with no glove.
+function gloveLift(b, sgn, t, P) {
+  if (!P) return 0;
+  const F = b.armFrame(sgn, t), r = b.armR(t), o = b.armOval(t), out = [];
   for (let k = 0; k < P.length; k += 3) {
     const v = [P[k] - F.c[0], P[k + 1] - F.c[1], P[k + 2] - F.c[2]], dot = a => v[0] * a[0] + v[1] * a[1] + v[2] * a[2], along = dot(F.d); if (along < -2 || along > 1.5) continue;
     const x = dot(F.u), y = dot(F.w), th = Math.atan2(y, x), skin = Math.hypot(Math.cos(th) * r * o[0], Math.sin(th) * r * o[1]), d = Math.hypot(x, y);
@@ -303,14 +303,14 @@ function gloveLift(b, sgn, t) {
   if (out.length < 8) return 0;
   out.sort((a, c) => a - c); return Math.max(0, out[Math.floor(out.length * 0.9)]) + 0.12;
 }
-// The bracelet on one arm of the body b (sgn: 1 the left), or null.
-function buildBracelet(b, sgn) {
+// The bracelet on one arm of the body b (sgn: 1 the left), or null; glove: the points of a glove's hand piece on that arm, if one is worn.
+function buildBracelet(b, sgn, glove) {
   const it = BRACELETS[S.bracelet]; if (!it || !it.c) return null;
   const on = S.braceletOn || 'left'; if (on !== 'both' && (on === 'left') !== (sgn > 0)) return null;
   const id = S.bracelet, J = jwMats('wrist'), BM = braceletMats(), main = it.mat === 'metal' ? J.metal : BM[it.mat], col = S.braceletC || it.c, G = new THREE.Group();
   if (!it.multi) main.color.set(col);
   // a point at bearing th round the arm (0 the back of the wrist, PI / 2 the thumb's side), t cm from the shoulder, off cm off the skin
-  const T0 = b.armLen - 1.6, lift = gloveLift(b, sgn, T0);   // just above the wrist bone; over a glove, on the glove
+  const T0 = b.armLen - 1.6, lift = gloveLift(b, sgn, T0, glove);   // just above the wrist bone; over a glove, on the glove
   const at = (th, t, off) => { off += lift; const F = b.armFrame(sgn, t), r = b.armR(t), o = b.armOval(t), c = Math.cos(th) * (r * o[0] + off), s = Math.sin(th) * (r * o[1] + off); return jwV(...[0, 1, 2].map(i => F.c[i] + F.u[i] * c + F.w[i] * s)); };
   const out = (th, t) => { const F = b.armFrame(sgn, t), o = b.armOval(t); return jwV(...[0, 1, 2].map(i => F.u[i] * Math.cos(th) / o[0] + F.w[i] * Math.sin(th) / o[1])).normalize(); };
   // a band round the arm: width w along it, thickness h, off the skin by off; col(th, a) a vertex colour (a: -1..1 across it), if any

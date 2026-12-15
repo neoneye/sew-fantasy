@@ -38,9 +38,10 @@
     const specs = SF.handFingers(Math.round(body.pose('fingers', sgn) / 10) * 10, Math.round(body.pose('fingerRing', sgn) / 10) * 10);
     // which way round the arm a bearing of the hand's frame is: phi = 0 faces the palm, PI / 2 the thumb's side
     const w = body.armFrame(sgn, body.armLen).w, s = Math.sign(f.z[0] * w[0] + f.z[1] * w[1] + f.z[2] * w[2]) || 1;
-    return { kh, ky, put, specs, s };
+    return { kh, ky, put, specs, s, curl: Math.round(body.pose('fingers', sgn) / 10) * 10 + '|' + Math.round(body.pose('fingerRing', sgn) / 10) * 10 };
   }
 
+  const RAYS = new Map();   // the surfaces round the hand found so far (glovePieces), by the fingers' curl and the ease
   const memo = f => { const m = new Map(); return (p, q) => { const k = Math.round(p * 1e4) + ',' + Math.round(q * 1e4); let v = m.get(k); if (!v) { v = f(p, q); m.set(k, v); } return v; }; };
 
   // A glove on one hand. o:
@@ -52,12 +53,17 @@
     const H = handPlace(body, sgn), { kh, ky, put, specs } = H, side = sgn > 0 ? 'left' : 'right', S = sgn > 0 ? 'L' : 'R', ease = o.ease ?? 0.15, off = ease / kh, pieces = [];
     const flare = o.flare || (() => 0);
     // the hand and the arm: bearing phi round the hand (the seam on the little finger's side), y along it in the hand's frame
-    const FF = handDistance(specs, { thumbTo: 3 });   /* the fingers are in it, so the hand's edge closes between them, and a mitten goes on over them; and the root of the thumb, so no skin shows where the thumb comes out */
-    const ray = (y, phi) => { const c = Math.cos(phi), s = Math.sin(phi), ox = 0.15, at = r => FF(ox + c * r, y, s * r) - off; let r = 7.5; while (r > 0.05 && at(r) > 0) r -= 0.12; let a = Math.max(0, r), b = r + 0.12; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (at(m) <= 0) a = m; else b = m; } return [ox + c * a, y, s * a]; };
+    // The surface round the hand, in the hand's own frame, depends only on how the fingers are curled and on the ease: it is kept
+    // (RAYS), so a new pose of the arm, the figure's size or the other hand finds it again, and only where it goes is worked out.
+    const rk = H.curl + '|' + off.toFixed(4); let FF = null, rays = RAYS.get(rk); if (!rays) { rays = new Map(); RAYS.set(rk, rays); if (RAYS.size > 12) RAYS.delete(RAYS.keys().next().value); }
+    const ray = (y, phi) => { const k = Math.round(y * 1e4) + ',' + Math.round(phi * 1e4); let v = rays.get(k); if (!v) { v = rayAt(y, phi); rays.set(k, v); } return v; };
+    const rayAt = (y, phi) => { if (!FF) FF = handDistance(specs, { thumbTo: 3 });   /* the fingers are in it, so the hand's edge closes between them, and a mitten goes on over them; and the root of the thumb, so no skin shows where the thumb comes out */
+      const c = Math.cos(phi), s = Math.sin(phi), ox = 0.15, at = r => FF(ox + c * r, y, s * r) - off; let r = 7.5; while (r > 0.05 && at(r) > 0) r -= 0.12; let a = Math.max(0, r), b = r + 0.12; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (at(m) <= 0) a = m; else b = m; } return [ox + c * a, y, s * a]; };
     const arm = (phi, y) => { const t = Math.max(1, body.armLen + y * ky * kh), up = body.armLen - t, r = body.armR(t), ov = body.armOval(t), th = Math.atan2(H.s * Math.sin(phi) / ov[1], -Math.cos(phi) / ov[0]); return body.armPoint(sgn, th, t, r + ease + flare(up)); };
     const hand = (phi, y) => y < -1.6 ? arm(phi, y) : y > -0.8 ? put(ray(y, phi)) : lerp3(arm(phi, y), put(ray(y, phi)), smooth(-1.6, -0.8, y));
     const yBot = -(o.arm ?? 2) / (ky * kh), a0 = -PI / 2, a1 = 1.5 * PI, top = o.top || (() => 10.8);
-    pieces.push({ id: 'hand' + S, name: `${o.name || 'Glove'}, ${side} hand`, chart: { orient: sgn, face: sgn, f: memo(hand) }, grain: 0, nu: 48, nv: Math.max(30, Math.round((o.arm ?? 2) * 1.2) + 24), layer: o.layer || 0,
+    const handF = memo(hand);
+    pieces.push({ id: 'hand' + S, name: `${o.name || 'Glove'}, ${side} hand`, chart: { orient: sgn, face: sgn, f: handF }, surf: (u, v) => { const phi = lerp(a0, a1, u); return handF(phi, lerp(yBot, top(phi), v)); }, grain: 0, nu: 48, nv: Math.max(30, Math.round((o.arm ?? 2) * 1.2) + 24), layer: o.layer || 0,
       covers: { arm: o.arm ?? 2, whole: !o.openTop && (!!o.mitten || (!o.top && !!o.fingers && o.fingers[1] === Infinity && !!o.thumb && o.thumb[1] === Infinity)) },   /* for the page: how far up the arm it goes, and whether it closes over the whole hand */
       B: lin([a0, yBot], [a1, yBot]), T: fnp(a0, a1, top), L: lin([a0, yBot], [a0, top(a0)]), R: lin([a1, yBot], [a1, top(a1)]), segs: { cuff: ['B', 0, 1], top: ['T', 0, 1], sideA: ['L', 0, 1], sideB: ['R', 0, 1] } });
     // the fingers and the thumb: bearing psi round each, s along it from where it starts in the palm
@@ -73,36 +79,38 @@
         return put([0, 1, 2].map(i => P[i] + d[i] * ex + e1[i] * r1 * Math.cos(psi) + e2[i] * r2 * Math.sin(psi)));
       };
       const b0 = PI / 2, b1 = PI / 2 + TAU, id = ids[n].toLowerCase() + S;
-      pieces.push({ id, name: `${o.name || 'Glove'}, ${side} ${names[n]}`, chart: { orient: sgn, face: sgn, f: memo(at) }, grain: PI, nu: 24, nv: closed ? 30 : 14, layer: (o.layer || 0) + 0.2, small: true,
+      const atF = memo(at);
+      pieces.push({ id, name: `${o.name || 'Glove'}, ${side} ${names[n]}`, chart: { orient: sgn, face: sgn, f: atF }, surf: (u, v) => atF(lerp(b0, b1, u), lerp(s0, s1, v)), grain: PI, nu: 24, nv: closed ? 30 : 14, layer: (o.layer || 0) + 0.2, small: true,
         B: lin([b0, s0], [b1, s0]), T: lin([b0, s1], [b1, s1]), L: lin([b0, s0], [b0, s1]), R: lin([b1, s0], [b1, s1]), segs: { base: ['B', 0, 1], end: ['T', 0, 1], sideA: ['L', 0, 1], sideB: ['R', 0, 1] }, fingerOf: closed ? 'closed' : 'open' });
     });
     return pieces;
   }
 
-  // A pair of gloves, with the steps that make them. o as glovePieces, and: what (the name of the pair, for the steps), cuff: 'hem'
-  // (turned and stitched), 'rib' (a knitted cuff), 'raw' (cut edge, as leather may be left); buttons: so many at the inside of the
-  // wrist, on a slit; snap: a strap with a snap across the back of the wrist; stitch: 'lock' or 'overlock4' (knits), 'pique' (leather).
-  function gloves(body, o) {
-    const pieces = [...glovePieces(body, 1, o), ...glovePieces(body, -1, o)], trims = [], fing = pieces.filter(p => p.fingerOf), hands = pieces.filter(p => p.id.startsWith('hand'));
-    const m = o.machine || 'lock', leather = o.leather;
-    const ops = [{ name: 'Close the hand', machine: m, seam: 'superimposed', bring: hands.map(p => p.id), joins: hands.map(p => J(p.id + '.sideA', p.id + '.sideB', 0.4)), note: leather ? 'The trank, the one piece that goes round the hand, is cut from the skin with the stretch across the hand, never along it, and is closed on the little finger\'s side with a fine seam.' : 'The piece that goes round the hand is closed on the little finger\'s side.' }];
-    if (fing.length) {
-      ops.push({ name: o.mitten ? 'Close the thumbs' : 'Close the fingers', machine: m, seam: 'superimposed', bring: fing.map(p => p.id), joins: fing.map(p => J(p.id + '.sideA', p.id + '.sideB', 0.3)), note: leather ? 'Each finger is a narrow tube sewn by hand or on a glove machine with a piqué seam: one edge lapped over the other and stitched through both, so no seam lies inside to press on the finger.' : 'Each finger is a narrow tube, closed down its side.' });
-      const closed = fing.filter(p => p.fingerOf === 'closed'), open = fing.filter(p => p.fingerOf === 'open');
-      if (closed.length) ops.push({ name: 'Close the tips', machine: m, seam: 'superimposed', stitch: closed.map(p => ({ e: p.id + '.end', in: 0.2 })), note: 'The end of each finger is pinched together and stitched across, front to back, which rounds it off over the fingertip.' });
-      if (open.length) ops.push({ name: 'Bind the open ends', machine: m, seam: leather ? 'edge' : 'hem', stitch: open.map(p => ({ e: p.id + '.end', in: 0.3 })), note: leather ? 'The ends of the cut-off fingers are left as cut, or edged with a row of stitching to stop them stretching.' : 'The ends of the cut-off fingers are turned in and stitched.' });
-      ops.push({ name: o.mitten ? 'Set in the thumbs' : 'Set in the fingers and thumbs', machine: m, seam: 'superimposed', stitch: [...fing.map(p => ({ e: p.id + '.base', in: 0.3 })), ...(o.mitten ? [] : hands.map(p => ({ e: p.id + '.top', in: 0.3 })))], note: 'Each finger is sewn into its opening in the hand, and the thumb into its hole on the palm side, set so that it lies forward as a thumb rests.' });
-    }
-    if (!fing.length || o.mitten || o.openTop) ops.push({ name: o.mitten ? 'Close the top of the mitten' : 'Finish the top', machine: m, seam: o.mitten ? 'superimposed' : 'hem', stitch: hands.map(p => ({ e: p.id + '.top', in: 0.3 })), note: o.mitten ? 'The top is gathered in over the fingers and closed.' : 'The edge across the knuckles is turned in and stitched, or left cut on leather.' });
-    const cuff = o.cuff || 'hem';
-    ops.push({ name: cuff === 'rib' ? 'Knit on the cuffs' : 'Finish the cuffs', machine: cuff === 'rib' ? 'overlock4' : 'lock', seam: cuff === 'rib' ? 'elastic' : cuff === 'raw' ? 'edge' : 'hem', stitch: hands.map(p => ({ e: p.id + '.cuff', in: 0.5 })), note: cuff === 'rib' ? 'A tube of rib knitted on, which holds the glove at the wrist.' : cuff === 'raw' ? 'Leather does not fray: the top edge is left as cut, with a row of stitching near it.' : 'The top edge is turned in once and stitched.' });
-    if (o.buttons) {
-      for (const sgn of [1, -1]) { const S = sgn > 0 ? 'L' : 'R', H = handPlace(body, sgn), ch = pieces.find(p => p.id === 'hand' + S).chart; for (let k = 0; k < o.buttons; k++) { const up = 1.2 + 2.2 * k, P = ch.f(0.35, -up / (H.ky * H.kh)), C = body.armPoint(sgn, 0, body.armLen - up, 0), n = norm(sub(P, C)); trims.push({ ...button('btn' + S + (k + 1), 'hand' + S, P, n, 0.32, 'sewn'), colour: o.buttonColour || '#f3eee4' }); } }   /* up the inside of the wrist, a little towards the thumb */
-      ops.push({ name: 'Sew on the buttons', machine: 'buttonsew', seam: 'button', bring: trims.map(t => t.id), note: `A short slit is left open at the inside of each wrist, so the hand goes in, and closed with ${o.buttons === 1 ? 'a button' : o.buttons + ' small buttons'} through worked loops.` });
-    }
-    if (o.snap) {
-      const st = []; for (const sgn of [1, -1]) { const S = sgn > 0 ? 'L' : 'R', P = pieces.find(p => p.id === 'hand' + S).chart.f(PI, -0.4), C = body.armPoint(sgn, PI, body.armLen, 0), n = norm(sub(P, C)); st.push({ ...button('snap' + S, 'hand' + S, P, n, 0.45, 'snap'), colour: o.snapColour || '#b8b8bc' }); }
-      trims.push(...st); ops.push({ name: 'Set the snaps', machine: 'buttonsew', seam: 'button', bring: st.map(t => t.id), note: 'A short slit at the back of the wrist, with a tab across it closed by a press stud.' });
-    }
-    return { pieces, trims, ops };
+  // One glove (sgn: 1 the left hand) as the page draws it, on the Accessories page: its pieces, each with its surface surf(u, v) (u
+  // round it, v along it, both 0 to 1), and its buttons or snap ({ pos, n, r, colour }). o as glovePieces, and: buttons: so many
+  // up the inside of the wrist, a little towards the thumb; snap: a press stud at the back of the wrist. whole: it closes over the
+  // whole hand, so no skin shows under it.
+  function glove(body, sgn, o) {
+    const pieces = glovePieces(body, sgn, o), hand = pieces[0], ch = hand.chart, trims = [];
+    if (o.buttons) { const H = handPlace(body, sgn); for (let k = 0; k < o.buttons; k++) { const up = 1.2 + 2.2 * k, P = ch.f(0.35, -up / (H.ky * H.kh)), C = body.armPoint(sgn, 0, body.armLen - up, 0), n = norm(sub(P, C)); trims.push({ pos: button('', '', P, n).pos, n, r: 0.32, colour: o.buttonColour || '#f3eee4' }); } }
+    if (o.snap) { const P = ch.f(PI, -0.4), C = body.armPoint(sgn, PI, body.armLen, 0), n = norm(sub(P, C)); trims.push({ pos: button('', '', P, n).pos, n, r: 0.45, colour: o.snapColour || '#b8b8bc' }); }
+    return { pieces, trims, whole: hand.covers.whole, arm: hand.covers.arm };
   }
+  SF.glove = glove;
+  // Gloves through the ages: long white kid for evening from the 1850s to the 1920s, lace mitts by day in the 1850s and 60s,
+  // motoring gauntlets in the 1920s, short day gloves and satin to the elbow in the 1950s, driving gloves in the 60s, knitted
+  // gloves and mittens for winter, vinyl over the elbow in the 90s, and fingerless leather with open knuckles on stage since the
+  // 2000s. Each: its name, its cloth, and o for glove() as it is usually worn.
+  const ALL = [0.6, Infinity], THUMB = [1.2, Infinity], OPEN_BACK = phi => lerp(7.2, 10.8, smooth(-0.3, 0.3, Math.cos(phi)));
+  SF.GLOVES = {
+    operagloves: { name: 'White kid opera gloves, above the elbow', cloth: 'nappa', print: 'solid', colour: '#f2ede2', o: { arm: 50, fingers: ALL, thumb: THUMB, ease: 0.12, buttons: 3, buttonColour: '#f4efe6' } },
+    lacemitts: { name: 'Black lace mitts, fingerless, to the forearm', cloth: 'net', print: 'guipure', colour: '#141416', o: { arm: 18, top: () => 9.3, thumb: [1.2, 4.6], ease: 0.1, openTop: true } },
+    daygloves: { name: 'White cotton day gloves, wrist length', cloth: 'poplin', print: 'solid', colour: '#f6f4ee', o: { arm: 4, fingers: ALL, thumb: THUMB, ease: 0.2, buttons: 1, buttonColour: '#f4efe6' } },
+    eveninggloves: { name: 'Black satin evening gloves, to the elbow', cloth: 'satin', print: 'solid', colour: '#121214', o: { arm: 28, fingers: ALL, thumb: THUMB, ease: 0.12 } },
+    drivinggloves: { name: 'Tan leather driving gloves, open knuckles', cloth: 'nappa', print: 'solid', colour: '#9b6b40', o: { arm: 2.5, top: OPEN_BACK, fingers: ALL, thumb: THUMB, ease: 0.15, snap: true, openTop: true, snapColour: '#c9c9cc' } },
+    gauntlets: { name: 'Brown leather gauntlets, flared cuff', cloth: 'nappa', print: 'solid', colour: '#5a3a24', o: { arm: 16, fingers: ALL, thumb: THUMB, ease: 0.25, flare: up => 3 * smooth(3, 16, up) } },
+    knitgloves: { name: 'Red wool knit gloves, ribbed cuff', cloth: 'fineknit', print: 'solid', colour: '#a3202a', o: { arm: 7, fingers: ALL, thumb: THUMB, ease: 0.25 } },
+    mittens: { name: 'Grey cable knit mittens', cloth: 'cableknit', print: 'solid', colour: '#7a7d82', o: { arm: 7, mitten: true, top: () => 18.6, thumb: THUMB, ease: 0.8 } },
+    vinylgloves: { name: 'Black vinyl gloves, over the elbow', cloth: 'vinyl', print: 'solid', colour: '#0d0d10', o: { arm: 44, fingers: ALL, thumb: THUMB, ease: 0.08 } },
+    fingerlessgloves: { name: 'Black leather fingerless gloves, open knuckles', cloth: 'nappa', print: 'solid', colour: '#151517', o: { arm: 3, top: OPEN_BACK, fingers: [0.6, 3.6], thumb: [1.2, 4.8], ease: 0.15, snap: true, openTop: true, snapColour: '#9a9aa0' } },
+  };
