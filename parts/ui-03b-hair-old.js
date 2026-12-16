@@ -3,7 +3,8 @@
 // cut short in a bob. Men wore it short, parted and oiled. These cuts are drawn as the short cuts are (shortHair in
 // ui-03-figure.js): the hair on the head is the scalp pushed out by its thickness, which each cut sets point by point. What is
 // pinned up or hangs apart from the rest (a bun, a coil, a ringlet) is a rope of hair of its own, its strands running along
-// it, given by the cut's extra(k, X), with X from shortCtx. The cuts of 1920 to 1950 are in ui-03c-hair-1920.js.
+// it, given by the cut's extra(k, X), with X from shortCtx. The cuts of 1920 to 1950 are in ui-03c-hair-1920.js, those of
+// 1950 to 1980 in ui-03d-hair-1950.js.
 
 const oldDir = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 // a parting from the hairline to the crown, at x = xp: the hair is thinner along it (thickness times this), and a fine line of scalp shows
@@ -58,7 +59,7 @@ function shortRope(pts, rad, H, k, o = {}) {
 // (o.turns, o.flat: wider across than high, o.dome: how high it stands). ringlet(d, L, rad, pitch): a curl hanging from
 // there under gravity, L long, kept off the neck and shoulders. roll(dirs, R): a roll of hair of radius R lying on the hair
 // along the directions dirs. hemRoll(R, aMin): the ends of hanging hair turned under in a roll, round from the side at the
-// bearing aMin (from the front) behind the head to the other side.
+// bearing aMin (from the front) behind the head to the other side; with f.out flipped up and out instead.
 function shortCtx(H, o, k, pos, DIR, C) {
   const base = HEAD_BASE, n = base.length, hat = o.hat;
   const surf = d => {
@@ -75,7 +76,7 @@ function shortCtx(H, o, k, pos, DIR, C) {
   };
   const underHat = pts => hat && pts.some(P => P[1] > hat.band(P[0], P[2]) - 0.04);   // a hat sits on it: left off
   const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  return { down, surf, keepOff,
+  return { H, down, surf, keepOff, underHat,
     bun(d, R, b = {}) {
       const S0 = surf(d), ax = unit(S0.n), e1 = unit(cross(ax, Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross(ax, e1), turns = b.turns || 3, flat = b.flat || 1, dome = b.dome ?? 0.5;
       const rho = 0.8 * R * 0.85 / turns, NP = Math.round(90 * turns), pts = [], rd = [];
@@ -97,7 +98,7 @@ function shortCtx(H, o, k, pos, DIR, C) {
       for (let i = 0; i <= NP; i++) { const t = i / NP, p = curve.getPoint(t); pts.push([p.x, p.y, p.z]); rd.push(R * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 6)))); }   // closed at both ends
       return underHat(pts) ? null : shortRope(pts, rd, H, k, { around: true, M: 20 });
     },
-    hemRoll(R, aMin) {   // each column of the grid, round the head, ends at the hem: there the roll is, tucked under and in towards the neck
+    hemRoll(R, aMin, f = {}) {   // each column of the grid, round the head, ends at the hem: there the roll is, tucked under and in towards the neck
       const NU = 200, NV = 240, W = NU + 1, ends = [];
       for (let i = 0; i < NU; i++) { let last = -1, a = 0; for (let j = 0; j <= NV; j++) { const q = j * W + i, Q = [pos[3 * q], pos[3 * q + 1], pos[3 * q + 2]]; a = Math.atan2(Math.abs(Q[0]), Q[2]); if (Q[1] >= C.hem(a, k)) last = q; } if (last < 0) { ends.push(null); continue; }
         const Q = [pos[3 * last], pos[3 * last + 1], pos[3 * last + 2]]; ends.push(Math.atan2(Math.abs(Q[0]), Q[2]) >= aMin && Q[1] < C.hem(0, k) - 0.2 ? Q : null); }
@@ -106,7 +107,7 @@ function shortCtx(H, o, k, pos, DIR, C) {
       if (ring.length < 8) return null;
       const pts = [], rd = [], NP = ring.length;
       for (let i = 0; i < NP; i++) { const e = ring[i], h = Math.hypot(e[0], e[2]) || 1, inw = [-e[0] / h, 0, -e[2] / h];
-        pts.push(keepOff(e.map((v, a) => v + inw[a] * R * 0.55 + down[a] * -R * 0.45), R * 0.6)); const t = i / (NP - 1); rd.push(R * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 8)))); }
+        pts.push(keepOff(e.map((v, a) => v + inw[a] * R * (f.out ? -0.35 : 0.55) + down[a] * -R * 0.45), R * 0.6)); const t = i / (NP - 1); rd.push(R * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 8)))); }
       for (let pass = 0; pass < 4; pass++) for (let i = 1; i < NP - 1; i++) pts[i] = pts[i].map((v, a) => (pts[i - 1][a] + 2 * v + pts[i + 1][a]) / 4);
       return shortRope(pts, rd, H, k, { around: true, M: 20 });
     } };

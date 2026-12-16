@@ -144,6 +144,17 @@ const SF = {};
     wave1930s: { name: "Men's side parting with a wave 1930s", cut: 'wave30s', len: 28, curl: 50, vol: 30, c1: '#3a2618', c2: '#5a3c26', mix: 'one' },
     crew1940s: { name: 'Crew cut 1940s', cut: 'crew', len: 18, curl: 0, vol: 20, c1: '#6a4a2c', c2: '#8a6a44', mix: 'one' },
     ducktail1940s: { name: 'Quiff and ducktail, late 1940s', cut: 'ducktail', len: 30, curl: 50, vol: 55, c1: '#1c140e', c2: '#34261a', mix: 'one' },
+    // 1950 to 1980: women's curled short, tied up and teased high, then cut short again and grown long and straight; men's quiffed, cropped, and grown over the ears
+    poodle1950s: { name: 'Poodle cut 1950s', cut: 'poodle', len: 12, curl: 70, vol: 35, c1: '#7a4c2e', c2: '#9a6a44', mix: 'one' },
+    ponytail1950s: { name: 'High ponytail with a fringe 1950s', cut: 'ponytail', len: 35, curl: 50, vol: 40, c1: '#d0ac6c', c2: '#ead29c', mix: 'streaks' },
+    beehive1960s: { name: 'Beehive 1960s', cut: 'beehive', len: 55, curl: 20, vol: 45, c1: '#24160e', c2: '#40291a', mix: 'one' },
+    flip1960s: { name: 'Bouffant with a flip 1960s', cut: 'flip', len: 25, curl: 55, vol: 45, c1: '#9a4424', c2: '#bc6638', mix: 'streaks' },
+    pixie1960s: { name: 'Pixie crop 1960s', cut: 'pixie', len: 25, curl: 20, vol: 25, c1: '#d6bc86', c2: '#ecdcac', mix: 'streaks' },
+    straight1970s: { name: 'Long and straight, centre parting 1970s', cut: 'straight70s', len: 60, curl: 0, vol: 30, c1: '#5a3a22', c2: '#7a5434', mix: 'streaks' },
+    wedge1970s: { name: 'Wedge cut 1970s', cut: 'wedge', len: 30, curl: 30, vol: 45, c1: '#3e2416', c2: '#5c3a24', mix: 'one' },
+    pompadour1950s: { name: "Men's pompadour 1950s", cut: 'pompadour', len: 30, curl: 40, vol: 60, c1: '#0e0a08', c2: '#2a1e16', mix: 'one' },
+    caesar1950s: { name: "Men's Caesar cut 1950s", cut: 'caesar', len: 20, curl: 0, vol: 25, c1: '#4a3020', c2: '#6a4a32', mix: 'one' },
+    collar1970s: { name: "Men's collar-length, centre parting 1970s", cut: 'collar70s', len: 35, curl: 40, vol: 40, c1: '#6a4426', c2: '#8a6038', mix: 'one' },
   };
   // How the hair is worn. Loose: it hangs from the scalp. Slick: combed flat back from the hairline, with a parting in front, and
   // twisted into a knot low on the back of the head; then Length sets the size of the knot and Volume how far the hair stands off the scalp.
@@ -157,10 +168,12 @@ const SF = {};
   // is the size of the bun, the coils or the ringlets, Volume how full the hair round the face is, Curl its waves, frizz or
   // coils. Bob: Length is how far down it comes, Curl the finger waves. The men's cuts of then are as the short cuts.
   // Those of 1920 to 1950 likewise: Length the size of the pin curls or kiss curls, or how far down a bob, a pageboy or waves come;
-  // Volume the rolls on top or the quiff; Curl the waves or the roll the ends are turned under in.
+  // Volume the rolls on top or the quiff; Curl the waves or the roll the ends are turned under in. Those of 1950 to 1980 say
+  // what their sliders do where they are drawn (ui-03d-hair-1950.js).
   SF.HAIR_CUTS = { loose: 'Loose', shag: 'Feathered layers', slick: 'Slicked back into a bun', ivy: 'Side parting, short back and sides', moptop: 'Mop-top', afro: 'Afro', flattop: 'Flat-top', mullet: 'Mullet', slickback: 'Slicked straight back',
     bandeaux: 'Parted, over the ears, low chignon', ringlets: 'Ringlets', frizz: 'Curled fringe, high knot', gibson: 'Pompadour and topknot', marcel: 'Marcel waves, low bun', earphones: 'Coils over the ears', bob: 'Bob', oiled: 'Oiled side parting', centrepart: 'Centre parting, flat', undercut: 'Undercut',
-    eton: 'Eton crop, kiss curls', dutch: 'Dutch bob', set30s: 'Waved set, pin curls', siren: 'Waves to the shoulders', victory: 'Victory rolls', pageboy: 'Pageboy', patent: 'Patent-leather parting', wave30s: 'Side parting with a wave', crew: 'Crew cut', ducktail: 'Quiff and ducktail' };
+    eton: 'Eton crop, kiss curls', dutch: 'Dutch bob', set30s: 'Waved set, pin curls', siren: 'Waves to the shoulders', victory: 'Victory rolls', pageboy: 'Pageboy', patent: 'Patent-leather parting', wave30s: 'Side parting with a wave', crew: 'Crew cut', ducktail: 'Quiff and ducktail',
+    poodle: 'Poodle cut', ponytail: 'Ponytail', beehive: 'Beehive', flip: 'Bouffant, ends flipped', pixie: 'Pixie crop', straight70s: 'Long and straight', wedge: 'Wedge', pompadour: 'Pompadour', caesar: 'Caesar cut', collar70s: 'Collar-length, centre parting' };
   SF.HAIR = [
     { key: 'len', label: 'Length', min: 3, max: 75, step: 1, def: 38 },
     { key: 'curl', label: 'Curl', min: 0, max: 100, step: 1, def: 0, unit: '%' },
