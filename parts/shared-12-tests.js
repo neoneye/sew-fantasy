@@ -702,6 +702,12 @@
       const G = SF.GARMENTS[id], g = SF.buildGarment(id, b, {}), has = [...new Set(g.pieces.filter(p => p.spec.kind !== 'zip').map(p => { const f = { cloth: G.cloth, print: G.print, ...(p.spec.fab || {}) }; return f.cloth + '/' + f.print; }))].sort().join(' ');
       assert(has === SF.fabricsOf(id).map(f => f.join('/')).sort().join(' '), `${id}: FABRICS in shared-09c-categories.js should say '${has}'`); }
   }, true);
+  SewTests.add('look: every garment has a slot', () => {
+    for (const id of Object.keys(SF.GARMENTS)) assert(['whole', 'top', 'bottom', 'over'].includes(SF.slotOf(id)), `${id}: slot ${SF.slotOf(id)}`);
+    const want = { whole: 'linensuit shellsuit scrubs camouniform floralsundress redtankswimsuit whitesuittee combinations onesleeve', bottom: 'frenchknickers bloomers fishnets chinoshorts minttrousers tutu crinolinecage tulleteddy', top: 'greytee stripedshirt camisole mohairsweater', over: 'bomber trenchcoat lilacblazer peachblazer' };
+    for (const [slot, ids] of Object.entries(want)) for (const id of ids.split(' ')) assert(SF.slotOf(id) === slot, `${id}: ${SF.slotOf(id)}, not ${slot}`);
+    assert(SF.SLOTS.join(' ') === 'bottom top over', `SF.SLOTS ${SF.SLOTS}`);
+  });
   SewTests.add('fabric: every cloth has a weave, and swim tricot is the stretchy one', () => {
     for (const [id, c] of Object.entries(SF.CLOTHS)) { const t = SF.fabricTile(id, 'solid', '#808080', 32); assert(t.length === 32 * 32 * 4 && (t[3] === 255 || c.weave === 'rings' /* the one cloth with holes of its own */), id); assert(c.name && c.note && c.thread, id); }
     assert(SF.CLOTHS.tricot.stretch > 40 && SF.CLOTHS.denim.stretch === 0);

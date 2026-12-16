@@ -27,6 +27,23 @@
     ['The 1990s', 'hankytop ringertee vestovershirt baggyjeans carpenterjeans popperpants babydoll pinafore slipovertee bandagedress plaidsuit'],
     ['Retro-future', 'stormcoat clearmac execsuit noirsuit sidetunic riotsuit collardress chromesuit gridsuit crewsuit silverpuffer citycoat mylarcoat hazmat'],
   ].map(([name, ids]) => ({ name, ids: ids.split(' ') }));
+  // The slot a garment is worn in, when the figure wears a look of several (shared-09e-look.js): 'whole' (a dress, a
+  // jumpsuit, a swimsuit, a suit or set: it takes the top's place and the bottom's), 'top', 'bottom', or 'over' (a jacket or
+  // coat, over either). Found from the product groups; a garment's own slot: in the catalogue wins. A garment in a bottom
+  // group and in a top or jacket group is a set; lingerie in a bottom group (knickers, stockings) is a bottom.
+  // SF.SLOTS: the slots as they are worn, from the inside out (a whole garment is where the bottom is).
+  SF.SLOTS = ['bottom', 'top', 'over'];
+  let slots = null;
+  SF.slotOf = id => {
+    if (!slots) {
+      const by = Object.fromEntries(SF.PRODUCTS.map(g => [g.name, new Set(g.ids)])), any = (gid, names) => names.some(n => by[n] && by[n].has(gid));
+      const WHOLE = ['Swimsuits', 'Monokinis', 'Bikinis', 'Bodysuits', 'Rompers and unitards', 'Catsuits and jumpsuits', 'Dresses', 'Two-piece sets'], OVER = ['Jackets', 'Coats'], TOP = ['Tops', 'Shirts'], LINGERIE = ['Lingerie and corsets'], BOTTOM = ['Skirts', 'Shorts', 'Trousers', 'Leggings', 'Tights and stockings'];
+      slots = {};
+      for (const gid of Object.keys(SF.GARMENTS)) { const own = SF.GARMENTS[gid].slot, bottom = any(gid, BOTTOM);
+        slots[gid] = own || (any(gid, WHOLE) || (bottom && any(gid, [...OVER, ...TOP])) ? 'whole' : any(gid, OVER) ? 'over' : bottom ? 'bottom' : any(gid, [...TOP, ...LINGERIE]) ? 'top' : 'whole'); }
+    }
+    return slots[id];
+  };
   // A texture group is some cloths, some prints, or both. A garment is in it if any of its pieces is cut from one of them.
   const TEX = (name, cloths, prints) => ({ name, cloths: cloths ? cloths.split(' ') : [], prints: prints ? prints.split(' ') : [] });
   SF.TEXTURES = [
