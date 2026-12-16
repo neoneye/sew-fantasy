@@ -990,6 +990,13 @@
       straptrousers: { name: 'Grey check trousers, straps under the foot', cloth: 'flannel', print: 'greycheck', colour: '#8a8a8e', thread: '#5e5e62', stretch: [1.02, 1.03], usual: ['flannel', 'doublewool', 'gabardine', 'herringbone'],
         fit: [{ key: 'length', label: 'Leg length', min: 96, max: 104, def: 102, step: 1, unit: '%' }, { key: 'hem', label: 'Leg opening', min: 36, max: 56, def: 44, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 1.4, max: 4, def: 2.4, step: 0.1, unit: 'cm' }],
         build: (b, f) => trousers(b, f, { long: true, high: true, stirrup: true }) },
+      // Knickers of the 1920s to the 1950s: French knickers in silk, and full cotton bloomers
+      frenchknickers: { name: 'Peach silk French knickers, lace at the hem', cloth: 'silksatin', print: 'solid', colour: '#e9c3ae', thread: '#d9ae97', stretch: [1.06, 1.06], usual: ['silksatin', 'satin', 'crepe', 'batiste'],
+        fit: [{ key: 'length', label: 'Inside leg', min: 2, max: 16, def: 7, step: 0.5, unit: 'cm' }, { key: 'width', label: 'Leg width (round the leg)', min: 60, max: 100, def: 76, step: 1, unit: 'cm' }, { key: 'cut', label: 'Hem higher at the side', min: 0, max: 8, def: 3, step: 0.5, unit: 'cm' }, { key: 'rise', label: 'Waist, from the natural waist', min: -8, max: 2, def: -1, step: 0.5, unit: 'cm' }, { key: 'lace', label: 'Width of the lace', min: 1, max: 6, def: 2.5, step: 0.5, unit: 'cm' }],
+        build: frenchknickers },
+      bloomers: { name: 'Pink cotton bloomers, frilled above the knee', cloth: 'batiste', print: 'solid', colour: '#f2cbd0', thread: '#e3b3ba', stretch: [1.06, 1.06], usual: ['batiste', 'poplin', 'flannel', 'jersey'],
+        fit: [{ key: 'length', label: 'Inside leg', min: 10, max: 34, def: 22, step: 1, unit: 'cm' }, { key: 'width', label: 'Fullness (round the leg)', min: 60, max: 110, def: 84, step: 1, unit: 'cm' }, { key: 'frill', label: 'Width of the frill', min: 1, max: 6, def: 3, step: 0.5, unit: 'cm' }],
+        build: bloomers },
       dustercoat: like('coatbutton', { name: 'Linen motoring duster, ankle length', cloth: 'linen', print: 'solid', colour: '#d8cbae', thread: '#bfb193', usual: ['linen', 'canvas', 'gabardine', 'chambray'], defs: { length: 100, flare: 40, ease: 3 } }),
     });
   }
