@@ -2,7 +2,8 @@
 // in the early 1960s it was teased high, into a beehive or a bouffant with its ends flipped up, until it was cut short
 // again in a pixie crop. In the 1970s it was grown long and straight and parted in the middle, or cut in a short round
 // wedge. Men's went from the greased pompadour and the short Caesar cut of the 1950s to hair over the ears and the collar
-// in the 1970s. Drawn as the cuts of 1850 to 1950 are (ui-03b-hair-old.js, ui-03c-hair-1920.js).
+// in the 1970s. Drawn as the cuts of 1850 to 1950 are (ui-03b-hair-old.js, ui-03c-hair-1920.js). Punk and goth are in
+// ui-03e-hair-punk.js.
 
 // A ponytail: the hair drawn up to a tie at d (a direction from the middle of the head), and from there a tail L long and
 // R thick, out from the head and down, kept off the head, the neck and the back, its end turned up by up to Rc.

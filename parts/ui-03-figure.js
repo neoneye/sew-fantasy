@@ -520,7 +520,7 @@ function shortHair(H, o) {
           for (let it = 0; it < 2; it++) { const r = Math.hypot(...X), R = rad(Math.atan2(X[0], X[2]), Math.acos(clamp(X[1] / (r || 1), -1, 1))) + offH; if (r < R) { rho = Math.sqrt(Math.max(rho * rho, R * R - h * h)); X = [U[0] * h + dir[0] * rho, U[1] * h + dir[1] * rho, U[2] * h + dir[2] * rho]; } }   // off the head
           if (HG.ears) { const xe = 0.75 * hq.hW, w = sm(2.4, 1.0, k.earD([Math.sign(X[0]) * xe, X[1], X[2]])), xm = xe + c(2.2) * w; if (w > 0 && Math.abs(X[0]) < xm) { X[0] = Math.sign(X[0] || 1) * xm; h = up(X); rho = Math.hypot(...across(X, h)); } }   // and off the ears
           const p = toFig(X); if (p.y < o.yTop) { const rr = Math.hypot(p.x, p.z), R = o.bodyAt(Math.atan2(p.x, p.z), p.y) + offB; if (rr < R) { const s = R / Math.max(rr, 1e-3); p.x *= s; p.z *= s; X = toHead(p); h = up(X); rho = Math.hypot(...across(X, h)); } }   // off the neck, the shoulders and the back
-          if (HG.wave) { const w = c(0.2 + 1.1 * k.ct) * sm(0, c(4), d) * (0.5 + 0.5 * Math.sin(d / c(4.5) * TAU + i * 0.21)) + c(0.7) * sm(0, c(6), d) * shortNoise(i * 0.09, 0.5, 2.5); X = [X[0] + dir[0] * w, X[1] + dir[1] * w, X[2] + dir[2] * w]; }   // waves, and the hair falling apart into clumps
+          if (HG.wave) { const w = c(0.2 + 1.1 * k.ct) * (HG.waveA ?? 1) * sm(0, c(4), d) * (0.5 + 0.5 * Math.sin(d / c(HG.waveL || 4.5) * TAU + i * 0.21)) + c(0.7) * sm(0, c(6), d) * shortNoise(i * 0.09, 0.5, 2.5); X = [X[0] + dir[0] * w, X[1] + dir[1] * w, X[2] + dir[2] * w]; }   // waves, and the hair falling apart into clumps
           hd[q] = d; pos[3 * q] = X[0]; pos[3 * q + 1] = X[1]; pos[3 * q + 2] = X[2];
         }
         prev = X;

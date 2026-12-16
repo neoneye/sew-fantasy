@@ -155,6 +155,17 @@ const SF = {};
     pompadour1950s: { name: "Men's pompadour 1950s", cut: 'pompadour', len: 30, curl: 40, vol: 60, c1: '#0e0a08', c2: '#2a1e16', mix: 'one' },
     caesar1950s: { name: "Men's Caesar cut 1950s", cut: 'caesar', len: 20, curl: 0, vol: 25, c1: '#4a3020', c2: '#6a4a32', mix: 'one' },
     collar1970s: { name: "Men's collar-length, centre parting 1970s", cut: 'collar70s', len: 35, curl: 40, vol: 40, c1: '#6a4426', c2: '#8a6038', mix: 'one' },
+    // punk and goth: shaved, spiked and dyed; backcombed, crimped or long and black
+    mohawk1980s: { name: 'Mohawk, punk 1980s', cut: 'mohawk', len: 45, curl: 60, vol: 35, c1: '#1c1410', c2: '#d4143a', mix: 'tips' },
+    liberty1980s: { name: 'Liberty spikes, punk 1980s', cut: 'liberty', len: 40, curl: 40, vol: 40, c1: '#1c1410', c2: '#3ec94a', mix: 'tips' },
+    spiky1977: { name: 'Spiky crop, punk 1977', cut: 'spiky', len: 25, curl: 50, vol: 30, c1: '#e6d8a8', c2: '#f6eed0', mix: 'one' },
+    chelsea1970s: { name: 'Chelsea cut, punk late 1970s', cut: 'chelsea', len: 30, curl: 0, vol: 20, c1: '#a83c1c', c2: '#c85a2a', mix: 'one' },
+    deathhawk1980s: { name: 'Deathhawk, goth 1980s', cut: 'deathhawk', len: 40, curl: 60, vol: 45, c1: '#0b0909', c2: '#1e1818', mix: 'one' },
+    birdsnest1980s: { name: "Backcombed bird's nest, goth 1980s", cut: 'birdsnest', len: 40, curl: 60, vol: 50, c1: '#0b0909', c2: '#1e1818', mix: 'one' },
+    gothfringe1980s: { name: 'Long and black, blunt fringe, goth', cut: 'gothfringe', len: 55, curl: 0, vol: 30, c1: '#0b0a0c', c2: '#3a1f4a', mix: 'streaks' },
+    crimped1980s: { name: 'Crimped, goth 1980s', cut: 'crimped', len: 50, curl: 60, vol: 45, c1: '#16101a', c2: '#6a1a3a', mix: 'streaks' },
+    spacebuns1990s: { name: 'Two buns, cybergoth 1990s', cut: 'spacebuns', len: 30, curl: 0, vol: 40, c1: '#151018', c2: '#ff3cac', mix: 'streaks' },
+    bunches1990s: { name: 'Bunches, riot grrrl 1990s', cut: 'bunches', len: 30, curl: 40, vol: 35, c1: '#e0c890', c2: '#ff6aa8', mix: 'tips' },
   };
   // How the hair is worn. Loose: it hangs from the scalp. Slick: combed flat back from the hairline, with a parting in front, and
   // twisted into a knot low on the back of the head; then Length sets the size of the knot and Volume how far the hair stands off the scalp.
@@ -169,11 +180,12 @@ const SF = {};
   // coils. Bob: Length is how far down it comes, Curl the finger waves. The men's cuts of then are as the short cuts.
   // Those of 1920 to 1950 likewise: Length the size of the pin curls or kiss curls, or how far down a bob, a pageboy or waves come;
   // Volume the rolls on top or the quiff; Curl the waves or the roll the ends are turned under in. Those of 1950 to 1980 say
-  // what their sliders do where they are drawn (ui-03d-hair-1950.js).
+  // what their sliders do where they are drawn (ui-03d-hair-1950.js), as do the punk and goth cuts (ui-03e-hair-punk.js).
   SF.HAIR_CUTS = { loose: 'Loose', shag: 'Feathered layers', slick: 'Slicked back into a bun', ivy: 'Side parting, short back and sides', moptop: 'Mop-top', afro: 'Afro', flattop: 'Flat-top', mullet: 'Mullet', slickback: 'Slicked straight back',
     bandeaux: 'Parted, over the ears, low chignon', ringlets: 'Ringlets', frizz: 'Curled fringe, high knot', gibson: 'Pompadour and topknot', marcel: 'Marcel waves, low bun', earphones: 'Coils over the ears', bob: 'Bob', oiled: 'Oiled side parting', centrepart: 'Centre parting, flat', undercut: 'Undercut',
     eton: 'Eton crop, kiss curls', dutch: 'Dutch bob', set30s: 'Waved set, pin curls', siren: 'Waves to the shoulders', victory: 'Victory rolls', pageboy: 'Pageboy', patent: 'Patent-leather parting', wave30s: 'Side parting with a wave', crew: 'Crew cut', ducktail: 'Quiff and ducktail',
-    poodle: 'Poodle cut', ponytail: 'Ponytail', beehive: 'Beehive', flip: 'Bouffant, ends flipped', pixie: 'Pixie crop', straight70s: 'Long and straight', wedge: 'Wedge', pompadour: 'Pompadour', caesar: 'Caesar cut', collar70s: 'Collar-length, centre parting' };
+    poodle: 'Poodle cut', ponytail: 'Ponytail', beehive: 'Beehive', flip: 'Bouffant, ends flipped', pixie: 'Pixie crop', straight70s: 'Long and straight', wedge: 'Wedge', pompadour: 'Pompadour', caesar: 'Caesar cut', collar70s: 'Collar-length, centre parting',
+    mohawk: 'Mohawk', liberty: 'Liberty spikes', spiky: 'Spiky crop', chelsea: 'Chelsea cut', deathhawk: 'Deathhawk', birdsnest: "Bird's nest", gothfringe: 'Long, blunt fringe', crimped: 'Crimped', spacebuns: 'Two buns', bunches: 'Bunches' };
   SF.HAIR = [
     { key: 'len', label: 'Length', min: 3, max: 75, step: 1, def: 38 },
     { key: 'curl', label: 'Curl', min: 0, max: 100, step: 1, def: 0, unit: '%' },
