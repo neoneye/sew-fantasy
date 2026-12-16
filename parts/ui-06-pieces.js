@@ -520,7 +520,9 @@ function syncMachine() {
 function machineOpts() { if (mv) mv.setOptions({ speed: +$('mspeed').value, cutaway: $('cutaway').checked, seeThrough: $('see').checked, below: $('below').checked, teachColours: $('teach').checked }); $('mspeedV').textContent = (+$('mspeed').value).toFixed(1); }
 
 // -------- rebuilds
-let needBody = true, needGarment = true, garmentMs = 0, draftMs = 0;   // garmentMs: how long the garment last took to draft; draftMs: from scratch (a new pose can be quicker, see later)
+// garmentMs: how long the garment last took to draft; draftMs: from scratch (a new pose can be quicker, see later); needLook:
+// the other garments of the look to be drawn again (ui-06b-look.js)
+let needBody = true, needGarment = true, needLook = true, garmentMs = 0, draftMs = 0;
 // Trousers that go into the boots: only how they are worn changes, the flat pieces stay as drafted.
 function tuckIn() {
   if (!bootTuck[1] && !bootTuck[-1]) return;

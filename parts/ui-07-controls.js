@@ -107,8 +107,9 @@ function uiMeasures() {
 const PICK_STEPS = { garment: [10, 'Drafting the garment'], tiles: [60, 'Weaving the fabrics'], figure: [70, 'Building the figure'], pieces: [80, 'Cutting the pieces'] };
 const pickGarment = id => busy(async step => { setGarment(id); await rebuildAsync(step, PICK_STEPS); await step(92, 'Drawing'); wake(); tick(0); render(); }, true);
 function setGarment(id) {
-  S.garment = id; const G = SF.GARMENTS[id]; S.fit = SF.defaultFit(id); S.over = {}; S.labLook = null; S.sel = null; S.op = 0; S.opT = 0; S.playing = false;
+  lookSync(); S.garment = id; const G = SF.GARMENTS[id]; S.fit = SF.defaultFit(id); S.over = {}; S.labLook = null; S.sel = null; S.op = 0; S.opT = 0; S.playing = false;
   S.fabric = { cloth: G.cloth, print: G.print, colour: G.colour }; S.thread = G.thread; needGarment = true; needBody = true;   // the figure too: some garments come with something worn on the head
+  S.look = S.look ? SF.lookPut(S.look, liveRecord()) : null; needLook = true;   /* the look: put on in its slot, chosen (the start makes the first look, startLook) */
   paintCats(); paintLab();
 }
 // The garment's fit and cloths as they were left (by Randomize or on Customize), kept in local storage with the other
