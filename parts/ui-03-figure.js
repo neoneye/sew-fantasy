@@ -518,6 +518,7 @@ function shortHair(H, o) {
           d += step; rho = Math.max(0, rho - HG.k * (1 - sm(0, tuck, d)) * step); let h = h0 - d;
           X = [U[0] * h + dir[0] * rho, U[1] * h + dir[1] * rho, U[2] * h + dir[2] * rho];
           for (let it = 0; it < 2; it++) { const r = Math.hypot(...X), R = rad(Math.atan2(X[0], X[2]), Math.acos(clamp(X[1] / (r || 1), -1, 1))) + offH; if (r < R) { rho = Math.sqrt(Math.max(rho * rho, R * R - h * h)); X = [U[0] * h + dir[0] * rho, U[1] * h + dir[1] * rho, U[2] * h + dir[2] * rho]; } }   // off the head
+          if (HG.ears) { const xe = 0.75 * hq.hW, w = sm(2.4, 1.0, k.earD([Math.sign(X[0]) * xe, X[1], X[2]])), xm = xe + c(2.2) * w; if (w > 0 && Math.abs(X[0]) < xm) { X[0] = Math.sign(X[0] || 1) * xm; h = up(X); rho = Math.hypot(...across(X, h)); } }   // and off the ears
           const p = toFig(X); if (p.y < o.yTop) { const rr = Math.hypot(p.x, p.z), R = o.bodyAt(Math.atan2(p.x, p.z), p.y) + offB; if (rr < R) { const s = R / Math.max(rr, 1e-3); p.x *= s; p.z *= s; X = toHead(p); h = up(X); rho = Math.hypot(...across(X, h)); } }   // off the neck, the shoulders and the back
           if (HG.wave) { const w = c(0.2 + 1.1 * k.ct) * sm(0, c(4), d) * (0.5 + 0.5 * Math.sin(d / c(4.5) * TAU + i * 0.21)) + c(0.7) * sm(0, c(6), d) * shortNoise(i * 0.09, 0.5, 2.5); X = [X[0] + dir[0] * w, X[1] + dir[1] * w, X[2] + dir[2] * w]; }   // waves, and the hair falling apart into clumps
           hd[q] = d; pos[3 * q] = X[0]; pos[3 * q + 1] = X[1]; pos[3 * q + 2] = X[2];
@@ -545,6 +546,7 @@ function shortHair(H, o) {
       if (H.mix === 'streaks') tmp.lerp(c2, 0.7 * sm(0.62, 0.8, shortNoise(fl[0] * 26, fl[1] * 0.6, 0.3)));   // fine streaks along the strands
       if (H.mix === 'tips') tmp.lerp(c2, hrow ? sm(0, c(14), hd[q]) : C.tipsW ? C.tipsW(Q, t, k) : sm(c(0.4), c(3.5), t));   // the ends lighter: the longer the hair, the more
       tmp.multiplyScalar(0.9 + 0.14 * shortNoise(Q[0] * 6, Q[1] * 6, Q[2] * 6) + (C.clumps || 0) * (shortNoise(Q[0] * 22, Q[1] * 22, Q[2] * 22) - 0.5));   // (curls bunch together into clumps, lighter and darker)
+      if (C.scalp && !hrow) tmp.lerp(skinC, 0.75 * C.scalp(P, k));   // a parting: a fine line of scalp
       const clip = hrow ? 0 : sm(c(0.45), c(0.08), t) * sm(0.6, 0.2, P[2] / (Math.hypot(P[0], P[1], P[2]) || 1));   // where it is clipped close at the sides and behind
       if (clip) { tmp.multiplyScalar(1 - 0.15 * clip).lerp(skinC, 0.05 * clip); look[4 * q + 2] = lerp(C.rough, 0.9, clip); }   // it is a dense, dark, matt stubble of the hair's own colour, the scalp only just showing
       col[4 * q] = tmp.r; col[4 * q + 1] = tmp.g; col[4 * q + 2] = tmp.b; col[4 * q + 3] = clamp(0.5 + 0.5 * dA / w, -1, 1.5);
@@ -556,6 +558,7 @@ function shortHair(H, o) {
   { const Nn = g.attributes.normal; for (let j = 0; j <= NV; j++) { const a = j * W, b = a + NU, x = Nn.getX(a) + Nn.getX(b), y = Nn.getY(a) + Nn.getY(b), z = Nn.getZ(a) + Nn.getZ(b), l = Math.hypot(x, y, z) || 1; Nn.setXYZ(a, x / l, y / l, z / l); Nn.setXYZ(b, x / l, y / l, z / l); } }   // the first and last columns are the same line on the head: one shading there
   const G = new THREE.Group(); G.scale.setScalar(hr); G.position.set(0, o.hy, 0.5); G.add(new THREE.Mesh(g, shortMat()));
   if (fuzz) { g.setAttribute('aFuzz', new THREE.BufferAttribute(fuzz, 1)); const fm = new THREE.InstancedMesh(g, shortFuzzMat(), SHORT_FZ_N), I = new THREE.Matrix4(); for (let i = 0; i < SHORT_FZ_N; i++) fm.setMatrixAt(i, I); G.add(fm); }
+  if (C.extra && !o.hooded) for (const geo of C.extra(k, shortCtx(H, o, k, pos, DIR))) G.add(new THREE.Mesh(geo, shortMat()));   // what is pinned up or hangs apart from the rest: buns, coils, ringlets (ui-03b-hair-old.js)
   return { cap: G, locks: new THREE.Mesh(new THREE.BufferGeometry(), hairMat()) };
 }
 function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat, hq, bodyAt(th, y), yTop, yLow, hooded, hat }

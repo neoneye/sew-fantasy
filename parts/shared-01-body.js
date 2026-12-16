@@ -122,6 +122,17 @@ const SF = {};
     flattop80s: { name: 'Flat-top 1980s', cut: 'flattop', len: 22, curl: 0, vol: 40, c1: '#2a1c14', c2: '#4a3424', mix: 'one' },
     mullet80s: { name: 'Mullet 1980s', cut: 'mullet', len: 34, curl: 30, vol: 50, c1: '#9c7748', c2: '#c9a46c', mix: 'streaks' },
     slick80s: { name: 'Slicked-back 1980s', cut: 'slickback', len: 24, curl: 15, vol: 40, c1: '#24170f', c2: '#3c2818', mix: 'one' },
+    // 1850 to 1920: women's hair long but pinned up, then bobbed; men's short, parted and oiled
+    bandeaux1850s: { name: 'Centre-parted 1850s, low chignon', cut: 'bandeaux', len: 45, curl: 10, vol: 40, c1: '#3a2416', c2: '#5a3a24', mix: 'one' },
+    ringlets1860s: { name: 'Ringlets 1860s', cut: 'ringlets', len: 40, curl: 55, vol: 50, c1: '#6a3a1e', c2: '#8a5230', mix: 'streaks' },
+    frizz1880s: { name: 'Curled fringe, high knot 1880s', cut: 'frizz', len: 40, curl: 65, vol: 50, c1: '#2c1c12', c2: '#4a3020', mix: 'one' },
+    gibson1890s: { name: 'Gibson girl pompadour 1890s', cut: 'gibson', len: 40, curl: 25, vol: 60, c1: '#8a6236', c2: '#b08850', mix: 'streaks' },
+    marcel1910s: { name: 'Marcel waves, low bun 1910s', cut: 'marcel', len: 45, curl: 60, vol: 35, c1: '#1e1510', c2: '#38281c', mix: 'one' },
+    earphones1920: { name: 'Coils over the ears, about 1920', cut: 'earphones', len: 40, curl: 0, vol: 40, c1: '#5a3420', c2: '#7a4a2c', mix: 'one' },
+    bob1920: { name: 'Bobbed 1920', cut: 'bob', len: 20, curl: 50, vol: 40, c1: '#14100c', c2: '#2c2219', mix: 'one' },
+    oiled1860s: { name: "Men's oiled side parting 1860s", cut: 'oiled', len: 30, curl: 40, vol: 50, c1: '#3a2618', c2: '#5a3c26', mix: 'one' },
+    centre1900s: { name: "Men's centre parting 1900s", cut: 'centrepart', len: 22, curl: 0, vol: 25, c1: '#5c4030', c2: '#7a5a42', mix: 'one' },
+    undercut1910s: { name: 'Undercut 1910s', cut: 'undercut', len: 30, curl: 10, vol: 30, c1: '#2a1c12', c2: '#46301e', mix: 'one' },
   };
   // How the hair is worn. Loose: it hangs from the scalp. Slick: combed flat back from the hairline, with a parting in front, and
   // twisted into a knot low on the back of the head; then Length sets the size of the knot and Volume how far the hair stands off the scalp.
@@ -131,7 +142,11 @@ const SF = {};
   // Afro: Volume is how far it stands off the head, Length how far down it comes behind. Flat-top: Length is how high the top
   // stands, Volume how far out its sides come. Mullet: Length is the long hair behind, Volume the spiky top. Slicked straight
   // back: Length is the length on top, Volume the roll in front. Curl adds a wave, waves behind, or a lumpier outline.
-  SF.HAIR_CUTS = { loose: 'Loose', shag: 'Feathered layers', slick: 'Slicked back into a bun', ivy: 'Side parting, short back and sides', moptop: 'Mop-top', afro: 'Afro', flattop: 'Flat-top', mullet: 'Mullet', slickback: 'Slicked straight back' };
+  // The pinned-up cuts of 1850 to 1920 (bandeaux, ringlets, curled fringe, Gibson, Marcel waves, coils over the ears): Length
+  // is the size of the bun, the coils or the ringlets, Volume how full the hair round the face is, Curl its waves, frizz or
+  // coils. Bob: Length is how far down it comes, Curl the finger waves. The men's cuts of then are as the short cuts.
+  SF.HAIR_CUTS = { loose: 'Loose', shag: 'Feathered layers', slick: 'Slicked back into a bun', ivy: 'Side parting, short back and sides', moptop: 'Mop-top', afro: 'Afro', flattop: 'Flat-top', mullet: 'Mullet', slickback: 'Slicked straight back',
+    bandeaux: 'Parted, over the ears, low chignon', ringlets: 'Ringlets', frizz: 'Curled fringe, high knot', gibson: 'Pompadour and topknot', marcel: 'Marcel waves, low bun', earphones: 'Coils over the ears', bob: 'Bob', oiled: 'Oiled side parting', centrepart: 'Centre parting, flat', undercut: 'Undercut' };
   SF.HAIR = [
     { key: 'len', label: 'Length', min: 3, max: 75, step: 1, def: 38 },
     { key: 'curl', label: 'Curl', min: 0, max: 100, step: 1, def: 0, unit: '%' },
