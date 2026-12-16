@@ -151,7 +151,7 @@ let draftHere = 0;   // while a picture is taken (settle): the garment is drafte
 function later() {
   if (STILL || draftHere || !garment || garment.id !== S.garment || draftMs <= 150 || !workers()) return false;   // draftMs is for the garment shown
   const key = SF.garmentKey(S.garment, body, S.fit);
-  if (SF.premadeKey() === key || triedKey === key || SF.restFlats(S.garment, body, S.fit)) return false;   // drafted by the workers: finish it; or they could not: draft it here
+  if (SF.premadeKey(key) || triedKey === key || SF.restFlats(S.garment, body, S.fit)) return false;   // drafted by the workers: finish it; or they could not: draft it here
   if (!drafting) { drafting = true; draftAhead(S.garment, body, S.fit).then(ms => { drafting = false; if (ms) garmentMs = draftMs = ms; else triedKey = key; needGarment = true; wake(); }); }
   return true;
 }
@@ -571,7 +571,7 @@ function* rebuildSteps(waited = false) {   // waited: the caller has had the wor
     yield 'garment';   // before the garment is drafted: a caller that can wait has its pieces drafted by the workers (rebuildAsync)
     needGarment = false;
     if (!waited && later()) { if (fresh) { const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; clothHeld = true; } return; }
-    const ready = SF.premadeKey() === SF.garmentKey(S.garment, body, S.fit), kept = !!SF.restFlats(S.garment, body, S.fit), t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); if (!ready) { garmentMs = performance.now() - t0; if (!kept) draftMs = garmentMs; } if (grab.on && garmentMs > 150) grab.on.light = true;
+    const ready = SF.premadeKey(SF.garmentKey(S.garment, body, S.fit)), kept = !!SF.restFlats(S.garment, body, S.fit), t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); if (!ready) { garmentMs = performance.now() - t0; if (!kept) draftMs = garmentMs; } if (grab.on && garmentMs > 150) grab.on.light = true;
     if (clothHeld) { clothHeld = false; cloth.visible = S.stage > 1 || S.dress; }   /* too slow to follow a drag: left off until the figure is let go */ marker = SF.makeMarker(garment.pieces); yield 'figure';
     buildFigure();   // after the garment: stand or hanging rail, and how much of a boot shows, depend on it
     tuckIn(); headUp(); yield 'pieces';

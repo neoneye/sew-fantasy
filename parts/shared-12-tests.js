@@ -641,6 +641,21 @@
       if (posed && len) assert(!SF.restFlats(id, b, { length: len.def === len.min ? len.max : len.min }), `${id}: pieces kept at rest found for another fit`);
     }
   });
+  // A look of several garments drafts each of them for every pose: what is kept for one must not be lost to the next.
+  SewTests.add('build caches hold several garments', () => {
+    const b = SF.makeBody({ ...SF.FORMS.w, armOut: 40, armFwd: 30 });
+    const first = SF.buildGarment('greytee', b, {}); SF.buildGarment('chinoshorts', b, {});
+    assert(SF.restFlats('greytee', b, {}), 'the tee’s pieces at rest were lost to the shorts');
+    const again = SF.buildGarment('greytee', b, {});
+    for (const [i, p] of first.pieces.entries()) assert(p.pos.every((v, j) => v === again.pieces[i].pos[j]), `greytee ${p.id}: not where it was`);
+    // the workers' pieces for two garments, handed over one after the other: each build takes its own
+    const F = SF.makeBody(SF.FORMS.w), plans = ['plumwindbreaker', 'trenchcoat'].map(id => [id, SF.draftPlan(id, F, {})]);
+    for (const [id, plan] of plans) SF.premade(plan, [SF.draftPieces(id, F.M, {}, plan.pieces.map(p => p[0]))]);
+    for (const [id] of plans) assert(SF.premadeKey(SF.garmentKey(id, F, {})), `${id}: its pieces are not waiting`);
+    const d0 = SF.draftPiece; let drafted = 0; SF.draftPiece = (...a) => { drafted++; return d0(...a); };
+    try { for (const [id] of plans) SF.buildGarment(id, F, {}); } finally { SF.draftPiece = d0; }
+    assert(drafted === 0, `${drafted} pieces drafted again instead of taken as drafted`);
+  });
   SewTests.add('lab: a look only made ready to draft (as the page asks for it) is the look drafted', () => {
     const b = SF.makeBody(SF.FORMS.w);
     for (const id of ['trenchcoat', 'velvetgown', 'tutu', 'redtankswimsuit', 'straightlegjeans', 'lacebralette']) for (const o of [{ temp: 1, misfit: 1, fabrics: Infinity, changes: Infinity }, { temp: 0.6, misfit: 0.3, fabrics: 3, changes: 6 }]) {
