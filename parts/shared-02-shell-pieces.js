@@ -74,6 +74,10 @@
   // One side of the lower body. p: 0 = centre front / inside leg, 0.5 = side seam, 1 = centre back / inside leg.
   function lowerChart(body, shell, legG, sgn) {
     const yc = body.y.crotch, BZ = body.CAPH;   // the crotch curve rounds in over the same height as the pelvis under it, so it always clears it
+    // Over a man's fullness the cloth has at least this much ease, though the leg has less (a gathered leg has none at the crotch):
+    // cloth gathered on to him there does not lie skin-tight, and with less the flat faces between its points, which are far
+    // apart round the curve there, cut in under the cloth on a tall man.
+    const POUCH_EASE = 0.6;
     // worn = true: the cloth as it lies on the body. false: the same cloth as drafted, where the strip under the
     // crotch keeps its length up the rise, so the flat pattern gets the usual smooth crotch curve and fork.
     const surf = worn => (p, q) => {
@@ -81,7 +85,7 @@
         // the cloth follows the thigh in to the centre line under the crotch, as the body does
         const pe = worn ? body.pEff(p, q) : p, cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe), lx = body.ringX(S, cs, Math.min(q, yc) + (body.pouchOn && sn > 0 ? 3 * smooth(0, 0.4, sn) * body.pouchK : 0), -0.5, sn);   // sn: on a man the cloth meets lower in front, over his fullness, as the body does, and a little lower still (its leg is wider, and parted above where his do). The lowering starts right at the inside seam: started further round, the cloth's corner there lay a little inside his, where his legs part under the fullness
         const L = [sgn * lx, q, body.hipBack(lx, S.cz + S.rz * sn - body.legBack(p, q), sn, q, S.ease + 0.3, S.sharp || 9, S.cx + S.rx)];   // the cheek runs down on to the back of the thigh, and the cloth with it
-        if (q <= yc) { L[2] += body.frontPouch(lx, q, Math.max(Math.min(1, 2 * sn), clamp((L[2] - S.cz) / 3, 0, 1)), L[2], S.ease + 0.3); return L; }   // over the front of a man's crotch, as the body is: all of it a little further round on to the inside than the body takes it (the cloth reaches past the centre line there), and wherever the cloth lies well in front of the leg's middle
+        if (q <= yc) { L[2] += body.frontPouch(lx, q, Math.max(Math.min(1, 2 * sn), clamp((L[2] - S.cz) / 3, 0, 1)), L[2], Math.max(S.ease, POUCH_EASE) + 0.3); if (worn) onFront(L, q, sn, Math.max(S.ease, POUCH_EASE) + 0.3); return L; }   // over the front of a man's crotch, as the body is: all of it a little further round on to the inside than the body takes it (the cloth reaches past the centre line there), and wherever the cloth lies well in front of the leg's middle
         const T = shell(sgn * body.thOf(p, q), q), s = (q - yc) / BZ;
         if (s >= 1) return T;
         const B = lerp3(L, T, body.blendB(p, s)), half = lerp(S.cx + S.rx, shell(PI / 2, q)[0], body.blendB(0.5, s));
@@ -89,7 +93,7 @@
         // cloth is the shell's: had it held to the end, the cloth stepped in there all at once, a ledge right round the hips.
         const k = 1 - smooth(0.45, 1, s);
         if (sn < 0) B[2] = lerp(B[2], Math.min(B[2], body.backOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, -sn * 9) * k);
-        else { B[2] = lerp(B[2], Math.max(B[2], body.frontOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, sn * 9) * k); B[2] += body.frontPouch(B[0], q, sn, B[2], S.ease + 0.3); }
+        else { B[2] = lerp(B[2], Math.max(B[2], body.frontOutline(B[0], q, half, S.ease + 0.3)), Math.min(1, sn * 9) * k); B[2] += body.frontPouch(B[0], q, sn, B[2], Math.max(S.ease, POUCH_EASE) + 0.3); }
         return B;
     };
     // f0 is the drafted surface at rest, which the flat pattern is unrolled from; f is the worn surface in the figure's pose
@@ -111,14 +115,23 @@
       return out;
     };
     // the body's ring on this side at a height (k / 5), and its frontmost surface by distance from the centre line
-    const fronts = new Map(), frontRow = k => { let R = fronts.get(k); if (R) return R; R = new Float32Array(60).fill(-1e9); const ring = new Float32Array(1800);
-      for (let i = 0; i < 900; i++) { const Q = body.lower(sgn, i / 900, k / 5), j = Math.round(Math.abs(Q[0]) * 10); ring[2 * i] = Q[0]; ring[2 * i + 1] = Q[2]; if (j < 60 && Q[2] > R[j]) R[j] = Q[2]; }
-      for (let j = 0; j < 60; j++) if (R[j] < -1e8) R[j] = Math.max(j > 0 ? R[j - 1] : -1e9, j < 59 ? R[j + 1] : -1e9);
+    const fronts = new Map(), frontRow = k => { let R = fronts.get(k); if (R) return R; R = new Float32Array(120).fill(-1e9); const ring = new Float32Array(1800);
+      for (let i = 0; i < 900; i++) { const Q = body.lower(sgn, i / 900, k / 5); ring[2 * i] = Q[0]; ring[2 * i + 1] = Q[2]; }
+      // the front, from more points than the ring keeps: round the side of a man's fullness the ring sweeps across a millimetre
+      // between two of its points, and a bin with none took its neighbour's, which could be a point far back on the ring
+      for (let i = 0; i < 4000; i++) { const Q = body.lower(sgn, i / 4000, k / 5), j = Math.round(Math.abs(Q[0]) * 10); if (j < 120 && Q[2] > R[j]) R[j] = Q[2]; }
+      for (let j = 0; j < 120; j++) if (R[j] < -1e8) { let a = j - 1, b = j + 1; while (a >= 0 && R[a] < -1e8) a--; while (b < 120 && R[b] < -1e8) b++; R[j] = a >= 0 && b < 120 ? lerp(R[a], R[b], (j - a) / (b - a)) : a >= 0 ? R[a] : b < 120 ? R[b] : -1e9; }   /* a gap: in a straight line across it */
       R.ring = ring; fronts.set(k, R); return R; };
-    const frontAt = (x, yy) => { const kf = yy * 5, k0 = Math.floor(kf), at = k => { const R = frontRow(k), f = Math.min(58.999, Math.abs(x) * 10), j = Math.floor(f); return lerp(R[j], R[j + 1], f - j); };
+    const frontAt = (x, yy) => { const kf = yy * 5, k0 = Math.floor(kf), at = k => { const R = frontRow(k), f = Math.min(118.999, Math.abs(x) * 10), j = Math.floor(f); return lerp(R[j], R[j + 1], f - j); };
       return lerp(at(k0), at(k0 + 1), kf - k0); };
     const inRing = (ring, x, z) => { let c = 0; for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) { const xi = ring[i], zi = ring[i + 1], xj = ring[j], zj = ring[j + 1];
       if ((xi > x) !== (xj > x) && z < zi + (zj - zi) * (x - xi) / (xj - xi)) c++; } return c % 2 === 1; };
+    // Where his fullness runs into the thigh the body is fuller than either, and cloth laid over the two dipped in under it there:
+    // on the front, under the crotch, cloth that lies under the body's frontmost surface (or not far behind it, inside him) goes
+    // out over it, as far out as most of his fullness (5.6 cm on Man M, 8.3 on Robert Wadlow). Cloth well behind it, between the
+    // legs, is left, and so is the cloth below his fullness. It comes in with the fullness, so from nothing nothing jumps. The
+    // drafted cloth is left as it was.
+    function onFront(L, q, sn, e) { if (!body.pouchOn || q <= yc - 14 || sn <= 0 || Math.abs(L[0]) >= 0.8 * body.pouchRx) return; const f = frontAt(L[0], q), d = f - L[2], w = body.pouchK * smooth(body.pouchLow - 2, body.pouchLow, q) * (1 - smooth(1.5, 3, d)); if (d > -e && w > 0) L[2] = lerp(L[2], f + e, w); }
     const wornF = tight ? hugF : surf(true);
     return { orient: sgn, yq: true, f0: surf(false), f: (p, q) => body.poseLeg(sgn, wornF(p, q)) };
   }
