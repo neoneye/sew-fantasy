@@ -567,6 +567,7 @@
         return motif ? mix(g, [255, 255, 255], 0.13) : mix(g, [0, 0, 0], 0.06); }
       // chambray: a coloured warp and a white weft, so the cloth is a fine mix of the two, with a few thicker and thinner yarns
       case 'chambray': { const i = Math.floor(x * 512), j = Math.floor(y * 512); return (i ^ j) & 1 ? mix(g, [255, 255, 255], 0.14 * hash2(i, j >> 5, 3, 31)) : mix([240, 240, 236], g, 0.4 + 0.2 * hash2(i >> 5, j, 3, 32)); }
+      case 'refstripe': return fr(x * 8 + 0.25) < 0.5 ? g : [242, 242, 240];   /* a referee's: broad stripes of the colour and white, the same width, lengthwise */
       case 'tripletrim': return y < 0.3 || y > 0.7 ? [200, 236, 40] : [214, 216, 218];   /* a firefighter's tape: a silver stripe between two fluorescent lime ones, along the strip */
       case 'checkband': return (Math.floor(x * 24) + (y < 0.5 ? 0 : 1)) & 1 ? [238, 240, 244] : g;   /* two rows of squares across a band, white and the colour in turn */
       case 'hivistape': { const band = (a, b) => y > a && y < b; return band(0.52, 0.575) || band(0.7, 0.755) ? [214, 216, 218] : g; }   /* two bands of silver tape across every piece */

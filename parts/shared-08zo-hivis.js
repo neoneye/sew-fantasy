@@ -9,22 +9,23 @@
   // centre front where the garment opens), round each sleeve d cm up from the wrist for each d in arms, and round each leg at
   // the heights in legs. Each is a strip w wide, laid on the piece under it, on that piece's own chart, so it follows its
   // folds. o.fabs: a cloth for each ring round the body, in place of fab. o.legIds: the leg pieces' ids, without L or R.
-  function hivisTape(g, body, { torso = [], arms = [], legs = [], w = 5, fab = HV_TAPE, open = true, fabs = [], legIds = 'front', wTorso = w }) {
+  // o.what names the strips, o.step and o.note the step that sews them on, when they are not reflective tape.
+  function hivisTape(g, body, { torso = [], arms = [], legs = [], w = 5, fab = HV_TAPE, open = true, fabs = [], legIds = 'front', wTorso = w, what = 'Reflective tape', step = 'Sew on the reflective tape', note }) {
     const P = id => g.pieces.find(p => p.id === id), ids = [], c0 = open ? 0.03 : 0, c1 = TAU - c0, ord = ['lower', 'upper', 'third'];
     const ring = (id, name, chart, a0, a1, q0, q1, f, n) => { g.pieces.push({ id, name, chart, grain: PI, nu: n, nv: 4, layer: 0.5, rot: true, fab: f, ...(SF.PRINTS[f.print] && SF.PRINTS[f.print].place ? { place: 'grid' } : {}), B: lin([a0, q0], [a1, q0]), T: lin([a0, q1], [a1, q1]), L: lin([a0, q0], [a0, q1]), R: lin([a1, q0], [a1, q1]) }); ids.push(id); };
     if (torso.length) {
       const F = (P('front') || P('frontL')).chart, Bk = P('back').chart, pick = th => Math.cos(th) >= 0 ? F : Bk;
       const tc = F === Bk ? F : { orient: 1, yq: true, f0: (th, q) => { const c = pick(th); return (c.f0 || c.f)(th, q); }, f: (th, q) => pick(th).f(th, q) };
-      torso.forEach((q, i) => ring('tapeBody' + (i + 1), `Reflective tape round the body, ${torso.length > 1 ? ord[i] : 'chest'}`, tc, c0, c1, q, q + wTorso, fabs[i] || fab, 220));
+      torso.forEach((q, i) => ring('tapeBody' + (i + 1), `${what} round the body, ${torso.length > 1 ? ord[i] : 'chest'}`, tc, c0, c1, q, q + wTorso, fabs[i] || fab, 220));
     }
     for (const [s, sn] of [['L', 'left'], ['R', 'right']]) {
       const sl = P('sleeve' + s) || P('cap' + s);
-      if (sl) { const t1 = sl.B(0)[1], tU = sl.R(1)[1] + 2.5; arms.forEach((d, i) => { const b = t1 - d, t = Math.max(tU, b - w); if (b - t > 2) ring(`tapeArm${s}${i + 1}`, `Reflective tape round the ${sn} sleeve, ${arms.length > 1 ? ['lower', 'upper'][i] : 'forearm'}`, sl.chart, -PI, PI, b, t, fab, 90); }); }   /* t rises towards the wrist: the strip's bottom edge is the one nearer the hand */
+      if (sl) { const t1 = sl.B(0)[1], tU = sl.R(1)[1] + 2.5; arms.forEach((d, i) => { const b = t1 - d, t = Math.max(tU, b - w); if (b - t > 0.5) ring(`tapeArm${s}${i + 1}`, `${what} round the ${sn} sleeve, ${arms.length > 2 ? 'ring ' + (i + 1) : arms.length > 1 ? ['lower', 'upper'][i] : 'forearm'}`, sl.chart, -PI, PI, b, t, fab, 90); }); }   /* t rises towards the wrist: the strip's bottom edge is the one nearer the hand */
       const lg = P(legIds + s);
-      if (lg) legs.forEach((q, i) => ring(`tapeLeg${s}${i + 1}`, `Reflective tape round the ${sn} leg, ${legs.length > 1 ? ord[i] : 'shin'}`, lg.chart, 0, 1, q, q + w, fab, 100));
+      if (lg) legs.forEach((q, i) => ring(`tapeLeg${s}${i + 1}`, `${what} round the ${sn} leg, ${legs.length > 1 ? ord[i] : 'shin'}`, lg.chart, 0, 1, q, q + w, fab, 100));
     }
-    g.ops.push({ name: 'Sew on the reflective tape', machine: 'lock', seam: 'topstitch', bring: ids, stitch: ids.flatMap(id => ['t', 'b'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))), caught: ids.flatMap(id => [`${id}.l`, `${id}.r`]),
-      note: `Strips of retroreflective tape, ${w} cm wide, are stitched along both edges. On a real garment they go on while the pieces are flat, before the side, underarm and inside leg seams are closed, so their ends are caught in those seams; here the garment is whole and each strip is laid round it.` });
+    g.ops.push({ name: step, machine: 'lock', seam: 'topstitch', bring: ids, stitch: ids.flatMap(id => ['t', 'b'].map(e => ({ e: `${id}.${e}`, in: 0.3 }))), caught: ids.flatMap(id => [`${id}.l`, `${id}.r`]),
+      note: note || `Strips of retroreflective tape, ${w} cm wide, are stitched along both edges. On a real garment they go on while the pieces are flat, before the side, underarm and inside leg seams are closed, so their ends are caught in those seams; here the garment is whole and each strip is laid round it.` });
     return g;
   }
 
@@ -111,3 +112,38 @@
     const y = body.y, g = hoodie(body, fit);
     return hivisTape(g, body, { torso: [y.bust - 6], arms: [12], open: false });
   }
+
+  // -------- more uniforms: hospital, airline, armed forces, motor racing, kitchen, sport and security.
+
+  // A top worn over trousers as one garment: the trousers' pieces and steps that share a name with the top's are renamed
+  // 'leg…', as the shell suit's are.
+  function hvSet(top, low, word = 'Trouser') {
+    const ids = new Set([...low.pieces.map(p => p.id), ...(low.trims || []).map(t => t.id)]), nm = id => ids.has(id) && id !== 'band' ? 'leg' + id[0].toUpperCase() + id.slice(1) : id;
+    const ren = v => typeof v === 'string' ? v.split('+').map(t => { const [id, ...r] = t.split('.'); return [nm(id), ...r].join('.'); }).join('+') : Array.isArray(v) ? v.map(ren) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'note' || k === 'machine' || k === 'seam' || typeof x === 'function' ? x : ren(x)])) : v;
+    low.ops = low.ops.map(ren); for (const t of low.trims || []) { if (t.host) t.host = nm(t.host); t.id = nm(t.id); }
+    for (const p of low.pieces) { p.id = nm(p.id); p.name = word + ' ' + p.name.toLowerCase(); }
+    for (const q of low.ops) q.name = q.name + ' (trousers)';
+    return { pieces: [...low.pieces, ...top.pieces], trims: [...(low.trims || []), ...(top.trims || [])], ops: [...top.ops, ...low.ops], legs: low.legs };
+  }
+  // Hospital scrubs: a loose V-neck tunic with short sleeves over trousers with an elastic waist, in the same cloth.
+  function scrubs(body, fit) {
+    const top = qipao(body, { length: fit.length, sleeve: fit.sleeve, neck: fit.neck, ease: fit.ease }, { v: true, noZip: true });
+    const low = trousers(body, { length: 100, hem: fit.hem, rise: 1, ease: 2.8 }, { knit: true, long: true, high: true });   /* an elastic waist: a drawstring's ends would hang under the tunic, unseen */
+    for (const p of top.pieces) if (/^(front|back)$/.test(p.id)) p.name = 'Tunic ' + p.name.toLowerCase();
+    return hvSet(top, low);
+  }
+  // The doctor's white coat: to the knee, buttoned down the front, a collar, long sleeves.
+  const labcoat = (body, fit) => qipao(body, fit, { uni: { front: 'buttons', collarH: 4 } });
+  // The airline captain's jacket: double-breasted, navy, with four gold rings round each cuff (a first officer has three).
+  function pilotjacket(body, fit) {
+    const y = body.y, g = qipao(body, fit, { uni: { front: 'buttons', buttons: { n: 3, cols: 2, q0: y.bust + 1, q1: y.waist - 8, r: 0.9, gap: 5 }, collarH: 4 } });
+    for (const t of g.trims || []) if (t.type === 'button') Object.assign(t, { style: 'tack', colour: '#d4ad52' });   /* gilt metal buttons */
+    return hivisTape(g, body, { arms: [6, 8, 10, 12].slice(0, fit.rings), w: 0.9, fab: { cloth: 'lame', print: 'solid', colour: '#d3a536' }, what: 'Gold braid', step: 'Sew on the gold rings', note: `Strips of gold braid, 9 mm wide, go round each sleeve above the cuff, ${fit.rings} on each: the rank. They are stitched along both edges, before the underarm seam is closed, so their ends are caught in it.` });
+  }
+  // A racing pit crew's coverall: red, with white bands round the chest, the arms and the legs.
+  function pitcrewsuit(body, fit) {
+    const y = body.y, g = tailoredsuit(body, fit, { plain: true });
+    return hivisTape(g, body, { torso: [y.bust - 3], arms: [10], legs: [g.legs.hem + 18], w: 4, fab: { cloth: 'chino', print: 'solid', colour: '#f2f2f0' }, what: 'White band', step: 'Sew on the white bands', note: 'Bands of white twill, 4 cm wide, round the chest, each arm and each leg, stitched along both edges, so the crew are told from each other and from the cars.' });
+  }
+  // Chef's trousers: loose, elastic and a drawstring at the waist, small black-and-white houndstooth.
+  const cheftrousers = (body, fit) => trousers(body, { length: fit.length, hem: fit.hem, rise: 0, ease: fit.ease }, { knit: true, long: true, high: true, tie: true });
