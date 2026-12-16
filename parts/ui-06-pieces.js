@@ -548,6 +548,16 @@ function headUp() {
     for (let k = 0; k < p.pos.length / 3; k++) { const t = Math.min(1, Math.floor(k / W) / p.nv / 0.35), w = t * t * (3 - 2 * t); if (!w) continue;
       const Q = rot(p.pos[3 * k], p.pos[3 * k + 1], p.pos[3 * k + 2], w); p.pos[3 * k] = Q[0]; p.pos[3 * k + 1] = Q[1]; p.pos[3 * k + 2] = Q[2]; } }
 }
+// The chosen garment's meshes made again from its pieces as they are, each piece where it was (on the table, floating
+// or worn): after a rebuild, or when it is laid clear of the rest of the look or no longer (lookLayer).
+function drawPieces() {
+  const keep = objs.map(o => [o.p.id, o.f, o.w]), keepT = trimObjs.map(o => [o.t.id, o.f, o.w]);
+  buildPieces();
+  S.op = clamp(S.op, 0, garment.ops.length - 1);
+  targets();
+  for (const o of objs) { const k = keep.find(e => e[0] === o.p.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
+  for (const o of trimObjs) { const k = keepT.find(e => e[0] === o.t.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
+}
 // rebuild does its work in steps, so that the start (ui-10-start.js) can show how far it has got between them; every other
 // caller runs them all at once. Each step yields the share of the work done once it is finished.
 function rebuild() { for (const _ of rebuildSteps()); }
@@ -575,14 +585,9 @@ function* rebuildSteps(waited = false) {   // waited: the caller has had the wor
     if (!waited && later()) { if (fresh) { const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; clothHeld = true; } return; }
     const ready = SF.premadeKey(SF.garmentKey(S.garment, body, S.fit)), kept = !!SF.restFlats(S.garment, body, S.fit), t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); if (!ready) { garmentMs = performance.now() - t0; if (!kept) draftMs = garmentMs; } if (grab.on && garmentMs > 150) grab.on.light = true;
     if (clothHeld) { clothHeld = false; cloth.visible = S.stage > 1 || S.dress; }   /* too slow to follow a drag: left off until the figure is let go */ marker = SF.makeMarker(garment.pieces); yield 'figure';
-    buildFigure();   // after the garment: stand or hanging rail, and how much of a boot shows, depend on it
-    tuckIn(); headUp(); yield 'pieces';
-    const keep = objs.map(o => [o.p.id, o.f, o.w]), keepT = trimObjs.map(o => [o.t.id, o.f, o.w]);
-    buildTable(); buildPieces();
-    S.op = clamp(S.op, 0, garment.ops.length - 1);
-    targets();
-    for (const o of objs) { const k = keep.find(e => e[0] === o.p.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
-    for (const o of trimObjs) { const k = keepT.find(e => e[0] === o.t.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
+    lookReady(); buildFigure();   // after the garments of the look: stand or hanging rail, and how much of a boot shows, depend on them
+    lookLayer(); rewear(); yield 'pieces';   // into the boots, the hood up, and clear of the other garments of the look (ui-06b-look.js)
+    buildTable(); drawPieces();
     if (S.sel && !garment.byId[S.sel]) S.sel = null;
     uiGarment(); syncMachine(); saveSettings();   // so is a new garment or fit
     needLook = true;   // the figure may have changed under the other garments of the look
@@ -590,7 +595,7 @@ function* rebuildSteps(waited = false) {   // waited: the caller has had the wor
   if (needLook && !needGarment) buildLook();
 }
 function retexture() {
-  if (sockMat && garment && garment.byId.legL) { const was = !!(sockMat.map && sockMat.map.userData.open); sockMat.map = fabTex(fabOf('legL')); sockOpen(); if (was !== sockMat.map.userData.open) needBody = true; }   // a change between solid and open cloth changes how the foot is built
+  const LW = lookLegsOf(); if (sockMat && LW && LW.g.byId.legL) { const was = !!(sockMat.map && sockMat.map.userData.open); sockMat.map = fabTex(LW.fab('legL')); sockOpen(); if (was !== sockMat.map.userData.open) needBody = true; }   // a change between solid and open cloth changes how the foot is built
   for (const o of objs) if (o.p.spec.kind !== 'zip') { const f = fabOf(o.p.id); o.mesh.material.map = fabTex(f); o.mesh.material.roughness = SF.CLOTHS[f.cloth].rough; if (o.mesh.material.userData.uPhoto) { o.mesh.material.userData.uPhoto.value = SF.CLOTHS[f.cloth].photo ? 1 : 0; o.mesh.material.userData.uDuo.value.set(SF.CLOTHS[f.cloth].duo || '#000'); o.mesh.material.userData.uDuoK.value = SF.CLOTHS[f.cloth].duo ? 1 : 0; o.mesh.material.userData.uLus.value = SF.CLOTHS[f.cloth].lustre ? 1 : 0; o.mesh.material.userData.uPile.value = SF.CLOTHS[f.cloth].pile || 0; o.mesh.material.userData.uSlant.value = SF.CLOTHS[f.cloth].slant || 0; } furry(o); o.mesh.material.metalness = SF.CLOTHS[f.cloth].metal || 0; o.mesh.material.iridescence = SF.CLOTHS[f.cloth].irid || 0; o.mesh.material.iridescenceThicknessMap = SF.CLOTHS[f.cloth].irid && (!SF.CLOTHS[f.cloth].metal || SF.CLOTHS[f.cloth].flat) ? iridMap() : null; o.mesh.material.iridescenceIOR = SF.CLOTHS[f.cloth].metal ? 1.6 : 2.3; o.mesh.material.envMap = clothEnv(SF.CLOTHS[f.cloth]); o.mesh.material.normalMap = clothRelief(SF.CLOTHS[f.cloth], o.p); clothGlow(o.mesh.material, SF.CLOTHS[f.cloth]); o.mesh.material.needsUpdate = true; }
   for (const m of lineMats) m.color.set(m.userData.own || S.thread);
   for (const o of trimObjs) for (const [k, id] of o.mesh.userData.knots || []) k.material.color.set(fabOf(id).colour);

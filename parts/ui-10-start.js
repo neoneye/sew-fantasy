@@ -41,7 +41,7 @@ busy(async step => { try {
   setStage(S.stage, true, S.home); machineOpts();
   if (Q.has('sel')) select(Q.get('sel'));
   if (Q.has('rot')) turnG.rotation.y = +Q.get('rot');
-  window.__sf = { get drawn() { return drawn; }, get headGeo() { return HEAD_GEO; }, wake, S, setStage, setOp, chooseSlot, takeOff, tick, render, rebuild, select, setFab, setGarment, saveImage, exportURL, viewURL, docModel, docMD, docJSON, docFile, patternModel, orderSpec, swatchURL, garmentFabrics, fabOf, get mv() { return mv; }, get garment() { return garment; }, camera, controls, turnG, resize };
+  window.__sf = { get drawn() { return drawn; }, get headGeo() { return HEAD_GEO; }, wake, S, setStage, setOp, chooseSlot, takeOff, tick, render, rebuild, select, setFab, setGarment, saveImage, exportURL, viewURL, docModel, docMD, docJSON, docFile, patternModel, orderSpec, swatchURL, garmentFabrics, fabOf, get mv() { return mv; }, get garment() { return garment; }, get sides() { return sideGarments; }, outfitText, get body() { return body; }, camera, controls, turnG, resize };
   if (STILL) {
     for (let i = 0; i < 80; i++) tick(0.05);
     if (Q.has('cyc') && mv) mv.setCycle(+Q.get('cyc'));

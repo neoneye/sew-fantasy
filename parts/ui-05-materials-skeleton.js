@@ -271,8 +271,19 @@ function dropAbove(mesh, y) {
   for (let i = 0; i < I.length; i += 3) if (Math.min(P.getY(I[i]), P.getY(I[i + 1]), P.getY(I[i + 2])) < y) keep.push(I[i], I[i + 1], I[i + 2]);
   mesh.geometry.setIndex(keep); return mesh;
 }
+// A belt and a scarf or shawl go over everything worn, so they are put on again once the garments of the look are laid
+// out (lookLayer, ui-06b-look.js): rewear. wearSurf: the figure's torso surface, as wearEnv reads it.
+let wearSurf = null;
+function rewear() {
+  for (const o of figure.children.filter(o => o.userData.over)) { figure.remove(o); o.traverse(m => { if (m.geometry) pendingDispose.push(m.geometry); }); }
+  if (!wearSurf) return; const b = body;
+  for (const m of [buildBelt(b, wearSurf), buildScarf(b, wearSurf)]) if (m) { m.userData.over = true; figure.add(m); }
+}
 function buildFigure() {
-  bootTuck[1] = bootTuck[-1] = null;
+  wearSurf = null;
+  bootTuck[1] = bootTuck[-1] = null; figSig = lookSig();
+  // the garment of the look that covers the legs, if any (ui-06b-look.js), and its legs as the feet and boots read them
+  const LW = lookLegsOf(), legs = LW && LW.g.legs;
   figure.traverse(o => { if (o.geometry && !o.userData.keepGeo) pendingDispose.push(o.geometry); }); figure.clear();
   const b = body, y = b.y, H = b.M.height, y0 = y.crotch - b.CAP;
   let lift = 0, footX = 0; const footAt = {};
@@ -295,7 +306,7 @@ function buildFigure() {
     // does not break where the two meet.
     { const P = tg.attributes.position, N = tg.attributes.normal; for (let k = 0; k < P.count; k++) { const t = smooth(y.neck - 4, y.neck + 1.3, P.getY(k)); if (!t) continue; const px = P.getX(k), pz = P.getZ(k), bb = pz > 0 ? 0.95 : 1.05, nz = pz / (bb * bb), nl = Math.hypot(px, nz) || 1, x = lerp(N.getX(k), px / nl, t), yy = lerp(N.getY(k), 0, t), z = lerp(N.getZ(k), nz / nl, t), l = Math.hypot(x, yy, z) || 1; N.setXYZ(k, x / l, yy / l, z / l); } }
     // A side with a sleeve keeps the plain shoulder under it: the sleeve covers the join, and is drafted on that shape.
-    const sleeve = sgn => garment && S.dress !== false ? garment.byId['sleeve' + (sgn > 0 ? 'L' : 'R')] : null, joint = SF.shoulderField(b);
+    const sleeve = sgn => lookPiece('sleeve' + (sgn > 0 ? 'L' : 'R')), joint = SF.shoulderField(b);
     const reach = Object.fromEntries([1, -1].map(g => [g, joint.K * lerp(1.1, 0.5, joint.hang[g])]));   // a hanging arm's join is narrow
     { const P = tg.attributes.position, N = tg.attributes.normal, seen = [];   // the torso's part of the rounded join
       for (let k = 0; k < P.count; k++) {
@@ -307,7 +318,7 @@ function buildFigure() {
     figure.add(new THREE.Mesh(tg, skin));
     { const nv = buildNavel(tg, NTH, 140, yJ, yTopN, vt, yNav); if (nv) figure.add(nv); }   // the navel's opening, and what is worn in it
     { const nk = buildNecklace(vt, y); if (nk) figure.add(nk); }   // a necklace, lying on the neck and chest
-    { const bt = buildBelt(b, vt); if (bt) figure.add(bt); const sc = buildScarf(b, vt); if (sc) figure.add(sc); }   // a belt and a scarf or shawl, over the garment
+    wearSurf = vt; rewear();   // a belt and a scarf or shawl, over the garment
     for (const sgn of [1, -1]) {
       const legLow = SHOES[S.shoe] && SHOES[S.shoe].hideToes ? -1.6 /* a boot that hides the whole foot: the leg stops inside its shaft, or with the leg swung out its bare end showed between shaft and foot */ : SHOES[S.shoe] && SHOES[S.shoe].heel > 0 ? 2.5 : 1.3;   // the foot is drawn up round the ankle and hides the leg's end there, so the leg stops just under the ankle (further down it showed through the heel). On a raised heel the foot tips away from the leg, and the leg runs on down into it as before
       const yv = v => v < 0.42 ? lerp(y.ankle - legLow, y.crotch - 9, v / 0.42) : lerp(y.crotch - 9, yJ, (v - 0.42) / 0.58);   // most of the rows go where the shape turns quickly, round the crotch
@@ -350,13 +361,13 @@ function buildFigure() {
       }
       figure.add(new THREE.Mesh(lg, skin));
       const shoe = SHOES[S.shoe] && SHOES[S.shoe].kind ? SHOES[S.shoe] : null;
-      const ft = footParts(b, sgn, shoe ? shoe.heel : 0, shoe, garment && garment.legs && garment.legs.loose ? garment.legs.hem + 0.6 : Infinity, garment && S.dress !== false ? garment.legs : null); lift = sgn > 0 ? ft.lift : Math.max(lift, ft.lift) /* with the legs posed differently, the figure stands on the lower foot */; footX = Math.max(footX, ft.footX); footAt[sgn] = figFeet[sgn] = ft.at; if (b.footFrame(sgn)) { let low = Infinity; for (let yy = y.ankle + 3; yy < y.crotch; yy += 1.5) for (let i = 0; i < 24; i++) low = Math.min(low, b.leg(sgn, i / 24, yy)[1]); lift = Math.max(lift, -low); }   /* a leg bent back far enough rests on its knee or shin, not through the floor */ const sock = garment && garment.legs && garment.legs.sock && S.dress !== false ? (sockMat = sockMat || Object.assign(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { userData: { shared: true } }), sockMat.map = fabTex(fabOf('legL')), sockOpen(), sockMat) : null;   /* a stocking's foot: the figure's own foot in the stocking's cloth */ const sockA = !sock && (SOCKS[S.socks] || {}).cloth && SOCKS[S.socks].foot !== false ? sockMatAcc() : null;   /* or a sock's (Accessories → Socks) */
+      const ft = footParts(b, sgn, shoe ? shoe.heel : 0, shoe, legs && legs.loose ? legs.hem + 0.6 : Infinity, legs || null); lift = sgn > 0 ? ft.lift : Math.max(lift, ft.lift) /* with the legs posed differently, the figure stands on the lower foot */; footX = Math.max(footX, ft.footX); footAt[sgn] = figFeet[sgn] = ft.at; if (b.footFrame(sgn)) { let low = Infinity; for (let yy = y.ankle + 3; yy < y.crotch; yy += 1.5) for (let i = 0; i < 24; i++) low = Math.min(low, b.leg(sgn, i / 24, yy)[1]); lift = Math.max(lift, -low); }   /* a leg bent back far enough rests on its knee or shin, not through the floor */ const sock = legs && legs.sock ? (sockMat = sockMat || Object.assign(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { userData: { shared: true } }), sockMat.map = fabTex(LW.fab('legL')), sockOpen(), sockMat) : null;   /* a stocking's foot: the figure's own foot in the stocking's cloth */ const sockA = !sock && (SOCKS[S.socks] || {}).cloth && SOCKS[S.socks].foot !== false ? sockMatAcc() : null;   /* or a sock's (Accessories → Socks) */
       if (sockA) for (const g of ft.parts) { if (!sockA.transparent) { figure.add(new THREE.Mesh(g, sockA)); continue; } figure.add(new THREE.Mesh(g, skin)); sockA.polygonOffset = true; sockA.polygonOffsetFactor = sockA.polygonOffsetUnits = -2; const ov = new THREE.Mesh(g, sockA); ov.userData.keepGeo = true; ov.renderOrder = 2; figure.add(ov); }   // a net: the skin's foot, with the sock drawn over it
-      { const sk = buildSock(b, sgn, y.ankle - legLow - 0.05, garment && garment.legs && S.dress !== false && !garment.legs.loose && garment.legs.hem < y.knee ? 0.35 : 0.05); if (sk) figure.add(sk); }
+      { const sk = buildSock(b, sgn, y.ankle - legLow - 0.05, legs && !legs.loose && legs.hem < y.knee ? 0.35 : 0.05); if (sk) figure.add(sk); }
       if (!sockA) for (const g of ft.parts) { figure.add(new THREE.Mesh(g, sock && !sock.map.userData.open ? sock : skin)); if (sock && sock.map.userData.open) { const ov = new THREE.Mesh(g, sock); ov.userData.keepGeo = true; ov.renderOrder = 2; figure.add(ov); } }   // a net or lace foot: the skin's own foot, with the stocking drawn over it so the skin shows in the holes
       // and the end of the leg too, from just above the stocking's edge down to where the leg stops inside the foot: on a full figure the
       // leg is rounder at the ankle than the foot is wide, and a ring of it showed bare between the stocking and its foot (with heels the leg goes further down)
-      if (sock && garment.legs.hem > y.ankle - legLow) { const y0 = y.ankle - legLow - 0.05, y1 = garment.legs.hem + 0.4;
+      if (sock && legs.hem > y.ankle - legLow) { const y0 = y.ankle - legLow - 0.05, y1 = legs.hem + 0.4;
         const rg = gridGeo(NTH / 2, 6, (u, v) => { const yy = lerp(y0, y1, v), P = b.leg(sgn, sgn > 0 ? u : 1 - u, yy), S2 = b.legSect(yy), C = b.poseLeg(sgn, [sgn * S2.cx, yy, S2.cz]), dx = P[0] - C[0], dz = P[2] - C[2], dl = Math.hypot(dx, dz) || 1; return [P[0] + dx / dl * 0.06, P[1], P[2] + dz / dl * 0.06]; }, true);
         { const S2 = b.legSect(y1), round = TAU * Math.sqrt((S2.rx * S2.rx + S2.rz * S2.rz) / 2), uvR = rg.attributes.uv; for (let i = 0; i < uvR.count; i++) uvR.setXY(i, uvR.getX(i) * round / SF.TILE_CM, uvR.getY(i) * (y1 - y0) / SF.TILE_CM); }   // its cloth at the stocking's own scale
         const ring = new THREE.Mesh(rg, sock); if (sock.map.userData.open) ring.renderOrder = 2; figure.add(ring); }
@@ -364,8 +375,8 @@ function buildFigure() {
       for (const m of ft.balls) figure.add(m);
       // Stirrup pants: a strap of the trousers' cloth runs from the hem down each side of the foot and under the arch. It is the
       // figure's own foot there, drawn again in the cloth: a slab across the foot just in front of the ankle, without the top of the instep.
-      if (garment && garment.legs && garment.legs.stirrup && S.dress !== false) {
-        const fb = fabOf(garment.byId.legFrontL ? 'legFrontL' : 'frontL'), L = b.M.footLen || 0.152 * b.M.height, O = ft.at(0.1 * L, 0, 0), ax = k => { const Q = ft.at(0.1 * L + (k === 0 ? 1 : 0), k === 1 ? 1 : 0, k === 2 ? 1 : 0); return [Q[0] - O[0], Q[1] - O[1], Q[2] - O[2]]; }, F = ax(0), W = ax(1), U = ax(2), dot = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+      if (legs && legs.stirrup) {
+        const fb = LW.fab(LW.g.byId.legFrontL ? 'legFrontL' : 'frontL'), L = b.M.footLen || 0.152 * b.M.height, O = ft.at(0.1 * L, 0, 0), ax = k => { const Q = ft.at(0.1 * L + (k === 0 ? 1 : 0), k === 1 ? 1 : 0, k === 2 ? 1 : 0); return [Q[0] - O[0], Q[1] - O[1], Q[2] - O[2]]; }, F = ax(0), W = ax(1), U = ax(2), dot = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
         // three convex parts of that slab, each cut out of the foot by planes: under the foot, and up its inner and its outer side
         const half = 0.075 * L, low = 0.4 * b.y.ankle, side = 0.08 * L, V3 = a => new THREE.Vector3(...a), pl = (n, at) => new THREE.Plane().setFromNormalAndCoplanarPoint(V3(n).normalize(), V3(at)), off = (A, k) => [O[0] + A[0] * k, O[1] + A[1] * k, O[2] + A[2] * k], neg = A => A.map(v => -v);
         const slab = [pl(F, off(F, -half)), pl(neg(F), off(F, half))], cuts = [[pl(neg(U), off(U, low))], [pl(W, off(W, side)), pl(U, off(U, low - 0.05))], [pl(neg(W), off(W, -side)), pl(U, off(U, low - 0.05))]];
@@ -373,7 +384,7 @@ function buildFigure() {
         cuts.forEach((c, k) => { const mat = stirrupMats[k], own = [...slab, ...c]; mat.map = fabTex(fb);
           for (const g of ft.parts) { const m = new THREE.Mesh(g, mat); m.userData.keepGeo = true; m.renderOrder = 2; m.onBeforeRender = () => { mat.clippingPlanes = own.map(q => q.clone().applyMatrix4(m.matrixWorld)); }; figure.add(m); } });
       }
-      bootTuck[sgn] = ft.tuck; if (shoe && S.dress !== false) bootUnderSkirt(b, sgn, ft.worn, garment);   // a skirt over the boot's top
+      bootTuck[sgn] = ft.tuck; if (shoe && S.dress !== false) for (const g of lookGarments()) bootUnderSkirt(b, sgn, ft.worn, g);   // a skirt over the boot's top
       for (const w of ft.worn) figure.add(new THREE.Mesh(w.geo, w.mat));
       // Shoulder: the arm grows out of the torso like modelled clay. The first rows of this surface lie on the
       // torso itself (a loop round the shoulder that shrinks), so it starts flush and with the torso's own shading;
@@ -417,7 +428,7 @@ function buildFigure() {
     if (EYES[S.eyes] && S.eyes !== 'none') hq.hSock *= EYE_SOCKET;   // eyes sit in shallower sockets
     const neck = { r: b.neckR * 0.84 * 0.95 / (hr * hq.head), p: [0, -hy / hr, (-0.3 / hq.head - 0.5) / hr], nod: S.headNod }, hm = headMesh(hr, hy, neck, hq); head.add(hm);
     // headwear: a hat is left off under a hood worn up, a face cover is not
-    const hooded = S.dress && garment && Object.keys(garment.byId || {}).some(id => /^hood/i.test(id));   // under a hood worn up the hair is tucked away: only the hairline shows
+    const hooded = !!S.dress && lookPieces().some(p => /^hood/i.test(p.id));   // under a hood worn up the hair is tucked away: only the hairline shows
     const hw = HEADWEAR[S.hat] && !(hooded && !HEADWEAR[S.hat].cover) ? buildHeadwear(S.hat, { hr, hy, hq, neck, hair: S.hair.style !== 'none', eyes: S.eyes !== 'none' && !!EYES[S.eyes] }) : null;
     if (hw) { head.add(hw.G); if (hw.hideEars) for (const e of hm.children) e.visible = false; }
     if (!(hw && HEADWEAR[S.hat].noGlasses)) { const gl = buildGlasses(S.glasses, { hr, hy, hq, under: hw ? HEADWEAR[S.hat].under : 0, hair: S.hair.style !== 'none' }); if (gl) head.add(gl.G); }   // glasses: left off under the full-face helmet

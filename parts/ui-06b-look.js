@@ -21,30 +21,202 @@ function asGarment(side, rec, fn) {
 // document's pictures; on Studio only if the figure is shown dressed there.
 const lookShown = () => !lookHidden && ![5, 6, 8].includes(S.stage) && (S.stage > 1 || S.dress);
 function showLook() { for (const s of sideGarments) s.group.visible = lookShown() && !s.held; }
-const sideKey = rec => SF.garmentKey(rec.garment, body, rec.fit) + '|' + JSON.stringify([rec.fabric, rec.over, rec.thread]);
-// Draw again those whose key has changed; take away those no longer worn. While an arm, a leg or the head is being dragged,
-// one that takes long to draft is left off and drawn again when it is let go, as the chosen garment is.
-function buildLook() {
-  if (!S.look) return;
+// What a garment as worn depends on: the garment, its fit and the figure, and what is done to it after (boots, a hood up).
+const wornKey = (id, fit) => SF.garmentKey(id, body, fit) + '|' + [S.shoe, S.headTurn || 0, S.headNod || 0].join(',');   // boots and the head's turn: in the layering key, so the garments are drawn again
+const sideKey = rec => wornKey(rec.garment, rec.fit) + '|' + JSON.stringify([rec.fabric, rec.over, rec.thread]);
+
+// ---- layering: each garment lies clear of those worn under it
+// Worn from the inside out (SF.lookWorn), each garment is moved out wherever it would lie inside the ones under it, to
+// LAYER_GAP outside them; where it is already outside it stays where it is, so a loose garment is not moved at all. Only
+// how it is worn changes, never its flat pieces. The outside of what is under it is taken as wearEnv takes the outside of
+// the figure for a belt: round the body's upright axis, at each height the convex hull of the points there (a cloth
+// laid over another bridges its hollows), and for a sleeve the same round its own arm, along it. A piece goes with the
+// arm if most of it is near the arm (a sleeve), else with the body; a sleeve is laid clear of the sleeves under it.
+const LAYER_GAP = 0.3, LAYER_HANG = 0.25, LAYER_RISE = 1, ENV_NB = 144;
+// rings of points: rows[j] a list of [x, z] in that row's plane; R[j][i] how far out the hull of rows j-1..j+1 is at bearing i
+// (the points are close enough in height for each row to have a whole ring: layerEnv fills in between a piece's rows)
+function hullRings(rows) {
+  const n = rows.length, R = [];
+  for (let j = 0; j < n; j++) {
+    const P = []; for (let jj = Math.max(0, j - 1); jj <= Math.min(n - 1, j + 1); jj++) for (const q of rows[jj]) P.push(q);
+    const out = new Float32Array(ENV_NB); R.push(out); if (P.length < 3) continue;
+    P.sort((a, c) => a[0] - c[0] || a[1] - c[1]); const cr = (o, a, c) => (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]), lo = [], hi = [];
+    for (const q of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+    const H = lo.slice(0, -1).concat(hi.slice(0, -1));
+    for (let i = 0; i < ENV_NB; i++) { const a = TAU * i / ENV_NB, dx = Math.sin(a), dz = Math.cos(a); let best = 0;
+      for (let k = 0; k < H.length; k++) { const A = H[k], B = H[(k + 1) % H.length], ex = B[0] - A[0], ez = B[1] - A[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+        const t = (A[0] * ez - A[1] * ex) / den, u = (A[0] * dz - A[1] * dx) / den; if (u >= -1e-6 && u <= 1 + 1e-6 && t > best) best = t; }
+      out[i] = best; }
+  }
+  // A row with nothing in it between two that have (a garment's points lie in rows a few cm apart) is taken as between them,
+  // so the garment over it is not left in bands, moved out at some heights and not between.
+  const has = R.map(out => out.some(v => v > 0));
+  for (let j = 0, last = -1; j < n; j++) { if (!has[j]) continue;
+    if (last >= 0 && j - last > 1 && j - last <= 24) for (let m = last + 1; m < j; m++) { const f = (m - last) / (j - last); for (let i = 0; i < ENV_NB; i++) R[m][i] = lerp(R[last][i], R[j][i], f); }
+    last = j; }
+  return R;
+}
+// Rings evened out over ±4 bearings (10°) and ±2 rows, never coming in: the largest near each place, then their mean, so
+// that the outer garment lies smoothly over the pleats of a skirt or the ridge of a hem instead of showing them through.
+function smoothRings(R) {
+  const n = R.length, B = 4, V = 2, pass = (get, len, k) => { const m = new Float32Array(len), a = new Float32Array(len);
+    for (let i = 0; i < len; i++) { let v = 0; for (let d = -k; d <= k; d++) v = Math.max(v, get(i + d)); m[i] = v; }
+    for (let i = 0; i < len; i++) { let v = 0, c = 0; for (let d = -k; d <= k; d++) { const x = i + d; if (x < 0 || x >= len) continue; v += m[x]; c++; } a[i] = v / c; } return a; };
+  for (let j = 0; j < n; j++) { const r = R[j]; R[j] = pass(i => r[((i % ENV_NB) + ENV_NB) % ENV_NB], ENV_NB, B); }
+  for (let i = 0; i < ENV_NB; i++) { const col = pass(j => j < 0 || j >= n ? 0 : R[j][i], n, V); for (let j = 0; j < n; j++) R[j][i] = Math.max(R[j][i], col[j]); }
+}
+// how far out the rings are at bearing a (0 towards +z of the plane, turning towards +x) and row position v (fractional)
+function ringR(R, a, v) {
+  if (!R.length || v < 0 || v > R.length - 1) return 0;
+  const u = ((a / TAU) % 1 + 1) % 1 * ENV_NB, i0 = Math.floor(u) % ENV_NB, i1 = (i0 + 1) % ENV_NB, fu = u - Math.floor(u), j0 = Math.min(R.length - 2, Math.floor(v)), fv = v - j0;
+  if (R.length < 2) return lerp(R[0][i0], R[0][i1], fu);
+  return lerp(lerp(R[j0][i0], R[j0][i1], fu), lerp(R[j0 + 1][i0], R[j0 + 1][i1], fu), fv);
+}
+// The arms as a chain of frames, and where a point lies about them: its arm (1 the left, -1 the right, 0 neither), how far
+// along it (t), and its offset across the arm in the frame's own u and w, and along it.
+function armChain(b) {
+  const ch = {}; for (const sgn of [1, -1]) { const F = []; for (let t = -2; t <= b.armLen; t += 0.5) F.push([t, b.armFrame(sgn, t)]); ch[sgn] = F; }
+  return ch;
+}
+// wide: for a point already known to be of a sleeve on that arm (sgn), which may stand well out from it (a puffed sleeve)
+// and reach up over the shoulder.
+function aboutArm(b, ch, P, only = 0, wide = false) {
+  let best = null;
+  for (const sgn of only ? [only] : [1, -1]) for (const [t, F] of ch[sgn]) { const d = [P[0] - F.c[0], P[1] - F.c[1], P[2] - F.c[2]], along = d[0] * F.d[0] + d[1] * F.d[1] + d[2] * F.d[2];
+    if (Math.abs(along) > 0.5) continue; const x = d[0] * F.u[0] + d[1] * F.u[1] + d[2] * F.u[2], z = d[0] * F.w[0] + d[1] * F.w[1] + d[2] * F.w[2], r = Math.hypot(x, z);
+    if (t >= (wide ? -2 : 0) && r < b.armR(clamp(t, 0, b.armLen)) + (wide ? 14 : 4) && (!best || r < best.r)) best = { sgn, t, x, z, r, along, F }; }
+  return best;
+}
+// which pieces of a garment go with an arm: a sleeve, a sleeve cap or cuff, the dropped part of a batwing (by name, as a
+// puffed sleeve stands well out from the arm), or any other with most of its points near one
+const SLEEVE_ID = /^(tee)?(sleeve|cap|cuff|drop|under)[A-Z]?$/i;
+function sleevePieces(b, ch, g) {
+  const m = new Map(); for (const p of g.pieces) { const P = p.pos, named = SLEEVE_ID.test(p.id); let n = 0, k1 = 0, total = 0;
+    for (let k = 0; k < P.length; k += 3 * 7) { total++; const a = aboutArm(b, ch, [P[k], P[k + 1], P[k + 2]], 0, named); if (a) { n++; k1 += a.sgn; } }
+    m.set(p.id, (named ? n > 0 : n > total / 2) ? (k1 > 0 ? 1 : -1) : 0); }
+  return m;
+}
+// the outside of the garments gs as worn now: round the body, and round each arm; a furry cloth with its fur
+function layerEnv(b, ch, gs) {
+  const y0 = -5, dy = 0.5, rowsT = Array.from({ length: Math.ceil((b.y.top + 10 - y0) / dy) }, () => []), armRows = { 1: Array.from({ length: Math.ceil((b.armLen + 2) / 0.5) + 1 }, () => []), [-1]: Array.from({ length: Math.ceil((b.armLen + 2) / 0.5) + 1 }, () => []) };
+  // A point, with what is between it and the next one down the piece's grid at least every 0.4 cm, so that every row has
+  // a whole ring: round the body by its height, round an arm by how far along it (from the arm's own coordinates of both).
+  const addT = (x, y, z, fur) => { const j = Math.round((y - y0) / dy), r = Math.hypot(x, z), f = r > 1e-3 ? (r + fur) / r : 1; if (j >= 0 && j < rowsT.length) rowsT[j].push([x * f, z * f]); };
+  const addA = (sgn, t, x, z, fur) => { const j = Math.round((t + 2) / 0.5), r = Math.hypot(x, z), f = r > 1e-3 ? (r + fur) / r : 1; if (j >= 0 && j < armRows[sgn].length) armRows[sgn][j].push([x * f, z * f]); };
+  for (const { g, arms, rec } of gs) for (const p of g.pieces) { const P = p.pos, sgn = arms.get(p.id), W = p.nu + 1, N = P.length / 3, fur = p.spec.kind === 'zip' ? 0 : ((SF.CLOTHS[SF.pieceFab(p, rec.fabric, rec.over).cloth] || {}).fur || {}).len || 0;
+    if (!sgn) { for (let k = 0; k < N; k++) { const x = P[3 * k], y = P[3 * k + 1], z = P[3 * k + 2]; addT(x, y, z, fur); if (k + W >= N) continue;
+      const x1 = P[3 * (k + W)], y1 = P[3 * (k + W) + 1], z1 = P[3 * (k + W) + 2], n = Math.ceil(Math.hypot(x1 - x, y1 - y, z1 - z) / 0.4);
+      for (let i = 1; i < n; i++) addT(lerp(x, x1, i / n), lerp(y, y1, i / n), lerp(z, z1, i / n), fur); } continue; }
+    const A = []; for (let k = 0; k < N; k++) A.push(aboutArm(b, ch, [P[3 * k], P[3 * k + 1], P[3 * k + 2]], sgn, true));
+    for (let k = 0; k < N; k++) { const a = A[k]; if (!a) continue; addA(sgn, a.t, a.x, a.z, fur); const c = k + W < N && A[k + W]; if (!c) continue;
+      const n = Math.ceil(Math.abs(c.t - a.t) / 0.4); for (let i = 1; i < n; i++) addA(sgn, lerp(a.t, c.t, i / n), lerp(a.x, c.x, i / n), lerp(a.z, c.z, i / n), fur); } }
+  // Over what is under it a garment hangs: below a wide part (a flared skirt's hem, a thick sweater's, the hem of the
+  // dress under a coat) it falls in no faster than LAYER_HANG cm for each cm down, instead of following the figure back in;
+  // above a ridge it rises to the cloth above no steeper than LAYER_RISE cm a cm, and past the top of what is under it
+  // (a top over the waistband of trousers) comes in as slowly as below a hem.
+  const torso = hullRings(rowsT), full = torso.map(R => R.some(v => v > 0)), jHi = full.lastIndexOf(true);
+  for (let j = torso.length - 2; j >= 0; j--) for (let i = 0; i < ENV_NB; i++) torso[j][i] = Math.max(torso[j][i], torso[j + 1][i] - LAYER_HANG * dy);
+  for (let j = 1; j < torso.length; j++) { const k = (j > jHi ? LAYER_HANG : LAYER_RISE) * dy; for (let i = 0; i < ENV_NB; i++) torso[j][i] = Math.max(torso[j][i], torso[j - 1][i] - k); }
+  smoothRings(torso);
+  return { y0, dy, torso, arms: { 1: hullRings(armRows[1]), [-1]: hullRings(armRows[-1]) } };
+}
+// move the garment g out of what env says is under it
+function layerOut(b, ch, g, arms, env) {
+  const push = (P, sgn) => {
+    if (sgn) { const a = aboutArm(b, ch, P, sgn, true); if (a && a.r > 1e-3) { const rin = ringR(env.arms[sgn], Math.atan2(a.x, a.z), (a.t + 2) / 0.5); if (rin > 0 && a.r < rin + LAYER_GAP) { const k = (rin + LAYER_GAP) / a.r, F = a.F;
+      for (let i = 0; i < 3; i++) P[i] = F.c[i] + F.d[i] * a.along + (F.u[i] * a.x + F.w[i] * a.z) * k; } } return; }
+    const r = Math.hypot(P[0], P[2]); if (r < 1e-3) return; const rin = ringR(env.torso, Math.atan2(P[0], P[2]), (P[1] - env.y0) / env.dy);
+    if (rin > 0 && r < rin + LAYER_GAP) { const k = (rin + LAYER_GAP) / r; P[0] *= k; P[2] *= k; }
+  };
+  const Q = [0, 0, 0];
+  for (const p of g.pieces) { const P = p.pos, sgn = arms.get(p.id); for (let k = 0; k < P.length; k += 3) { Q[0] = P[k]; Q[1] = P[k + 1]; Q[2] = P[k + 2]; push(Q, sgn); P[k] = Q[0]; P[k + 1] = Q[1]; P[k + 2] = Q[2]; } }
+  for (const t of g.trims) { const P = t.pos.slice(), a = aboutArm(b, ch, P); push(P, a ? a.sgn : 0); t.pos = P; }
+}
+// Each garment's pieces and trims as drafted, before boots, a hood up or layering change how it is worn: kept with it, and
+// put back before each time it is laid out (lookLayer).
+function keepWorn(g) { if (!g.pos0) { g.pos0 = g.pieces.map(p => Float32Array.from(p.pos)); g.trim0 = g.trims.map(t => t.pos.slice()); } }
+function resetWorn(g) { g.pieces.forEach((p, i) => p.pos.set(g.pos0[i])); g.trims.forEach((t, i) => { t.pos = g.trim0[i].slice(); }); }
+// The other garments of the look made ready, drafted again where their key changed: before the figure is built, which
+// takes its legs, hood and sleeves from whichever garment of the look has them (lookLegsOf, lookPieces).
+function lookReady() {
+  if (!S.look || !garment) return;
   lookSync(); const want = SF.lookWorn(S.look).filter(([slot]) => slot !== S.look.chosen);
-  for (const s of sideGarments) if (!want.some(([slot, r]) => slot === s.slot && r.garment === s.garment.id)) dropSide(s);
+  for (const s of sideGarments) if (!want.some(([slot, r]) => slot === s.slot && s.garment && r.garment === s.garment.id)) dropSide(s);
   sideGarments = sideGarments.filter(s => !s.dropped);
-  let pending = false;
   for (const [slot, rec] of want) {
     let s = sideGarments.find(x => x.slot === slot);
     const key = sideKey(rec); if (s && s.key === key) { s.held = false; continue; }
-    if (grab.on && s && s.ms > 150) { s.held = true; pending = true; continue; }
-    if (!s) { s = { slot, key: null, garment: null, marker: null, objs: [], trimObjs: [], opLines: [], group: new THREE.Group(), ms: 0 }; turnG.add(s.group); sideGarments.push(s); }
+    if (grab.on && s && s.ms > 150) { s.held = true; needLook = true; continue; }
+    if (!s) { s = { slot, key: null, drawn: null, garment: null, marker: null, objs: [], trimObjs: [], opLines: [], group: new THREE.Group(), ms: 0 }; turnG.add(s.group); sideGarments.push(s); }
     const t0 = performance.now(), g = SF.buildGarment(rec.garment, body, rec.fit);
-    s.garment = g; s.marker = SF.makeMarker(g.pieces); s.key = key; s.held = false;
-    asGarment(s, rec, () => {
-      tuckIn(); headUp(); buildPieces();
+    s.garment = g; s.marker = SF.makeMarker(g.pieces); s.key = key; s.held = false; s.rec = rec; keepWorn(g);
+    s.ms = performance.now() - t0;
+  }
+}
+// Lay out the look, after the figure is built: each garment as drafted, into the boots and with its hood turned with the
+// head (tuckIn, headUp), then laid clear of the ones under it. The chosen garment lies so only where the look is shown;
+// on Customize, Sew and Export, and in the document's pictures, it is its own. Returns whether the chosen garment's worn
+// pieces have changed since they were last laid out.
+function lookLayer() {
+  if (!garment) return false;
+  keepWorn(garment); const chosenWas = garment.layerKey;
+  if (!S.look) { resetWorn(garment); tuckIn(); headUp(); garment.layerKey = 'own'; garment.layered = false; return chosenWas !== undefined && chosenWas !== 'own'; }
+  lookSync();
+  const worn = SF.lookWorn(S.look).map(([slot, rec]) => slot === S.look.chosen ? { slot, g: garment, rec, key: wornKey(S.garment, S.fit) } : (s => s && s.garment && { slot, g: s.garment, rec: s.rec, key: s.key, side: s })(sideGarments.find(x => x.slot === slot))).filter(Boolean);
+  const shown = lookShown(), ch = worn.length > 1 ? armChain(body) : null, under = [];
+  let keys = figSig + ';', chosenNow = '';
+  for (const e of worn) {
+    resetWorn(e.g); if (e.side) asGarment(e.side, e.rec, () => { tuckIn(); headUp(); }); else { tuckIn(); headUp(); }
+    e.arms = ch ? sleevePieces(body, ch, e.g) : null;
+    if (under.length && (e.side || shown)) layerOut(body, ch, e.g, e.arms, layerEnv(body, ch, under));
+    keys += e.key + ';';
+    if (e.side) e.side.drawKey = keys; else chosenNow = shown ? keys : 'own';
+    under.push(e);
+  }
+  garment.layerKey = chosenNow; garment.layered = shown;
+  return chosenWas !== undefined && chosenWas !== chosenNow;
+}
+// What of the look the figure is built with: the garment the legs, the hood and the sleeves come from. Built again when
+// it changes (a pair of trousers put on as the other garment, the look shown or no longer).
+let figSig = '';
+const lookSig = () => { const L = lookLegsOf(); return [L ? L.g.id : '', lookPieces().filter(p => /^(hood|sleeve[LR]$)/i.test(p.id)).map(p => p.id).join(',')].join('|') + (lookShown() ? '' : '|own') + '|' + sideGarments.filter(x => lookShown() && x.garment).map(x => x.garment.id).join(','); };
+// The garments of the look as the figure shows them: the chosen one, and the others where the look is shown.
+function lookGarments() {
+  if (!garment || S.dress === false) return [];
+  return [garment, ...(lookShown() ? sideGarments.filter(x => x.garment && !x.dropped).map(x => x.garment) : [])];
+}
+function lookPieces() { return lookGarments().flatMap(g => g.pieces); }
+// The garment of the look that covers the legs (trousers, tights, a jumpsuit), and its cloth: what the figure's feet,
+// stockings, stirrups and boots are made for.
+function lookLegsOf() {
+  const g = lookGarments().find(x => x.legs); if (!g) return null;
+  if (g === garment) return { g, fab: id => fabOf(id) };
+  const x = sideGarments.find(y => y.garment === g); return { g, fab: id => SF.pieceFab(g.byId[id], x.rec.fabric, x.rec.over) };
+}
+// A piece by its id in the first garment of the look that has it.
+function lookPiece(id) { for (const g of lookGarments()) if (g.byId[id]) return g.byId[id]; return null; }
+// The figure built again if what it takes from the look has changed; then the look laid out again.
+function refigure() { if (lookSig() === figSig) return false; buildFigure(); return true; }
+// Draw the other garments whose pieces as laid out have changed since they were last drawn.
+function buildLook() {
+  if (!S.look) return;
+  lookReady(); const fig = refigure();
+  let again = lookLayer() || fig; if (again) drawPieces();
+  for (const s of sideGarments) { if (s.held || s.drawn === s.drawKey) continue;
+    asGarment(s, s.rec, () => {
+      buildPieces();
       for (const o of objs) { if (o.decor) { tableG.remove(o.decor); retire(o.decor); o.decor = null; } o.f = o.w = o.tf = o.tw = 1; o.dirty = true; }   // never on the table
       for (const o of trimObjs) { o.f = o.w = o.tf = o.tw = 1; o.dirty = true; }
       movePieces(0); showStitches();
     });
-    s.ms = performance.now() - t0;
-  }
-  needLook = pending; showLook();
+    s.drawn = s.drawKey; again = true; }
+  if (again) rewear();   // the belt and scarf over the garments as they now lie
+  needLook = sideGarments.some(s => s.held); showLook();
+}
+// On a page where the look is shown, or no longer: the chosen garment laid clear of the rest of the look, or its own.
+function relayLook() {
+  if (garment && garment.pos0 && S.look && Object.keys(S.look.slots).length > 1 && (garment.layered !== lookShown() || lookSig() !== figSig)) { const fig = refigure(); if (lookLayer() || fig) { drawPieces(); rewear(); } needLook = true; }
+  showLook();
 }
 function dropSide(s) { for (const o of s.objs) if (o.worn) pendingDispose.push(o.worn); retire(s.group); turnG.remove(s.group); s.dropped = true; }

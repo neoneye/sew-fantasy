@@ -16,7 +16,7 @@ function wearEnv(b, surf, y0, y1, o = {}) {
   // the arms' axes, so a sleeve (or the arm itself) hanging beside the torso is not taken for the torso's outside
   const axes = []; for (const sgn of [1, -1]) for (let t = 0; t <= b.armLen; t += 2) axes.push([b.armFrame(sgn, t).c, b.armR(t) + 4]);
   const byArm = (x, yy, z) => axes.some(([c, r]) => (x - c[0]) ** 2 + (yy - c[1]) ** 2 + (z - c[2]) ** 2 < r * r);
-  if (garment && S.dress !== false) for (const p of garment.pieces) { const P = p.pos; if (!P) continue;
+  for (const p of lookPieces()) { const P = p.pos; if (!P) continue;   // every garment of the look the figure shows
     for (let k = 0; k < P.length; k += 3) { const j = row(P[k + 1]); if (j < -3 || j > rows + 2 || byArm(P[k], P[k + 1], P[k + 2])) continue; for (let jj = Math.max(0, j - 3); jj <= Math.min(rows - 1, j + 3); jj++) pts[jj].push([P[k], P[k + 2]]); } }   // the cloth's rows are a cm or two apart: each counts for those within 1.5 cm of it
   if (o.arms) for (const sgn of [1, -1]) for (let t = 0; t <= b.armLen * 0.3; t += 0.75) for (let i = 0; i < 24; i++) { const p = b.armPoint(sgn, TAU * i / 24, t, b.armR(t) * 1.15 + 0.6), j = row(p[1]); if (j >= 0 && j < rows) pts[j].push([p[0], p[2]]); }
   const R = pts.map(P => {   // the hull, then how far out it is at each bearing
