@@ -152,7 +152,7 @@ function uiCats() {
   paintCats();
 }
 function uiGarment() {
-  const G = garment.G, fit = $('fit'); fit.innerHTML = ''; $('fitTitle').textContent = G.name + ' fit';
+  const G = garment.G, fit = $('fit'); fit.innerHTML = ''; $('fitTitle').textContent = 'Fit: ' + G.name;
   // Randomize and Reset for the fit: every slider anywhere in its range, every either-or option at random
   { const r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '4px';
     const btn = (name, tip, fn) => { const b = document.createElement('button'); b.textContent = name; b.title = tip; b.onclick = () => { fn(); S.op = 0; S.opT = 0; needGarment = true; uiGarment(); }; r.appendChild(b); };
@@ -172,7 +172,8 @@ function uiGarment() {
   const ol = $('ops'); ol.innerHTML = '';
   garment.ops.forEach((op, i) => { const li = document.createElement('li'), M = op.machine && SF.MACHINES[op.machine]; li.innerHTML = `<span class="num">${op.n}</span><span>${op.name}</span><span class="mc"><b>${M ? M.name : op.seam === 'button' && (op.bring || []).length && op.bring.every(id => !(garment.trims || []).some(t => t.id === id)) ? 'By hand' : 'Button press'}</b>${M ? ' · ' + M.stitch : ''}</span>`; li.onclick = () => { setOp(i, 0); S.playing = true; uiPlay(); }; ol.appendChild(li); });
   const kinds = [...new Set(garment.ops.map(o => o.machine && SF.MACHINES[o.machine].name).filter(Boolean))];
-  $('summary').innerHTML = `<b>${G.name}</b>: ${garment.pieces.filter(p => p.spec.kind !== 'zip').length} cut pieces, ${garment.ops.length} operations on ${kinds.length} kinds of machine (${kinds.join(', ').toLowerCase()}).`;
+  const nP = garment.pieces.filter(p => p.spec.kind !== 'zip').length, nO = garment.ops.length, nK = kinds.length;
+  $('summary').innerHTML = `<b>${G.name}</b>: ${nP} cut ${nP === 1 ? 'piece' : 'pieces'}, ${nO} ${nO === 1 ? 'operation' : 'operations'} on ${nK} ${nK === 1 ? 'kind' : 'kinds'} of machine (${kinds.join(', ').toLowerCase()}).`;
   uiFabric(); uiOps();
 }
 function uiOps() {
