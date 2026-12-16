@@ -116,13 +116,9 @@ function setGarment(id) {
 // garment as designed. With it comes the Lab's note of what Randomize changed.
 function restoreLook(L) {
   if (!L || L.garment !== S.garment) return;
-  const G = SF.GARMENTS[S.garment], hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v), fab = f => !!f && typeof f === 'object' && !!SF.CLOTHS[f.cloth] && !!SF.PRINTS[f.print] && hex(f.colour);
-  if (L.fit && typeof L.fit === 'object') for (const d of G.fit || []) { const v = L.fit[d.key]; if (typeof v === 'number' && isFinite(v) && v >= d.min && v <= d.max) S.fit[d.key] = v; }
-  if (fab(L.fabric)) S.fabric = { ...L.fabric };
-  if (L.over && typeof L.over === 'object') for (const [id, f] of Object.entries(L.over)) if (fab(f)) S.over[id] = { ...f };
-  if (hex(L.thread)) S.thread = L.thread;
-  const lab = L.lab, changes = lab && Array.isArray(lab.changes) ? lab.changes.filter(c => c && typeof c.name === 'string' && c.name) : null;
-  if (changes && Number.isInteger(lab.fabrics) && lab.fabrics > 0) { S.labLook = { fabrics: lab.fabrics, changes }; paintLab(S.labLook); }
+  const r = SF.recordValid(L); if (!r) return;   // each value only if it is still a valid one (shared-09e-look.js)
+  S.fit = r.fit; S.fabric = r.fabric; S.over = r.over; S.thread = r.thread;
+  if (r.lab) { S.labLook = r.lab; paintLab(S.labLook); }
 }
 // Cloth → Categories: the garments by what they are and by what they are made of, all of it text. A group's garments are listed when it
 // is first opened. The groups the chosen garment is in are marked.

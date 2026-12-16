@@ -708,6 +708,48 @@
     for (const [slot, ids] of Object.entries(want)) for (const id of ids.split(' ')) assert(SF.slotOf(id) === slot, `${id}: ${SF.slotOf(id)}, not ${slot}`);
     assert(SF.SLOTS.join(' ') === 'bottom top over', `SF.SLOTS ${SF.SLOTS}`);
   });
+  SewTests.add('look: put, take off and choose', () => {
+    const rec = SF.lookRecord, ids = L => SF.lookWorn(L).map(([s, r]) => s + ':' + r.garment).join(' ');
+    let L = SF.lookPut(SF.lookOf(rec('greytee')), rec('chinoshorts'));
+    assert(ids(L) === 'bottom:chinoshorts top:greytee' && L.chosen === 'bottom', `tee and shorts: ${ids(L)}, chosen ${L.chosen}`);
+    L = SF.lookPut(L, rec('bomber'));
+    assert(ids(L) === 'bottom:chinoshorts top:greytee over:bomber' && L.chosen === 'over', `and a bomber: ${ids(L)}, chosen ${L.chosen}`);
+    const off = SF.lookOff(L, 'over');
+    assert(ids(off) === 'bottom:chinoshorts top:greytee' && off.chosen !== 'over' && off.slots[off.chosen], `bomber off: ${ids(off)}, chosen ${off.chosen}`);
+    assert(ids(L) === 'bottom:chinoshorts top:greytee over:bomber', 'the look given is not changed');
+    assert(SF.lookChoose(L, 'top').chosen === 'top', 'choose the top');
+    const again = SF.lookPut(L, rec('oxfordshirt')); assert(ids(again) === 'bottom:chinoshorts top:oxfordshirt over:bomber' && !again.aside.top, `a shirt for the tee: ${ids(again)}`);
+  });
+  SewTests.add('look: put aside and brought back', () => {
+    const rec = SF.lookRecord, ids = L => SF.lookWorn(L).map(([s, r]) => s + ':' + r.garment).join(' ');
+    let L = SF.lookPut(SF.lookPut(SF.lookOf(rec('greytee')), rec('chinoshorts')), rec('trenchcoat'));
+    L = SF.lookPut(L, rec('floralsundress'));
+    assert(ids(L) === 'whole:floralsundress over:trenchcoat' && L.chosen === 'whole', `a dress: ${ids(L)}`);
+    assert(L.aside.top.garment === 'greytee' && L.aside.bottom.garment === 'chinoshorts', 'the tee and the shorts put aside');
+    const back = SF.lookPut(L, rec('greytee'));
+    assert(ids(back) === 'bottom:chinoshorts top:greytee over:trenchcoat' && back.aside.whole.garment === 'floralsundress', `the tee again: ${ids(back)}`);
+    const off = SF.lookOff(L, 'whole');
+    assert(ids(off) === 'bottom:chinoshorts top:greytee over:trenchcoat', `the dress off: ${ids(off)}`);
+  });
+  SewTests.add('look: choosing keeps each record', () => {
+    const tee = { ...SF.lookRecord('greytee'), fit: { ...SF.defaultFit('greytee'), length: 4 }, fabric: { cloth: 'jersey', print: 'solid', colour: '#123456' } };
+    const L = SF.lookPut(SF.lookOf(tee), SF.lookRecord('chinoshorts')), back = SF.lookChoose(SF.lookChoose(L, 'bottom'), 'top');
+    assert(back.chosen === 'top' && JSON.stringify(back.slots.top) === JSON.stringify(tee), 'the tee as it was');
+  });
+  SewTests.add('look: the last garment stays', () => {
+    const L = SF.lookOf(SF.lookRecord('greytee')), off = SF.lookOff(L, 'top');
+    assert(off.slots.top && off.slots.top.garment === 'greytee' && off.chosen === 'top', 'still the tee');
+  });
+  SewTests.add('look: a damaged look is refused', () => {
+    assert(SF.lookValid(null) === null && SF.lookValid('x') === null && SF.lookValid({}) === null, 'not a look');
+    const ok = SF.lookPut(SF.lookOf(SF.lookRecord('greytee')), SF.lookRecord('chinoshorts'));
+    assert(JSON.stringify(SF.lookValid(JSON.parse(JSON.stringify(ok)))) === JSON.stringify(ok), 'a good look comes back as it was');
+    const bad = JSON.parse(JSON.stringify(ok)); bad.slots.bottom.garment = 'nosuchgarment';
+    const v = SF.lookValid(bad); assert(v && !v.slots.bottom && v.slots.top && v.chosen === 'top', 'an unknown garment is dropped');
+    const odd = JSON.parse(JSON.stringify(ok)); odd.slots.top.fit.length = 1e6; odd.slots.top.fabric.colour = 'red';
+    const w = SF.lookValid(odd); assert(w.slots.top.fit.length === SF.defaultFit('greytee').length && w.slots.top.fabric.colour === SF.lookRecord('greytee').fabric.colour, 'a value out of range is the design’s');
+    const wrong = JSON.parse(JSON.stringify(ok)); wrong.slots.top = { ...wrong.slots.bottom }; assert(!SF.lookValid(wrong).slots.top, 'a garment in a slot it does not go in is dropped');
+  });
   SewTests.add('fabric: every cloth has a weave, and swim tricot is the stretchy one', () => {
     for (const [id, c] of Object.entries(SF.CLOTHS)) { const t = SF.fabricTile(id, 'solid', '#808080', 32); assert(t.length === 32 * 32 * 4 && (t[3] === 255 || c.weave === 'rings' /* the one cloth with holes of its own */), id); assert(c.name && c.note && c.thread, id); }
     assert(SF.CLOTHS.tricot.stretch > 40 && SF.CLOTHS.denim.stretch === 0);
