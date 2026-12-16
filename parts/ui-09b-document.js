@@ -1,13 +1,23 @@
 const POSE_KEYS = [...SF.POSE, ...SF.POSE_R].map(d => d.key);
 let galCache = { key: '', urls: [] }, galRun = 0;
-const galKey = () => JSON.stringify([S.garment, S.fit, S.M, S.fabric, S.over, S.form, S.shoe, S.mode, S.xray, S.xrayKind, S.thread]);
+const galKey = () => JSON.stringify([S.garment, S.fit, S.M, S.fabric, S.over, S.form, S.mode, S.xray, S.xrayKind, S.thread]);
 // one picture: put the figure in the pose, take it, and put everything back as it was; the figure itself is built again
 // as it was by the page's loop, not here: for a coat that is seconds of drafting, which the workers do off the page's thread
+// The document's pictures show the garment on the bare figure: what is sewn, on a mannequin, without the hair, shoes,
+// headwear, glasses, makeup, jewellery and the accessories worn with it on the page. They are taken off for the picture
+// (and the figure built again without them) and put back after; the page's loop builds the figure as it was again.
+const BARE_KEYS = ['shoe', 'hat', 'glasses', ...LOOK_KEYS.map(k => k[0])];
+function bare(take) {
+  const keep = Object.fromEntries(BARE_KEYS.map(k => [k, S[k]])), hair = S.hair;
+  try { for (const k of BARE_KEYS) S[k] = 'none'; S.hair = hairOf('none'); needBody = true; return take(); }
+  finally { Object.assign(S, keep); S.hair = hair; needBody = true; wake(); }
+}
+const bareShot = (...a) => bare(() => { settle(); return exportURL(...a); });
 function poseShot(i) {
   const keep = {}, head = [S.headTurn, S.headNod], anim = poseAnim; for (const k of POSE_KEYS) keep[k] = S.M[k];
   try {
-    poseAnim = null; for (const k of POSE_KEYS) delete S.M[k]; Object.assign(S.M, SF.POSES[GALLERY[i][1]]); S.headTurn = 0; S.headNod = 0; needBody = true; settle();
-    return exportURL(420, 560, 'image/jpeg', GALLERY[i][2]);
+    poseAnim = null; for (const k of POSE_KEYS) delete S.M[k]; Object.assign(S.M, SF.POSES[GALLERY[i][1]]); S.headTurn = 0; S.headNod = 0;
+    return bareShot(420, 560, 'image/jpeg', GALLERY[i][2]);
   } finally { for (const k of POSE_KEYS) { if (keep[k] === undefined) delete S.M[k]; else S.M[k] = keep[k]; } S.headTurn = head[0]; S.headNod = head[1]; poseAnim = anim; needBody = true; }
 }
 function galleryNow() {   // all of them at once, for a saved or printed file
@@ -29,7 +39,7 @@ function showDoc() {
   if (!garment) return;
   if (!$('docCss')) { const st = document.createElement('style'); st.id = 'docCss'; st.textContent = DOC_CSS; document.head.appendChild(st); }
   $('doc').innerHTML = docHTML(docModel(), ''); $('doc').scrollTop = 0;
-  const snap = () => { const im = $('docImg'); if (im && S.stage === 8) try { settle(); im.src = exportURL(560, 720, 'image/jpeg'); im.alt = 'The finished garment on the figure'; } catch (e) { /* the picture is optional */ } };
+  const snap = () => { const im = $('docImg'); if (im && S.stage === 8) try { im.src = bareShot(560, 720, 'image/jpeg'); im.alt = 'The finished garment on the figure'; } catch (e) { /* the picture is optional */ } };
   snap(); clearTimeout(docTimer); docTimer = setTimeout(() => { snap(); gallerySoon(); }, 700);   // and once more, in case the page was still starting up; then the gallery
 }
 // the picture shows the garment worn: if the pieces are still on their way to the figure, run the clock on until they have arrived
@@ -38,7 +48,7 @@ let docTimer = 0;
 // that is slow to draft is drafted here and now (draftHere), as a picture of the figure without it is no use.
 function settle() { draftHere++; try { tick(0); for (let i = 0; i < 40 && [...objs, ...trimObjs].some(o => o.f !== o.tf || o.w !== o.tw); i++) tick(0.25); } catch (e) { /* not ready yet: the next snapshot will be */ } finally { draftHere--; } }
 function docFile(print) {
-  const D = docModel(); let img = ''; try { settle(); img = exportURL(560, 720, 'image/jpeg'); } catch (e) { img = ''; }
+  const D = docModel(); let img = ''; try { img = bareShot(560, 720, 'image/jpeg'); } catch (e) { img = ''; }
   return docPage(D, img, galleryNow(), print);
 }
 function saveText(name, text, type) { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type })); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
