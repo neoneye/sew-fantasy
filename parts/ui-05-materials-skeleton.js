@@ -434,8 +434,13 @@ function buildFigure() {
     if (S.hair.style !== 'none' && HEAD_BASE && !(hw && hw.hideHair)) {
       // how far the neck, shoulders and body reach at each height and bearing, for the hair to lie on
       const yLow = Math.max(y.crotch, yTopN - 95), NY = Math.ceil((yTopN - yLow) / 1.5) + 1, NB = 64, tab = new Float32Array(NY * NB);
-      for (let j = 0; j < NY; j++) { const yy = Math.min(yTopN, yLow + j * 1.5); for (let i = 0; i < 160; i++) { const P = vt(-PI + TAU * i / 160, yy), r = Math.hypot(P[0], P[2]), k = j * NB + Math.min(NB - 1, Math.floor((Math.atan2(P[0], P[2]) + PI) / TAU * NB)); if (r > tab[k]) tab[k] = r; } for (let i = 0; i < NB; i++) if (!tab[j * NB + i]) tab[j * NB + i] = tab[j * NB + (i + 1) % NB] || tab[j * NB + (i + NB - 1) % NB]; }
-      const bodyAt = (th, yy) => { const fj = clamp((yy - yLow) / 1.5, 0, NY - 1), j0 = Math.floor(fj), j1 = Math.min(NY - 1, j0 + 1), i = Math.min(NB - 1, Math.floor((th + PI) / TAU * NB)); return lerp(tab[j0 * NB + i], tab[j1 * NB + i], fj - j0); };
+      // each row sampled finely enough that every bearing is hit, a bearing missed all the same taken between its neighbours
+      for (let j = 0; j < NY; j++) { const yy = Math.min(yTopN, yLow + j * 1.5); for (let i = 0; i < 480; i++) { const P = vt(-PI + TAU * i / 480, yy), r = Math.hypot(P[0], P[2]), k = j * NB + Math.min(NB - 1, Math.floor((Math.atan2(P[0], P[2]) + PI) / TAU * NB)); if (r > tab[k]) tab[k] = r; }
+        const row = tab.subarray(j * NB, (j + 1) * NB), got = [...row.keys()].filter(i => row[i] > 0);
+        if (got.length) for (let i = 0; i < NB; i++) if (!row[i]) { let a = i, b = i; do a = (a + NB - 1) % NB; while (!got.includes(a)); do b = (b + 1) % NB; while (!got.includes(b)); const da = (i - a + NB) % NB, db = (b - i + NB) % NB; row[i] = lerp(row[a], row[b], da / (da + db)); } }
+      // read between the bearings as well as between the heights, so the hair lies on a smooth surface, not on steps
+      const bodyAt = (th, yy) => { const fj = clamp((yy - yLow) / 1.5, 0, NY - 1), j0 = Math.floor(fj), j1 = Math.min(NY - 1, j0 + 1), fi = (th + PI) / TAU * NB - 0.5, i0 = ((Math.floor(fi) % NB) + NB) % NB, i1 = (i0 + 1) % NB, a = fi - Math.floor(fi);
+        return lerp(lerp(tab[j0 * NB + i0], tab[j0 * NB + i1], a), lerp(tab[j1 * NB + i0], tab[j1 * NB + i1], a), fj - j0); };
       const hh = buildHair(S.hair, { hr, hy, hs: hq.head, hq, pos: head.position.clone(), quat: head.quaternion.clone(), bodyAt, yTop: yTopN, yLow, hooded, hat: hw && hw.hat });
       head.add(hh.cap); if (hooded) hh.locks.geometry.dispose(); else { hh.locks.userData.locks = true; figure.add(hh.locks); locks = hh.locks; }
     }
