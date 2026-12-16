@@ -98,6 +98,10 @@ class Case(unittest.TestCase):
     def get(self, path, base="http://127.0.0.1:5050"):
         return self.c.get(path, base_url=base)
 
+    def body(self, path):
+        with self.get(path) as r:   # a file the server sends stays open until the answer is closed
+            return r.data
+
     def test_page_is_the_assembled_page(self):
         html = self.get("/").text
         self.assertIn('<meta name="sew-server" content="1">\n', html)
@@ -145,7 +149,7 @@ class Case(unittest.TestCase):
         self.assertEqual({k: body[k] for k in ("model", "aspect_ratio", "resolution")}, {"model": FLUX, "aspect_ratio": "3:4", "resolution": "1K"})
         self.assertEqual(body["input_references"], [{"type": "image_url", "image_url": {"url": u}} for u in (JPG_URL, PNG_URL)])
         self.assertIn("a beach", body["prompt"])
-        self.assertEqual(self.get("/pictures/" + r.json["file"]).data, PNG)
+        self.assertEqual(self.body("/pictures/" + r.json["file"]), PNG)
 
     def test_who_is_shown(self):
         for person, said in (("woman", "of a woman wearing"), ("man", "of a man wearing"), ("other", "of a non-binary person"), ("", "of a person wearing"), (None, "of a person wearing")):
@@ -257,7 +261,7 @@ class Case(unittest.TestCase):
         for s in ("picture 1 from the front; picture 2 from the back", "Red dress of vinyl", "a beach", "an adult"):
             self.assertIn(s, content[0]["text"])
         # kept, listed and served
-        self.assertEqual(self.get("/pictures/" + r.json["file"]).data, PNG)
+        self.assertEqual(self.body("/pictures/" + r.json["file"]), PNG)
         self.assertEqual([d["file"] for d in self.get("/api/pictures").json], [r.json["file"]])
 
     def test_no_second_try_is_paid_for(self):

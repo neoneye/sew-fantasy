@@ -4,6 +4,7 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -62,8 +63,12 @@ _models = {"at": 0.0, "list": None}
 
 
 def _get(path):
-    with urllib.request.urlopen(api_base() + path, timeout=10) as r:
-        return json.load(r)["data"] if not path.endswith("/endpoints") else json.load(r)["endpoints"]
+    try:
+        with urllib.request.urlopen(api_base() + path, timeout=10) as r:
+            return json.load(r)["data"] if not path.endswith("/endpoints") else json.load(r)["endpoints"]
+    except urllib.error.HTTPError as e:   # an OSError, as the callers expect; it holds the answer open until it is closed
+        e.close()
+        raise
 
 
 def _price(model):
