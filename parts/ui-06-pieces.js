@@ -217,6 +217,7 @@ function buildPieces() {
       T[3 * k] = tx + Y; T[3 * k + 1] = TY + 0.5 + 0.01 * n - turnG.position.y; T[3 * k + 2] = tz + X;   // the figure's group moves up and down with heels and stance; the table does not
       for (let a = 0; a < 3; a++) F[3 * k + a] = c[a] + ax[a] * X + ay[a] * Y;
       uv[2 * k] = zip || p.spec.place ? (X / p.w + 0.5) : uX / SF.TILE_CM + du; uv[2 * k + 1] = zip ? Y / 1.6 : p.spec.place ? Y / p.h + 0.5 : uY / SF.TILE_CM + dv;   /* place: a placement print, one picture across the whole piece */
+      if (p.spec.place === 'grid') { uv[2 * k] = (k % W) / p.nu; uv[2 * k + 1] = Math.floor(k / W) / p.nv; }   /* a strip that curves when flat (a ring of tape): the picture runs along the piece's own u and across its v */
     }
     const idx = [];
     for (let j = 0; j < p.nv; j++) for (let i = 0; i < p.nu; i++) { const a = j * W + i, b = a + 1, cc = a + W, d = cc + 1; idx.push(a, b, d, a, d, cc); }

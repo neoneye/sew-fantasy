@@ -243,6 +243,8 @@
     hibiscus: { name: 'Hibiscus and palm leaves', span: 2 },
     tweedmix: { name: 'Multicoloured tweed flecks' },
     hivistape: { name: 'Reflective tape bands (placement print)', place: true },
+    tripletrim: { name: 'Triple trim: silver between lime stripes (placement print)', place: true },
+    checkband: { name: 'Two rows of checks across a band (placement print)', place: true },
     houndstooth: { name: 'Houndstooth' },
     buffalo: { name: 'Buffalo check' },
     breton: { name: 'Breton stripes' },
