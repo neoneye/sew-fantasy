@@ -558,7 +558,7 @@ function shortHair(H, o) {
   { const Nn = g.attributes.normal; for (let j = 0; j <= NV; j++) { const a = j * W, b = a + NU, x = Nn.getX(a) + Nn.getX(b), y = Nn.getY(a) + Nn.getY(b), z = Nn.getZ(a) + Nn.getZ(b), l = Math.hypot(x, y, z) || 1; Nn.setXYZ(a, x / l, y / l, z / l); Nn.setXYZ(b, x / l, y / l, z / l); } }   // the first and last columns are the same line on the head: one shading there
   const G = new THREE.Group(); G.scale.setScalar(hr); G.position.set(0, o.hy, 0.5); G.add(new THREE.Mesh(g, shortMat()));
   if (fuzz) { g.setAttribute('aFuzz', new THREE.BufferAttribute(fuzz, 1)); const fm = new THREE.InstancedMesh(g, shortFuzzMat(), SHORT_FZ_N), I = new THREE.Matrix4(); for (let i = 0; i < SHORT_FZ_N; i++) fm.setMatrixAt(i, I); G.add(fm); }
-  if (C.extra && !o.hooded) for (const geo of C.extra(k, shortCtx(H, o, k, pos, DIR))) G.add(new THREE.Mesh(geo, shortMat()));   // what is pinned up or hangs apart from the rest: buns, coils, ringlets (ui-03b-hair-old.js)
+  if (C.extra && !o.hooded) for (const geo of C.extra(k, shortCtx(H, o, k, pos, DIR, C))) G.add(new THREE.Mesh(geo, shortMat()));   // what is pinned up or hangs apart from the rest: buns, coils, ringlets (ui-03b-hair-old.js)
   return { cap: G, locks: new THREE.Mesh(new THREE.BufferGeometry(), hairMat()) };
 }
 function buildHair(H, o) {   // H: the hair settings; o: { hr, hy, hs, pos, quat, hq, bodyAt(th, y), yTop, yLow, hooded, hat }

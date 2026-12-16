@@ -133,6 +133,17 @@ const SF = {};
     oiled1860s: { name: "Men's oiled side parting 1860s", cut: 'oiled', len: 30, curl: 40, vol: 50, c1: '#3a2618', c2: '#5a3c26', mix: 'one' },
     centre1900s: { name: "Men's centre parting 1900s", cut: 'centrepart', len: 22, curl: 0, vol: 25, c1: '#5c4030', c2: '#7a5a42', mix: 'one' },
     undercut1910s: { name: 'Undercut 1910s', cut: 'undercut', len: 30, curl: 10, vol: 30, c1: '#2a1c12', c2: '#46301e', mix: 'one' },
+    // 1920 to 1950: women's cropped and bobbed, then waved and set, then rolled; men's parted and oiled, then cropped and quiffed
+    eton1920s: { name: 'Eton crop with kiss curls 1920s', cut: 'eton', len: 20, curl: 50, vol: 30, c1: '#16100c', c2: '#2c2018', mix: 'one' },
+    dutch1920s: { name: 'Dutch bob with a fringe 1920s', cut: 'dutch', len: 25, curl: 0, vol: 35, c1: '#0e0b09', c2: '#241c16', mix: 'one' },
+    set1930s: { name: 'Waved set with pin curls 1930s', cut: 'set30s', len: 30, curl: 60, vol: 35, c1: '#7a5030', c2: '#9c6c42', mix: 'streaks' },
+    siren1930s: { name: 'Platinum waves to the shoulders 1930s', cut: 'siren', len: 30, curl: 55, vol: 40, c1: '#e8dcbc', c2: '#f6eed6', mix: 'streaks' },
+    victory1940s: { name: 'Victory rolls 1940s', cut: 'victory', len: 25, curl: 50, vol: 55, c1: '#5a2e1a', c2: '#7a4428', mix: 'one' },
+    pageboy1940s: { name: 'Pageboy, ends turned under 1940s', cut: 'pageboy', len: 25, curl: 50, vol: 40, c1: '#b07a3c', c2: '#cc9a5a', mix: 'streaks' },
+    patent1920s: { name: "Men's patent-leather parting 1920s", cut: 'patent', len: 22, curl: 0, vol: 20, c1: '#120e0b', c2: '#2a2018', mix: 'one' },
+    wave1930s: { name: "Men's side parting with a wave 1930s", cut: 'wave30s', len: 28, curl: 50, vol: 30, c1: '#3a2618', c2: '#5a3c26', mix: 'one' },
+    crew1940s: { name: 'Crew cut 1940s', cut: 'crew', len: 18, curl: 0, vol: 20, c1: '#6a4a2c', c2: '#8a6a44', mix: 'one' },
+    ducktail1940s: { name: 'Quiff and ducktail, late 1940s', cut: 'ducktail', len: 30, curl: 50, vol: 55, c1: '#1c140e', c2: '#34261a', mix: 'one' },
   };
   // How the hair is worn. Loose: it hangs from the scalp. Slick: combed flat back from the hairline, with a parting in front, and
   // twisted into a knot low on the back of the head; then Length sets the size of the knot and Volume how far the hair stands off the scalp.
@@ -145,8 +156,11 @@ const SF = {};
   // The pinned-up cuts of 1850 to 1920 (bandeaux, ringlets, curled fringe, Gibson, Marcel waves, coils over the ears): Length
   // is the size of the bun, the coils or the ringlets, Volume how full the hair round the face is, Curl its waves, frizz or
   // coils. Bob: Length is how far down it comes, Curl the finger waves. The men's cuts of then are as the short cuts.
+  // Those of 1920 to 1950 likewise: Length the size of the pin curls or kiss curls, or how far down a bob, a pageboy or waves come;
+  // Volume the rolls on top or the quiff; Curl the waves or the roll the ends are turned under in.
   SF.HAIR_CUTS = { loose: 'Loose', shag: 'Feathered layers', slick: 'Slicked back into a bun', ivy: 'Side parting, short back and sides', moptop: 'Mop-top', afro: 'Afro', flattop: 'Flat-top', mullet: 'Mullet', slickback: 'Slicked straight back',
-    bandeaux: 'Parted, over the ears, low chignon', ringlets: 'Ringlets', frizz: 'Curled fringe, high knot', gibson: 'Pompadour and topknot', marcel: 'Marcel waves, low bun', earphones: 'Coils over the ears', bob: 'Bob', oiled: 'Oiled side parting', centrepart: 'Centre parting, flat', undercut: 'Undercut' };
+    bandeaux: 'Parted, over the ears, low chignon', ringlets: 'Ringlets', frizz: 'Curled fringe, high knot', gibson: 'Pompadour and topknot', marcel: 'Marcel waves, low bun', earphones: 'Coils over the ears', bob: 'Bob', oiled: 'Oiled side parting', centrepart: 'Centre parting, flat', undercut: 'Undercut',
+    eton: 'Eton crop, kiss curls', dutch: 'Dutch bob', set30s: 'Waved set, pin curls', siren: 'Waves to the shoulders', victory: 'Victory rolls', pageboy: 'Pageboy', patent: 'Patent-leather parting', wave30s: 'Side parting with a wave', crew: 'Crew cut', ducktail: 'Quiff and ducktail' };
   SF.HAIR = [
     { key: 'len', label: 'Length', min: 3, max: 75, step: 1, def: 38 },
     { key: 'curl', label: 'Curl', min: 0, max: 100, step: 1, def: 0, unit: '%' },

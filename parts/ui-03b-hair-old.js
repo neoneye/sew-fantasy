@@ -3,7 +3,7 @@
 // cut short in a bob. Men wore it short, parted and oiled. These cuts are drawn as the short cuts are (shortHair in
 // ui-03-figure.js): the hair on the head is the scalp pushed out by its thickness, which each cut sets point by point. What is
 // pinned up or hangs apart from the rest (a bun, a coil, a ringlet) is a rope of hair of its own, its strands running along
-// it, given by the cut's extra(k, X), with X from shortCtx.
+// it, given by the cut's extra(k, X), with X from shortCtx. The cuts of 1920 to 1950 are in ui-03c-hair-1920.js.
 
 const oldDir = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 // a parting from the hairline to the crown, at x = xp: the hair is thinner along it (thickness times this), and a fine line of scalp shows
@@ -25,7 +25,7 @@ const oldSide = P => { const a = Math.atan2(Math.abs(P[0]), P[2]); return shortG
 const oldEars = (P, k, cm = 2.2) => k.c(cm) * shortSm(2.4, 1.0, k.earD(P));   // the hair passed over the ears clears them
 
 // A rope of hair through the points pts (head space), radius rad[i] there: its strands run along it, twisted round it by
-// twist (turns per unit of length). In the hair's colours, as the rest of it.
+// twist (turns per unit of length), or with o.around round it, as in a roll of hair. In the hair's colours, as the rest of it.
 function shortRope(pts, rad, H, k, o = {}) {
   const N = pts.length, M = o.M || 14, W = M + 1, pos = new Float32Array(N * W * 3), col = new Float32Array(N * W * 4), flow = new Float32Array(N * W * 4), look = new Float32Array(N * W * 4), idx = [];
   const c1 = new THREE.Color(H.c1), c2 = new THREE.Color(H.c2), tmp = new THREE.Color();
@@ -39,7 +39,7 @@ function shortRope(pts, rad, H, k, o = {}) {
       const th = TAU * j / M, q = i * W + j, r = rad[i], cs = Math.cos(th), sn = Math.sin(th);
       for (let a = 0; a < 3; a++) pos[3 * q + a] = pts[i][a] + r * (cs * Nn[a] + sn * Bn[a]);
       const across = th * Math.max(r, k.c(0.6)) + (o.twist || 0) * s * TAU * Math.max(r, k.c(0.6));
-      flow[4 * q] = across; flow[4 * q + 1] = s; flow[4 * q + 2] = across; flow[4 * q + 3] = s;
+      const fa = o.around ? s : across, fb = o.around ? th * Math.max(r, k.c(0.6)) : s; flow[4 * q] = fa; flow[4 * q + 1] = fb; flow[4 * q + 2] = fa; flow[4 * q + 3] = fb;
       look[4 * q] = 0; look[4 * q + 1] = o.coil || 0; look[4 * q + 2] = o.rough ?? 0.45; look[4 * q + 3] = 0;
       tmp.copy(H.mix === 'split' && pts[i][0] > k.xp ? c2 : c1);
       if (H.mix === 'streaks') tmp.lerp(c2, 0.7 * shortSm(0.62, 0.8, shortNoise(across * 26, s * 0.6, 0.3)));
@@ -56,8 +56,10 @@ function shortRope(pts, rad, H, k, o = {}) {
 // What a cut's extra pieces are placed by. surf(d): the outside of the hair in the direction d from the middle of the head,
 // and which way it faces there. bun(d, R, o): a rope wound flat on itself into a round bun of radius R on the hair there
 // (o.turns, o.flat: wider across than high, o.dome: how high it stands). ringlet(d, L, rad, pitch): a curl hanging from
-// there under gravity, L long, kept off the neck and shoulders.
-function shortCtx(H, o, k, pos, DIR) {
+// there under gravity, L long, kept off the neck and shoulders. roll(dirs, R): a roll of hair of radius R lying on the hair
+// along the directions dirs. hemRoll(R, aMin): the ends of hanging hair turned under in a roll, round from the side at the
+// bearing aMin (from the front) behind the head to the other side.
+function shortCtx(H, o, k, pos, DIR, C) {
   const base = HEAD_BASE, n = base.length, hat = o.hat;
   const surf = d => {
     let best = -1, bq = 0; for (let q = 0; q < n; q++) { const P = base[q], l = Math.hypot(P[0], P[1], P[2]) || 1, cs = (P[0] * d[0] + P[1] * d[1] + P[2] * d[2]) / l; if (cs > best) { best = cs; bq = q; } }
@@ -88,6 +90,25 @@ function shortCtx(H, o, k, pos, DIR) {
         let C = A.map((v, a) => v + down[a] * L * t); C = keepOff(C, rr * 1.1);
         pts.push(C.map((v, a) => v + hx * e * (s1[a] * Math.cos(th) + s2[a] * Math.sin(th)))); rd.push(rr * 0.8 * (0.55 + 0.45 * shortSm(0, 0.08, t)) * (1 - 0.55 * shortSm(0.9, 1, t))); }
       return shortRope(pts, rd, H, k, { twist: 1 / pitch * 0.9, coil: 0 });   // the strands wound round it as the curl turns
+    },
+    roll(dirs, R) {
+      const S = dirs.map(d => surf(unit(d))), ctl = S.map(s0 => s0.p.map((v, a) => v + unit(s0.n)[a] * R * 0.45)), pts = [], rd = [], NP = 60;
+      const curve = new THREE.CatmullRomCurve3(ctl.map(p => new THREE.Vector3(...p)));
+      for (let i = 0; i <= NP; i++) { const t = i / NP, p = curve.getPoint(t); pts.push([p.x, p.y, p.z]); rd.push(R * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 6)))); }   // closed at both ends
+      return underHat(pts) ? null : shortRope(pts, rd, H, k, { around: true, M: 20 });
+    },
+    hemRoll(R, aMin) {   // each column of the grid, round the head, ends at the hem: there the roll is, tucked under and in towards the neck
+      const NU = 200, NV = 240, W = NU + 1, ends = [];
+      for (let i = 0; i < NU; i++) { let last = -1, a = 0; for (let j = 0; j <= NV; j++) { const q = j * W + i, Q = [pos[3 * q], pos[3 * q + 1], pos[3 * q + 2]]; a = Math.atan2(Math.abs(Q[0]), Q[2]); if (Q[1] >= C.hem(a, k)) last = q; } if (last < 0) { ends.push(null); continue; }
+        const Q = [pos[3 * last], pos[3 * last + 1], pos[3 * last + 2]]; ends.push(Math.atan2(Math.abs(Q[0]), Q[2]) >= aMin && Q[1] < C.hem(0, k) - 0.2 ? Q : null); }
+      let start = ends.findIndex((e, i) => e && !ends[(i + NU - 1) % NU]); if (start < 0) start = 0;
+      const ring = []; for (let i = 0; i < NU; i++) { const e = ends[(start + i) % NU]; if (!e) break; ring.push(e); }
+      if (ring.length < 8) return null;
+      const pts = [], rd = [], NP = ring.length;
+      for (let i = 0; i < NP; i++) { const e = ring[i], h = Math.hypot(e[0], e[2]) || 1, inw = [-e[0] / h, 0, -e[2] / h];
+        pts.push(keepOff(e.map((v, a) => v + inw[a] * R * 0.55 + down[a] * -R * 0.45), R * 0.6)); const t = i / (NP - 1); rd.push(R * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 8)))); }
+      for (let pass = 0; pass < 4; pass++) for (let i = 1; i < NP - 1; i++) pts[i] = pts[i].map((v, a) => (pts[i - 1][a] + 2 * v + pts[i + 1][a]) / 4);
+      return shortRope(pts, rd, H, k, { around: true, M: 20 });
     } };
 }
 
@@ -151,7 +172,7 @@ Object.assign(SHORT_CUTS, {
   // The bob of 1920: cut short, level with the jaw, parted at the side and the front swept across, no fringe, a little
   // shorter at the nape; set in finger waves. Length: how far down it comes. Volume: how full. Curl: how deep the waves.
   bob: { line: { front: 0.6, rec: 0.02, sb: 0, nape: -0.44, ear: 0.4 }, rough: 0.38, tip: [0.3, 0.5], hemTip: [0.3, 0.6], part: 0.3, hang: { k: 0.3, tuck: 3, off: 0.6, ears: true },
-    hem(a, k) { const lt = k.lt; return lerp(lerp(0.66, -0.45 - 0.4 * lt, shortSm(0.8, 1.15, a)), -0.4 - 0.25 * lt, shortSm(1.9, 2.6, a)); },
+    hem(a, k) { const lt = k.lt; return lerp(lerp(0.45, -0.45 - 0.4 * lt, shortSm(0.8, 1.15, a)), -0.4 - 0.25 * lt, shortSm(1.9, 2.6, a)); },
     T(P, N, D, k, dh) { const { c, vt, ct } = k, al = oldPartFlow(P, k.xp)[1];
       let t = c(1.0 + 2.2 * vt) * lerp(0.8, 1, shortSm(0, 0.3, dh)); t *= 1 + (0.08 + 0.25 * ct) * Math.sin(al * 10 + P[2] * 3) * shortSm(0.25, 0.6, al) * shortSm(-0.55, -0.1, P[2]);   // finger waves round the face; smooth behind
       return shortRise(Math.max(t, oldEars(P, k, 2)) * oldParting(P, k, k.xp), D, 1.5); },
