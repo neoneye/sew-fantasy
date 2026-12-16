@@ -104,7 +104,7 @@
   /* The slot bar (ui-07d-look.js): over the top left of the view, above the document on Export; over the garment's
      preview on Customize, clear of the cutting table's labels. Not on the Picture page or home, nor in a bare render. */
   #lookBar { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 7; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
-  #lookBar[hidden], body.bare #lookBar, body[data-stage="9"] #lookBar, body[data-stage="10"] #lookBar { display: none; }
+  #lookBar[hidden], body.bare #lookBar, body[data-stage="home"] #lookBar, body[data-stage="10"] #lookBar { display: none; }
   #lookBar .lk { display: inline-flex; max-width: min(300px, 100%); min-width: 0; pointer-events: auto; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); border-radius: 6px; }
   #lookBar .lkPick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 4px 9px; }
   #lookBar .lk:has(.lkOff) .lkPick { border-top-right-radius: 0; border-bottom-right-radius: 0; }

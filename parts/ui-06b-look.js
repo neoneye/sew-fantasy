@@ -140,7 +140,7 @@ function resetWorn(g) { g.pieces.forEach((p, i) => p.pos.set(g.pos0[i])); g.trim
 // The other garments of the look made ready, drafted again where their key changed: before the figure is built, which
 // takes its legs, hood and sleeves from whichever garment of the look has them (lookLegsOf, lookPieces).
 function lookReady() {
-  if (!S.look || !garment) return;
+  if (!S.look || !garment || !lookShown()) return;   // hidden (Customize, Sew, Export, the document's pictures): no work for them, until shown again
   lookSync(); const want = SF.lookWorn(S.look).filter(([slot]) => slot !== S.look.chosen);
   for (const s of sideGarments) if (!want.some(([slot, r]) => slot === s.slot && s.garment && r.garment === s.garment.id)) dropSide(s);
   sideGarments = sideGarments.filter(s => !s.dropped);
@@ -161,7 +161,7 @@ function lookReady() {
 function lookLayer() {
   if (!garment) return false;
   keepWorn(garment); const chosenWas = garment.layerKey;
-  if (!S.look) { resetWorn(garment); tuckIn(); headUp(); garment.layerKey = 'own'; garment.layered = false; return chosenWas !== undefined && chosenWas !== 'own'; }
+  if (!S.look || !lookShown()) { resetWorn(garment); tuckIn(); headUp(); garment.layerKey = 'own'; garment.layered = false; return chosenWas !== undefined && chosenWas !== 'own'; }   // the chosen garment on its own; the others left as they were laid out
   lookSync();
   const worn = SF.lookWorn(S.look).map(([slot, rec]) => slot === S.look.chosen ? { slot, g: garment, rec, key: wornKey(S.garment, S.fit) } : (s => s && s.garment && { slot, g: s.garment, rec: s.rec, key: s.key, side: s })(sideGarments.find(x => x.slot === slot))).filter(Boolean);
   const shown = lookShown(), ch = worn.length > 1 ? armChain(body) : null, under = [];
@@ -200,10 +200,10 @@ function lookPiece(id) { for (const g of lookGarments()) if (g.byId[id]) return 
 function refigure() { if (lookSig() === figSig) return false; buildFigure(); return true; }
 // Draw the other garments whose pieces as laid out have changed since they were last drawn.
 function buildLook() {
-  if (!S.look) return;
-  lookReady(); const fig = refigure();
+  if (!S.look || lookHeld) { needLook = false; return; }   // held: drawn again with the chosen garment, once it is drafted
+  const shown = lookShown(); lookReady(); const fig = refigure();
   let again = lookLayer() || fig; if (again) drawPieces();
-  for (const s of sideGarments) { if (s.held || s.drawn === s.drawKey) continue;
+  for (const s of sideGarments) { if (!shown || s.held || s.drawn === s.drawKey) continue;
     asGarment(s, s.rec, () => {
       buildPieces();
       for (const o of objs) { if (o.decor) { tableG.remove(o.decor); retire(o.decor); o.decor = null; } o.f = o.w = o.tf = o.tw = 1; o.dirty = true; }   // never on the table
@@ -212,11 +212,15 @@ function buildLook() {
     });
     s.drawn = s.drawKey; again = true; }
   if (again) rewear();   // the belt and scarf over the garments as they now lie
-  needLook = sideGarments.some(s => s.held); showLook();
+  needLook = shown && sideGarments.some(s => s.held); showLook();
 }
 // On a page where the look is shown, or no longer: the chosen garment laid clear of the rest of the look, or its own.
 function relayLook() {
-  if (garment && garment.pos0 && S.look && Object.keys(S.look.slots).length > 1 && (garment.layered !== lookShown() || lookSig() !== figSig)) { const fig = refigure(); if (lookLayer() || fig) { drawPieces(); rewear(); } needLook = true; }
+  if (garment && garment.pos0 && S.look && Object.keys(S.look.slots).length > 1 && (garment.layered !== lookShown() || lookSig() !== figSig)) { needLook = true; buildLook(); }
   showLook();
 }
+// While the chosen garment is left off (drafted by the workers, or too slow to follow a drag), the rest of the look is
+// left off too: it was laid out for the figure as it was.
+let lookHeld = false;
+function holdLook() { lookHeld = true; for (const s of sideGarments) s.held = true; showLook(); }
 function dropSide(s) { for (const o of s.objs) if (o.worn) pendingDispose.push(o.worn); retire(s.group); turnG.remove(s.group); s.dropped = true; }

@@ -578,14 +578,14 @@ function* rebuildSteps(waited = false) {   // waited: the caller has had the wor
   // While an arm, a leg or the head is being dragged on the Pose page, a garment that takes long to draft is not drafted
   // for every step (the drag would move in jerks): the figure alone follows, and the garment is drafted again when it is let go.
   if (needGarment && grab.on && garmentMs > 150) grab.on.light = true;   // known to be slow: left off from the first step of a drag
-  if (needGarment && grab.on && grab.on.light) { needGarment = false; const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; return; }
+  if (needGarment && grab.on && grab.on.light) { needGarment = false; const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; holdLook(); return; }
   if (needGarment) {
     yield 'garment';   // before the garment is drafted: a caller that can wait has its pieces drafted by the workers (rebuildAsync)
     needGarment = false;
-    if (!waited && later()) { if (fresh) { const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; clothHeld = true; } return; }
+    if (!waited && later()) { if (fresh) { const g0 = garment; garment = null; buildFigure(); garment = g0; cloth.visible = false; clothHeld = true; holdLook(); } return; }
     const ready = SF.premadeKey(SF.garmentKey(S.garment, body, S.fit)), kept = !!SF.restFlats(S.garment, body, S.fit), t0 = performance.now(); garment = SF.buildGarment(S.garment, body, S.fit); if (!ready) { garmentMs = performance.now() - t0; if (!kept) draftMs = garmentMs; } if (grab.on && garmentMs > 150) grab.on.light = true;
     if (clothHeld) { clothHeld = false; cloth.visible = S.stage > 1 || S.dress; }   /* too slow to follow a drag: left off until the figure is let go */ marker = SF.makeMarker(garment.pieces); yield 'figure';
-    lookReady(); buildFigure();   // after the garments of the look: stand or hanging rail, and how much of a boot shows, depend on them
+    lookHeld = false; lookReady(); buildFigure();   // after the garments of the look: stand or hanging rail, and how much of a boot shows, depend on them
     lookLayer(); rewear(); yield 'pieces';   // into the boots, the hood up, and clear of the other garments of the look (ui-06b-look.js)
     buildTable(); drawPieces();
     if (S.sel && !garment.byId[S.sel]) S.sel = null;
