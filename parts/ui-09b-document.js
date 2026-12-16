@@ -9,8 +9,8 @@ const galKey = () => JSON.stringify([S.garment, S.fit, S.M, S.fabric, S.over, S.
 const BARE_KEYS = ['shoe', 'hat', 'glasses', ...LOOK_KEYS.map(k => k[0])];
 function bare(take) {
   const keep = Object.fromEntries(BARE_KEYS.map(k => [k, S[k]])), hair = S.hair;
-  try { for (const k of BARE_KEYS) S[k] = 'none'; S.hair = hairOf('none'); needBody = true; return take(); }
-  finally { Object.assign(S, keep); S.hair = hair; needBody = true; wake(); }
+  try { for (const k of BARE_KEYS) S[k] = 'none'; S.hair = hairOf('none'); lookHidden++; showLook(); needBody = true; return take(); }
+  finally { Object.assign(S, keep); S.hair = hair; lookHidden--; showLook(); needBody = true; wake(); }
 }
 const bareShot = (...a) => bare(() => { settle(); return exportURL(...a); });
 function poseShot(i) {

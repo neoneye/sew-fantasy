@@ -81,7 +81,7 @@ document.addEventListener('visibilitychange', () => wake());
 function frame() {
   requestAnimationFrame(frame);
   if (holding) return;   // long work in steps is under way (busy): the page is between one garment and the next
-  if (STILL || needBody || needGarment || poseAnim || tween || S.stage === 6 || (S.turn && (S.stage === 7 || S.stage === 9 || S.stage < 5)) || smokeDrifts()) wake(1500);
+  if (STILL || needBody || needGarment || needLook || poseAnim || tween || S.stage === 6 || (S.turn && (S.stage === 7 || S.stage === 9 || S.stage < 5)) || smokeDrifts()) wake(1500);
   clock.update(); const dt = Math.min(clock.getDelta(), 0.05);
   if (performance.now() > awakeUntil) return;
   resize(); tick(dt); render(); drawn++;

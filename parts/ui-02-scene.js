@@ -343,7 +343,8 @@ function applyBackdrop() {
   const ca = new THREE.Color(B.a), cb = new THREE.Color(B.b), lum = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; u.uBase.value = Math.max(0.02, lum(ca.lerp(cb, 0.5 * B.mottle / 100)));
 }
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
-const figure = new THREE.Group(), cloth = new THREE.Group(), tableG = new THREE.Group(), tapes = new THREE.Group(), turnG = new THREE.Group();
+const figure = new THREE.Group(), tableG = new THREE.Group(), tapes = new THREE.Group(), turnG = new THREE.Group();
+let cloth = new THREE.Group();   // the chosen garment's meshes; for a moment another's, while that is drawn (asGarment, ui-06b-look.js)
 turnG.add(figure, cloth, tapes); scene.add(turnG, tableG);
 const pendingDispose = [];
 function retire(group) { group.traverse(o => { if (o.geometry) pendingDispose.push(o.geometry); if (o.material && !o.material.userData.shared) pendingDispose.push(o.material); }); group.clear(); }

@@ -585,7 +585,9 @@ function* rebuildSteps(waited = false) {   // waited: the caller has had the wor
     for (const o of trimObjs) { const k = keepT.find(e => e[0] === o.t.id); if (k) { o.f = k[1]; o.w = k[2]; } else { o.f = o.tf; o.w = o.tw; } }
     if (S.sel && !garment.byId[S.sel]) S.sel = null;
     uiGarment(); syncMachine(); saveSettings();   // so is a new garment or fit
+    needLook = true;   // the figure may have changed under the other garments of the look
   }
+  if (needLook && !needGarment) buildLook();
 }
 function retexture() {
   if (sockMat && garment && garment.byId.legL) { const was = !!(sockMat.map && sockMat.map.userData.open); sockMat.map = fabTex(fabOf('legL')); sockOpen(); if (was !== sockMat.map.userData.open) needBody = true; }   // a change between solid and open cloth changes how the foot is built

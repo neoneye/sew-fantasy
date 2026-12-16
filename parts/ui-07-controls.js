@@ -245,6 +245,7 @@ function setStage(s, now, home = false) {   /* home: Home, which shows the Studi
   if (s === 6) { S.playing = !STILL && !Q.has('op'); uiPlay(); }
   tapes.visible = s === 1; tableG.visible = s === 5; cloth.visible = s > 1 || S.dress; figure.visible = blob.visible = s !== 5;
   for (const o of objs) if (o.decor) o.decor.visible = s === 5 || (s === 1 && !S.dress);
+  showLook();
   resize(); targets();
   if (garment) {
     const v = viewOf(s), m = camMem[v];
