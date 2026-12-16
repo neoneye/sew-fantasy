@@ -149,6 +149,7 @@ function uiCats() {
   paintCats();
 }
 function uiGarment() {
+  paintLook();   // the slot bar (ui-07d-look.js)
   const G = garment.G, fit = $('fit'); fit.innerHTML = ''; $('fitTitle').textContent = 'Fit: ' + G.name;
   // Randomize and Reset for the fit: every slider anywhere in its range, every either-or option at random
   { const r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '4px';

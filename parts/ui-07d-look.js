@@ -26,3 +26,23 @@ function startLook(saved) {
   const L = !STILL && SF.lookValid(saved);
   if (L && L.slots[L.chosen].garment === S.garment) { L.slots[L.chosen] = own; S.look = L; } else S.look = SF.lookOf(own);
 }
+// The slot bar over the view: a button for each garment worn, from the inside out, the chosen one lit; a click makes it
+// the chosen one (what is sewn on Sew and written up on Export), and its × takes it off (not the last one).
+const SLOT_LABELS = { whole: 'All-in-one', bottom: 'Bottom', top: 'Top', over: 'Over' };
+let lookDocDue = false;   // on Export: the document to be made again once the newly chosen garment is drafted
+function paintLook() {
+  const bar = $('lookBar'); if (!bar) return;
+  const worn = S.look ? SF.lookWorn(S.look) : []; bar.innerHTML = ''; bar.hidden = !worn.length || STILL;   /* not in a still picture of the page */
+  for (const [slot, rec] of worn) {
+    const G = SF.GARMENTS[rec.garment], name = `${SLOT_LABELS[slot]} · ${G ? G.name : rec.garment}`, item = document.createElement('span'); item.className = 'lk';
+    const b = document.createElement('button'); b.className = 'lkPick' + (slot === S.look.chosen ? ' on' : ''); b.textContent = name; b.title = name;
+    b.setAttribute('aria-pressed', slot === S.look.chosen ? 'true' : 'false');
+    b.onclick = () => { if (slot === S.look.chosen) return; lookDocDue = S.stage === 8; chooseSlot(slot); paintLook(); wake(); };
+    item.appendChild(b);
+    if (worn.length > 1) { const x = document.createElement('button'); x.className = 'lkOff'; x.textContent = '×'; x.title = x.ariaLabel = `Take off ${G ? G.name : rec.garment}`; x.setAttribute('aria-label', x.title);
+      x.onclick = () => { lookDocDue = S.stage === 8 && slot === S.look.chosen; takeOff(slot); paintLook(); wake(); }; item.appendChild(x); }
+    bar.appendChild(item);
+  }
+  document.body.classList.toggle('looks', worn.length > 0);
+  if (lookDocDue && garment && garment.id === S.garment && !needGarment) { lookDocDue = false; setTimeout(() => { if (S.stage === 8) showDoc(); }, 0); }
+}
