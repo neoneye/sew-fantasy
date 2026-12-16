@@ -119,7 +119,7 @@ function restoreLook(L) {
   if (!L || L.garment !== S.garment) return;
   const r = SF.recordValid(L); if (!r) return;   // each value only if it is still a valid one (shared-09e-look.js)
   S.fit = r.fit; S.fabric = r.fabric; S.over = r.over; S.thread = r.thread;
-  if (r.lab) { S.labLook = r.lab; paintLab(S.labLook); }
+  if (r.lab) { S.labLook = r.lab; paintLab(); }
 }
 // Cloth → Categories: the garments by what they are and by what they are made of, all of it text. A group's garments are listed when it
 // is first opened. The groups the chosen garment is in are marked.
@@ -134,10 +134,15 @@ function pageTitle() {
   const name = el => el && el.lastChild.textContent.trim(), step = name($('steps').querySelector('.on')), sub = name([...$('subt').children, ...$('subtC').children].find(b => b.className === 'on'));
   if (step) document.title = `${step}${sub && sub !== step ? ` → ${sub}` : ''}`;
 }
-// Cloth → Lab: the garment's name and, if it came out of Randomize, what is different from its design
-function paintLab(L) {
+// Cloth → Lab: the garment's name and what Randomize changed. With All lit over the view and more than one garment worn: each garment of the look, from the inside out.
+function paintLab() {
   const el = $('labNote'); el.innerHTML = ''; if (!SF.GARMENTS[S.garment]) return;
-  const h = document.createElement('b'); h.textContent = SF.GARMENTS[S.garment].name; el.append(h); if (!L) return;
+  const worn = S.look ? SF.lookWorn(S.look) : [], all = lookAll() && worn.length > 1;
+  for (const [id, L] of all ? worn.map(([s, r]) => s === S.look.chosen ? [S.garment, S.labLook] : [r.garment, r.lab]) : [[S.garment, S.labLook]]) labNote(el, id, L);
+}
+// One garment's name and, if it came out of Randomize, what is different from its design
+function labNote(el, id, L) {
+  const h = document.createElement('b'); h.textContent = SF.GARMENTS[id].name; el.append(h); if (!L) return;
   const p = document.createElement('p'), n = L.changes.length; p.textContent = `${n ? n + (n === 1 ? ' change' : ' changes') + ' from its design' : 'As designed'}, ${L.fabrics} ${L.fabrics === 1 ? 'fabric' : 'fabrics'}.`; el.append(p);
   if (n) { const ul = document.createElement('ul'); const lines = new Map(); for (const c of L.changes) { const t = c.kind === 'piece' ? `${c.name}: another fabric` : c.kind === 'fit' ? c.name : c.name[0].toUpperCase() + c.name.slice(1) + (c.to ? ': ' + c.to : ''); lines.set(t, (lines.get(t) || 0) + 1); } for (const [t, k] of lines) { const li = document.createElement('li'); li.textContent = k > 1 ? `${t} (×${k})` : t; ul.append(li); } el.append(ul); }
 }
@@ -246,7 +251,7 @@ function setStage(s, now, home = false) {   /* home: Home, which shows the Studi
   if (s === 6) { S.playing = !STILL && !Q.has('op'); uiPlay(); }
   tapes.visible = s === 1; tableG.visible = s === 5; cloth.visible = s > 1 || S.dress; figure.visible = blob.visible = s !== 5;
   for (const o of objs) if (o.decor) o.decor.visible = s === 5 || (s === 1 && !S.dress);
-  relayLook();
+  relayLook(); paintLook();
   resize(); targets();
   if (garment) {
     const v = viewOf(s), m = camMem[v];
@@ -373,10 +378,19 @@ function initUI() {
   // the progress box if it takes long (see busy).
   const RND_STEPS = { garment: [10, 'Drafting the garment'], tiles: [40, 'Weaving the fabrics'], figure: [50, 'Building the figure'], pieces: [60, 'Cutting the pieces'] };
   $('rndType').onclick = () => busy(async step => {
-    await step(2, 'Picking a garment');
-    const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], L = SF.labPick(S.garment, body, { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes'), plan: true }, Math.random, decks.garment ||= []); if (!L) return;
-    setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; S.labLook = { fabrics: L.fabrics, changes: L.changes }; paintLab(L);
-    await rebuildAsync(step, RND_STEPS, L.plan);
+    const all = lookAll(), slot = S.look && S.look.chosen; await step(2, all ? 'Picking an outfit' : 'Picking a garment');
+    const lim = k => S.lab[k] >= LAB_MAX[k] ? Infinity : S.lab[k], o = { temp: S.lab.temp, misfit: S.lab.misfit, fabrics: lim('fabrics'), changes: lim('changes'), plan: true };
+    let plan;
+    if (all) {   // a new outfit: every garment worn is changed for another (SF.labOutfit), the first one dealt chosen
+      lookSync(); const O = SF.labOutfit([S.garment, ...SF.lookWorn(S.look).map(([, r]) => r.garment).filter(id => id !== S.garment)], body, o, Math.random, decks); if (!O.length) return;
+      const rec = L => ({ garment: L.id, fit: L.fit, fabric: L.fabric, over: L.over, thread: L.thread, lab: { fabrics: L.fabrics, changes: L.changes } });
+      let look = SF.lookOf(rec(O[0])); for (const L of O.slice(1)) look = SF.lookPut(look, rec(L));
+      S.look = SF.lookChoose(look, SF.slotOf(O[0].id)); loadChosen(); plan = O[0].plan;
+    } else {   // the garment of the lit slot, for another worn there
+      const L = SF.labPick(S.garment, body, o, Math.random, slot ? decks['garment.' + slot] ||= [] : decks.garment ||= [], slot); if (!L) return;
+      setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; S.labLook = { fabrics: L.fabrics, changes: L.changes }; paintLab(); plan = L.plan;
+    }
+    paintLook(); await rebuildAsync(step, RND_STEPS, plan);
     await step(92, 'Drawing'); wake(); tick(0); render();
   }, $('rndType'));
   // one fabric for the whole garment

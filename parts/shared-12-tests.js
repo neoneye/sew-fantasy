@@ -751,6 +751,25 @@
     const L = SF.lookPut(SF.lookOf(tee), SF.lookRecord('chinoshorts')), back = SF.lookChoose(SF.lookChoose(L, 'bottom'), 'top');
     assert(back.chosen === 'top' && JSON.stringify(back.slots.top) === JSON.stringify(tee), 'the tee as it was');
   });
+  SewTests.add('look: Randomize dresses the whole figure, or changes one slot', () => {
+    const look = SF.labLook, ids = Object.keys(SF.GARMENTS), rnd = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(5), decks = {}, firsts = new Set(), counts = { over: 0 };
+    SF.labLook = id => ({ id });   // the outfit and the deal are what is tested here, not each garment's look
+    try {
+      for (let i = 0; i < 2 * ids.length; i++) {
+        const O = SF.labOutfit(['greytee'], null, { fabrics: Infinity }, rnd, decks), slots = O.map(L => SF.slotOf(L.id)), has = s => slots.includes(s);
+        assert(O.length && O[0].id !== 'greytee', `outfit ${i}: ${O.map(L => L.id)}, first is the tee worn`);
+        assert(new Set(slots).size === slots.length, `outfit ${i}: a slot twice (${slots})`);
+        assert(has('whole') ? !has('top') && !has('bottom') : has('top') && has('bottom'), `outfit ${i}: not dressed (${slots})`);
+        firsts.add(O[0].id); if (has('over')) counts.over++;
+      }
+      assert(firsts.size === ids.length - 1, `every garment but the one worn comes first: ${ids.length - 1 - firsts.size} did not`);
+      assert(counts.over > 0.15 * 2 * ids.length && counts.over < 0.8 * 2 * ids.length, `a coat over it now and then: ${counts.over} of ${2 * ids.length}`);
+      for (const slot of ['whole', 'top', 'bottom', 'over']) for (let i = 0; i < 30; i++) {
+        const L = SF.labPick('x', null, { fabrics: Infinity }, rnd, decks['garment.' + slot] ||= [], slot);
+        assert(L && SF.slotOf(L.id) === slot, `a ${slot}: ${L && L.id} is a ${L && SF.slotOf(L.id)}`);
+      }
+    } finally { SF.labLook = look; }
+  });
   SewTests.add('look: the last garment stays', () => {
     const L = SF.lookOf(SF.lookRecord('greytee')), off = SF.lookOff(L, 'top');
     assert(off.slots.top && off.slots.top.garment === 'greytee' && off.chosen === 'top', 'still the tee');

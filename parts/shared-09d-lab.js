@@ -78,8 +78,23 @@
 
   // A garment other than this one, with a look from labLook, dealt from the deck (see SF.deal). Garments with too many fabrics of their
   // own are passed over.
-  SF.labPick = function (not, body, o, rnd = Math.random, deck = []) {
-    let L = null; SF.deal(deck, Object.keys(SF.GARMENTS), id => id !== not && SF.fabricsOf(id).length <= o.fabrics && !!(L = SF.labLook(id, body, o, rnd)), rnd);
+  // With a slot ('whole', 'top', 'bottom' or 'over'), only a garment worn there.
+  SF.labPick = function (not, body, o, rnd = Math.random, deck = [], slot = null) {
+    const ids = Object.keys(SF.GARMENTS).filter(id => !slot || SF.slotOf(id) === slot);
+    let L = null; SF.deal(deck, ids, id => id !== not && SF.fabricsOf(id).length <= o.fabrics && !!(L = SF.labLook(id, body, o, rnd)), rnd);
     return L;
+  };
+  // Randomize with the whole look: a new outfit, each garment a look from labLook. The first is dealt from every garment, as
+  // labPick deals one, so any garment can come first and is the one chosen; then what it needs to dress the figure: a bottom
+  // for a top, a top for a bottom, a whole garment or a top and a bottom under a jacket or coat; and now and then a jacket or
+  // coat over it all. Each slot deals from its own deck, decks['garment.' + slot]; decks.garment is the first garment's.
+  // worn: the garments worn now, none of which comes again in its slot. A garment that cannot be found is left out.
+  SF.labOutfit = function (worn, body, o, rnd = Math.random, decks = {}) {
+    const not = slot => worn.find(id => SF.slotOf(id) === slot), pick = slot => SF.labPick(not(slot), body, o, rnd, decks['garment.' + slot] ||= [], slot);
+    const first = SF.labPick(worn[0], body, o, rnd, decks.garment ||= []); if (!first) return [];
+    const out = [first], has = s => out.some(L => SF.slotOf(L.id) === s), add = s => { const L = pick(s); if (L) out.push(L); };
+    if (SF.slotOf(first.id) === 'over') { if (rnd() < 0.5) add('whole'); else { add('top'); add('bottom'); } }
+    else { if (!has('whole')) { if (!has('top')) add('top'); if (!has('bottom')) add('bottom'); } if (rnd() < 0.35) add('over'); }
+    return out;
   };
 
