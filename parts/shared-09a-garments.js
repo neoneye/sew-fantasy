@@ -1062,6 +1062,19 @@
       dustercoat: like('coatbutton', { name: 'Linen motoring duster, ankle length', cloth: 'linen', print: 'solid', colour: '#d8cbae', thread: '#bfb193', usual: ['linen', 'canvas', 'gabardine', 'chambray'], defs: { length: 100, flare: 40, ease: 3 } }),
     });
     // after the block above, since like() reads a garment that is already in the list
+    Object.assign(G, {
+      // More of Miami in the 1980s
+      bluesuittee: { ...G.whitesuittee, name: 'Powder blue linen suit over a white T-shirt, sleeves pushed up', colour: '#a9c9ea', thread: '#94b6d9', build: (b, f) => suitovertee(b, f, '#f6f6f2') },
+      pinksilkshirt: like('stripedshirt', { name: 'Pink silk shirt', cloth: 'silksatin', print: 'solid', colour: '#f4b3c6', thread: '#e59fb4', usual: ['silksatin', 'satin', 'crepe'] }),
+      mintstripetee: like('greytee', { name: 'Mint-striped T-shirt', print: 'breton', colour: '#5fc9ad', thread: '#e9ece8', defs: { sleeve: 6, length: 15, ease: 1 } }),
+      sunsettee: like('greytee', { name: 'Sunset-striped T-shirt', print: 'sunset', colour: '#3cc3c0', thread: '#f2f2f2', defs: { sleeve: 6, length: 15, ease: 1 } }),
+      neonbikini: like('bluebikini', { name: 'Neon green ruched bikini', colour: '#86f23a', thread: '#86f23a' }),
+      turquoiseshoulder: like('blackshoulder', { name: 'Turquoise one-shoulder swimsuit', colour: '#22c4c0', thread: '#22c4c0' }),
+      peachbatwing: like('batwingjumper', { name: 'Peach batwing jumper', print: 'solid', colour: '#f8b597', thread: '#e9a083' }),
+      turquoisebandage: like('bandagedress', { name: 'Turquoise bandage mini dress, strapless', colour: '#1fbfbd', thread: '#1aa6a4', defs: { length: 30 } }),
+      neonoffshoulder: like('offshouldersweat', { name: 'Neon yellow sweatshirt slipped off one shoulder', print: 'solid', colour: '#e6fa3c', thread: '#cbe02e' }),
+      pinkshorts: like('chinoshorts', { name: 'Pastel pink linen shorts', cloth: 'linen', colour: '#f5b7c7', thread: '#e5a2b4', usual: ['linen', 'chino', 'poplin'], defs: { length: 14, flare: 20 } }),
+    });
     Object.assign(G, { peachblazer: like('powerblazer', { name: 'Peach double-breasted linen blazer, padded shoulders', cloth: 'linen', colour: '#f6bfa0', thread: '#e6a988', usual: ['linen', 'gabardine', 'crepe'] }) });
   }
   SF.defaultFit = id => Object.fromEntries(SF.GARMENTS[id].fit.map(f => [f.key, f.def]));

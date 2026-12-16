@@ -15,11 +15,11 @@
     const UP = 16, y = body.y;
     return pushUp(furcollarcoat(body, { flare: 3, button: fit.button, lapel: fit.lapel, sleeve: fit.sleeve - UP }, { yHem: y.hip - fit.jacket, collar: null, buttons: 2, bstep: 10, vent: 20, what: 'jacket', button: '#e6dfcf' }), body, fit.sleeve - UP);
   }
-  // The white linen suit over a pastel T-shirt, tucked into the trousers: the suit's jacket sleeves pushed up, no tie.
-  function suitovertee(body, fit) {
+  // A linen suit over a pastel T-shirt (pink unless teeColour says otherwise), tucked into the trousers: the suit's jacket sleeves pushed up, no tie.
+  function suitovertee(body, fit, teeColour = '#f6a9c4') {
     const UP = 16, suit = pushUp(loungesuit(body, { ...fit, sleeve: fit.sleeve - UP }, { buttons: 2, button: '#e6dfcf' }), body, fit.sleeve - UP);
     const tee = renameIds(captee(body, { length: 4, sleeve: 1, rise: 0, neck: 2.4, band: 1.6, ease: 0.4 })   /* its sleeves are under the jacket's: a short cap keeps them clear of the jacket's sleeve head */, id => 'tee' + id[0].toUpperCase() + id.slice(1));
-    const PINK = { cloth: 'jersey', print: 'solid', colour: '#f6a9c4' };
+    const PINK = { cloth: 'jersey', print: 'solid', colour: teeColour };
     for (const p of tee.pieces) { p.fab = PINK; p.name = 'T-shirt: ' + p.name.toLowerCase(); }
     /* worn, the tee's sleeves lie 0.5 cm nearer the body than they are cut, so that they stay inside the jacket's sleeve heads */
     for (const p of tee.pieces) if (/^teeCap/.test(p.id)) { const c = p.chart, f = (u, v) => { const P = c.f(u, v), S = body.sect(Math.min(P[1], body.y.shoulder)), dx = P[0], dz = P[2] - (S.df - S.db) / 2, k = 0.5 / (Math.hypot(dx, dz) || 1); return [P[0] - dx * k, P[1], P[2] - dz * k]; }; p.chart = { ...c, f, f0: c.f0 || c.f }; }
