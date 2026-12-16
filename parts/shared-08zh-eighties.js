@@ -244,12 +244,18 @@
     return g;
   }
 
+  // A jacket's sleeves pushed up the forearm, where they sit in folds: the sleeve pieces (cap and under) of g bunch up below
+  // t1, the length the sleeve now reaches.
+  function pushUp(g, body, t1) {
+    const L0 = body.armLen;
+    for (const p of g.pieces) { const m = /^(cap|under)([LR])$/.exec(p.id); if (!m) continue; const sgn = m[2] === 'L' ? 1 : -1, c = p.chart, f = (a, t) => { const P = c.f(a, t), d = t1 - t; if (d > 13 || d < -1) return P; const w = smooth(13, 9, d) * smooth(-0.5, 1.2, d), r = w * (0.35 + 1.05 * Math.pow(0.5 + 0.5 * Math.sin(1.5 * d + 0.9 * Math.sin(a + sgn)), 1.4)), n = norm(sub(P, body.armPoint(sgn, a, clamp(t, 0, L0), 0))); return [P[0] + n[0] * r, P[1] + n[1] * r, P[2] + n[2] * r]; }; p.chart = { ...c, f, f0: c.f0 || c.f }; }
+    for (const q of g.ops) if (/sleeve/i.test(q.name) && /hem|cuff/i.test(q.name)) q.note = (q.note || '') + ' The sleeves are cut to the wrist as on any jacket; here they are worn pushed up the forearm.';
+    return g;
+  }
   // The linen suit as it was worn: the jacket's sleeves pushed up the forearm, where they sit in folds, and a jumper tied round
   // the shoulders: its body hangs down the back and its sleeves come forward over the shoulders and are knotted on the chest.
   function miamisuit(body, fit) {
-    const UP = 16, g = loungesuit(body, { ...fit, sleeve: fit.sleeve - UP }, { buttons: 2, button: '#e6dfcf' }), y = body.y, L0 = body.armLen, t1 = fit.sleeve - UP;
-    for (const p of g.pieces) { const m = /^(cap|under)([LR])$/.exec(p.id); if (!m) continue; const sgn = m[2] === 'L' ? 1 : -1, c = p.chart, f = (a, t) => { const P = c.f(a, t), d = t1 - t; if (d > 13 || d < -1) return P; const w = smooth(13, 9, d) * smooth(-0.5, 1.2, d), r = w * (0.35 + 1.05 * Math.pow(0.5 + 0.5 * Math.sin(1.5 * d + 0.9 * Math.sin(a + sgn)), 1.4)), n = norm(sub(P, body.armPoint(sgn, a, clamp(t, 0, L0), 0))); return [P[0] + n[0] * r, P[1] + n[1] * r, P[2] + n[2] * r]; }; p.chart = { ...c, f, f0: c.f0 || c.f }; }
-    for (const q of g.ops) if (/sleeve/i.test(q.name) && /hem|cuff/i.test(q.name)) q.note = (q.note || '') + ' The sleeves are cut to the wrist as on any jacket; here they are worn pushed up the forearm.';
+    const UP = 16, g = pushUp(loungesuit(body, { ...fit, sleeve: fit.sleeve - UP }, { buttons: 2, button: '#e6dfcf' }), body, fit.sleeve - UP), y = body.y;
     const KNIT = { cloth: 'fineknit', print: 'solid', colour: '#f4a7c0' }, sh = SF.makeShell(body, { ease: 2.2, loose: 0, soft: true }), on = (th, q, d) => { const P = sh(th, q), n = outOf(P); return [P[0] + n[0] * d, q + 0.25 * d, P[2] + n[2] * d]; }, yS = y.shoulder, yK = y.bust + 5, cr = (A, B, C, D, t) => A.map((_, i) => 0.5 * (2 * B[i] + (C[i] - A[i]) * t + (2 * A[i] - 5 * B[i] + 4 * C[i] - D[i]) * t * t + (3 * B[i] - A[i] - 3 * C[i] + D[i]) * t * t * t));
     const kn = on(0, yK, 3.4), tied = [];
     for (const [sgn, s, sn] of [[1, 'L', 'left'], [-1, 'R', 'right']]) {

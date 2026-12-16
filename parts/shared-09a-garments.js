@@ -834,6 +834,22 @@
       hiviscoverall: like('prisonorange', { name: 'Orange hi-vis railway coverall', cloth: 'hivis', colour: '#ff6a1c', thread: '#d9541a', usual: ['hivis', 'chino', 'canvas'], build: hiviscoverall }),
       hivisbib: like('overalls', { name: 'Yellow hi-vis bib overalls', cloth: 'hivis', colour: '#d7f21c', thread: '#b8d400', usual: ['hivis', 'canvas', 'denim'], build: hivisbib }),
       hivishoodie: like('hoodie', { name: 'Neon orange hi-vis hoodie', colour: '#ff5a14', thread: '#d9481a', build: hivishoodie }),
+      // Miami, the 1980s: pastel linen, jackets with pushed-up sleeves over T-shirts, camp-collar and aloha shirts, a high-cut swimsuit.
+      whitesuittee: { name: 'White linen suit over a pink T-shirt, sleeves pushed up', cloth: 'linen', print: 'solid', colour: '#f3f1ea', thread: '#e4e1d6', stretch: [1, 1], usual: ['linen', 'crepe', 'poplin'],
+        fit: [{ key: 'jacket', label: 'Jacket, below the hip', min: -6, max: 14, def: 6, step: 1, unit: 'cm' }, { key: 'button', label: 'Where the lapels begin, from the bust', min: -16, max: 4, def: -12, step: 0.5, unit: 'cm' }, { key: 'lapel', label: 'Width of the lapels', min: 4, max: 11, def: 8.5, step: 0.5, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 50, max: 64, def: 61, step: 1, unit: 'cm' }, { key: 'length', label: 'Leg length', min: 80, max: 104, def: 100, step: 1, unit: '%' }, { key: 'hem', label: 'Leg opening', min: 34, max: 60, def: 46, step: 1, unit: 'cm' }],
+        build: suitovertee },
+      lilacblazer: { name: 'Lilac linen blazer, sleeves pushed up', cloth: 'linen', print: 'solid', colour: '#c7b3de', thread: '#b5a0cc', stretch: [1, 1], usual: ['linen', 'crepe', 'gabardine'],
+        fit: [{ key: 'jacket', label: 'Jacket, below the hip', min: -6, max: 14, def: 6, step: 1, unit: 'cm' }, { key: 'button', label: 'Where the lapels begin, from the bust', min: -16, max: 4, def: -12, step: 0.5, unit: 'cm' }, { key: 'lapel', label: 'Width of the lapels', min: 4, max: 11, def: 8.5, step: 0.5, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 50, max: 64, def: 61, step: 1, unit: 'cm' }],
+        build: pushedjacket },
+      pastelpinktee: like('greytee', { name: 'Pastel pink T-shirt', print: 'solid', colour: '#f6a9c4', thread: '#e894b1', defs: { sleeve: 6, length: 15, ease: 1 } }),
+      minttrousers: { name: 'High-waisted mint linen trousers', cloth: 'linen', print: 'solid', colour: '#b5e3cf', thread: '#a1d2bd', stretch: [1, 1], usual: ['linen', 'crepe', 'chino'],
+        fit: [{ key: 'length', label: 'Leg length', min: 80, max: 104, def: 100, step: 1, unit: '%' }, { key: 'hem', label: 'Leg opening', min: 36, max: 64, def: 50, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 1, max: 5, def: 2.4, step: 0.1, unit: 'cm' }],
+        build: linentrousers },
+      campshirt: like('alohashirt', { name: 'Turquoise camp-collar shirt', print: 'solid', colour: '#3cc3c0', thread: '#33aeab' }),
+      pinkaloha: like('alohashirt', { name: 'Pink hibiscus aloha shirt', colour: '#f07aa8', thread: '#f2f2f2' }),
+      neonswimsuit: like('redtankswimsuit', { name: 'Neon pink high-cut swimsuit', colour: '#ff2e8f', thread: '#ff2e8f', defs: { leg: 13, neck: 12 } }),
+      pinkjumpsuit: like('cameljumpsuit', { name: 'Pale pink belted crepe jumpsuit', cloth: 'crepe', colour: '#f2c4cf', thread: '#e2adba', usual: ['crepe', 'linen', 'chino'] }),
+      whiteshorts: like('chinoshorts', { name: 'White linen shorts', cloth: 'linen', colour: '#f3f1ea', thread: '#e4e1d6', usual: ['linen', 'chino', 'poplin'], defs: { length: 14, flare: 20 } }),
       // More uniforms: hospital, airline, armed forces, motor racing, kitchen, sport and security.
       scrubs: { name: 'Teal hospital scrubs', cloth: 'poplin', print: 'solid', colour: '#2f8f8a', thread: '#287a76', stretch: [1, 1], usual: ['poplin', 'chino', 'jersey'],
         fit: [{ key: 'length', label: 'Length of the tunic, below the waist', min: 10, max: 34, def: 22, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 6, max: 30, def: 11, step: 1, unit: 'cm' }, { key: 'neck', label: 'Depth of the V', min: 6, max: 22, def: 14, step: 0.5, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 2, max: 6, def: 2.6, step: 0.1, unit: 'cm' }, { key: 'hem', label: 'Leg opening', min: 36, max: 60, def: 46, step: 1, unit: 'cm' }],
@@ -1045,6 +1061,8 @@
         build: bloomers },
       dustercoat: like('coatbutton', { name: 'Linen motoring duster, ankle length', cloth: 'linen', print: 'solid', colour: '#d8cbae', thread: '#bfb193', usual: ['linen', 'canvas', 'gabardine', 'chambray'], defs: { length: 100, flare: 40, ease: 3 } }),
     });
+    // after the block above, since like() reads a garment that is already in the list
+    Object.assign(G, { peachblazer: like('powerblazer', { name: 'Peach double-breasted linen blazer, padded shoulders', cloth: 'linen', colour: '#f6bfa0', thread: '#e6a988', usual: ['linen', 'gabardine', 'crepe'] }) });
   }
   SF.defaultFit = id => Object.fromEntries(SF.GARMENTS[id].fit.map(f => [f.key, f.def]));
 
