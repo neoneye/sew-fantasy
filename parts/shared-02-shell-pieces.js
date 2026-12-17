@@ -132,8 +132,41 @@
     // legs, is left, and so is the cloth below his fullness. It comes in with the fullness, so from nothing nothing jumps. The
     // drafted cloth is left as it was.
     function onFront(L, q, sn, e) { if (!body.pouchOn || q <= yc - 14 || sn <= 0 || Math.abs(L[0]) >= 0.8 * body.pouchRx) return; const f = frontAt(L[0], q), d = f - L[2], w = body.pouchK * smooth(body.pouchLow - 2, body.pouchLow, q) * (1 - smooth(1.5, 3, d)); if (d > -e && w > 0) L[2] = lerp(L[2], f + e, w); }
-    const wornF = tight ? hugF : surf(true);
-    return { orient: sgn, yq: true, f0: surf(false), f: (p, q) => body.poseLeg(sgn, wornF(p, q)) };
+    const wornF = tight ? hugF : surf(true), rest = surf(true);
+    // Where a leg piece lies across the cloth: centre(pc, q) is the distance round from the centre line (front or back,
+    // whichever is on the side of the grain line pc) to the grain line at height q. Added to the distances from the grain
+    // line, it makes the pieces run straight down the centre seams from the waist to the crotch, and the side seam takes the
+    // shaping of the hips, as a cutter lays them. Without it that shaping was shared with the centre seams, and just over the
+    // crotch, where the ring of the leg opens into the hip, the grain line swings out 4 cm in 5: a stripe ran out from the
+    // centre seam and in again, a pointed oval on the front and another on the seat. Down the leg the grain line is straight.
+    const DC = 0.25, qC = yc + 1, reach = new Map(), arc = (pc, q) => { const e = pc < 0.5 ? 0 : 1; let L = 0, A = rest(e, q); for (let i = 1; i <= 48; i++) { const B = rest(lerp(e, pc, i / 48), q); L += dist(A, B); A = B; } return L; };
+    const centre = (pc, q, st) => { if (pc === 0.5) return tube(st).H; const f = Math.max(0, q - qC) / DC, i = Math.floor(f), at = n => { const k = pc + '|' + n; let v = reach.get(k); if (v === undefined) reach.set(k, v = arc(pc, qC + n * DC)); return v; };
+      return (pc < 0.5 ? 1 : -1) * (f > i ? lerp(at(i), at(i + 1), f - i) : at(i)); };
+    // Where the print lies on the figure at (p, q), across, where the flat piece has it at x. The pointed fork of the flat piece is
+    // folded away under the crotch when it is worn, and where the cloth went in there, a few centimetres over the crotch, its
+    // print was squeezed up beside the centre seam in small broken loops. There the print is laid by the distances on the
+    // worn cloth instead: from the centre seam above the crotch, from the middle of the leg below it. It goes
+    // over to this from 4 cm under the crotch, and back to the flat piece's by 8 cm over it, where the two are the same.
+    const PQ = 0.25, PN = 48, q0P = yc - 4, NP = Math.round(12 / PQ), ats = [null, null];
+    const atTable = h => { const e = h, T = new Float32Array((NP + 1) * (PN + 1)), run = (F, q) => { const S = [0]; let A = F(h / 2, q); for (let i = 1; i <= PN; i++) { const B = F((h + i / PN) / 2, q); S.push(S[i - 1] + dist(A, B)); A = B; } return S; };   /* h: 0 = the front half, 1 = the back */
+      const pc = h ? 0.75 : 0.25, m = PN / 2, end = e ? PN : 0, atC = run(wornF, qC), C = centre(pc, qC), Cw = atC[m] - atC[end];
+      for (let j = 0; j <= NP; j++) { const q = q0P + j * PQ, w = run(wornF, q), up = q >= qC, in0 = q >= yc ? (h ? v => Math.min(0, v) : v => Math.max(0, v)) : v => v;   /* in0: from the crotch up, cloth folded in past the centre line takes the print at the line, or a stripe from under the crotch hooked up into the seam */
+        for (let i = 0; i <= PN; i++) T[j * (PN + 1) + i] = in0(up ? w[i] - w[end] : w[i] - w[m] + Cw); }
+      return T; };
+    const printAt = (p, q, x) => { const fj = (q - q0P) / PQ; if (fj <= 0 || fj >= NP) return x; const fade = smooth(q0P, yc - 1, q) * (1 - smooth(yc + 6, yc + 8, q)); const h = p <= 0.5 ? 0 : 1, T = ats[h] ||= atTable(h), fi = clamp(2 * p - h, 0, 1) * PN, i = Math.min(PN - 1, Math.floor(fi)), j = Math.floor(fj), W = PN + 1, a = fi - i, b = fj - j;
+      return lerp(x, lerp(lerp(T[j * W + i], T[j * W + i + 1], a), lerp(T[(j + 1) * W + i], T[(j + 1) * W + i + 1], a), b), fade); };
+    // Tights: each leg is one tube with no side seam, so there is nowhere for the shaping of the hips to go but the two centre
+    // seams. It is knitted, not cut, and stretches over the hips, and so does its print: from the crotch up, the front and the
+    // back of it are each as wide, counted in the print, as they are at the crotch. (The whole round is a multiple of 3 cm, so
+    // that stripes and checks meet at the centre back too.) printTube: as printAt, for such a leg, all the way up.
+    const tubes = new Map(), tube = (st = 1) => { if (tubes.has(st)) return tubes.get(st); const DQ = 0.5, qT = body.y.waist + 10, n = Math.ceil((qT - q0P) / DQ), run = (F, q) => { const S = [0]; let A = F(0, q); for (let i = 1; i <= 2 * PN; i++) { const B = F(i / (2 * PN), q); S.push(S[i - 1] + dist(A, B)); A = B; } return S; };
+      const c = run(wornF, qC), k = Math.max(1, Math.round(c[2 * PN] * st / 3)) * 3 / (c[2 * PN] * st), Hf = c[PN] * k, Hb = (c[2 * PN] - c[PN]) * k, T = new Float32Array((n + 1) * (2 * PN + 1));
+      for (let j = 0; j <= n; j++) { const q = q0P + j * DQ, w = run(wornF, q), up = q >= qC;
+        for (let i = 0; i <= 2 * PN; i++) { const b = i > PN, d = w[i] - w[PN], t = up ? (b ? Hb * d / (w[2 * PN] - w[PN]) : Hf * d / w[PN]) : q >= yc ? clamp(d * k, -Hf, Hb) : d * k; T[j * (2 * PN + 1) + i] = t + Hf; } }
+      const r = { H: Hf, T, n, DQ }; tubes.set(st, r); return r; };   /* st: how much narrower it is cut than it is worn */
+    const printTube = (p, q, x, st) => { const { T, n, DQ } = tube(st), fj = clamp((q - q0P) / DQ, 0, n - 1e-6), fi = clamp(p, 0, 1) * 2 * PN, i = Math.min(2 * PN - 1, Math.floor(fi)), j = Math.floor(fj), W = 2 * PN + 1, a = fi - i, b = fj - j;
+      return lerp(x, lerp(lerp(T[j * W + i], T[j * W + i + 1], a), lerp(T[(j + 1) * W + i], T[(j + 1) * W + i + 1], a), b), smooth(q0P, yc - 1, q)); };
+    return { orient: sgn, yq: true, f0: surf(false), f: (p, q) => body.poseLeg(sgn, wornF(p, q)), centre, printAt, printTube, yc, rest };   /* rest: the worn cloth on the figure at rest */
   }
   // Keeps a skirt outside the legs. A skirt, dress or coat is drawn on the torso's hanging surface, which does not
   // know about the stance: with the feet apart the thighs swung straight out through the cloth. At each height the
@@ -270,8 +303,12 @@
   SF.buildPiece = function (spec, stretch = [1, 1], done = null, made = null) {
     if (spec.ribbon) return buildRibbon(spec);
     const d = made || SF.draftPiece(spec, stretch, done), ch = spec.chart;
-    return Object.assign(finishPiece(spec, spec.nu || 14, spec.nv || 22, d.pos, d.flat, ch.face ?? ch.orient), { drafted: d.drafted });   // face: which way the outside is, where that is not the way the pattern is laid
+    return Object.assign(finishPiece(spec, spec.nu || 14, spec.nv || 22, d.pos, d.flat, ch.face ?? ch.orient), { drafted: d.drafted, print: d.drafted.print || null });   // print: where the print of the worn piece lies, if not as on the flat one; face: which way the outside is, where that is not the way the pattern is laid
   };
+  // A piece of a leg with a grain line of its own (not one down the side seam, as a cuff or a tube has), laid flat from the centre seam
+  // (a leg of tights, one tube from the centre front round to the centre back, is laid as before, but its print starts at the centre front)
+  const isTube = spec => spec.grain === 0.5 && spec.L(0)[0] === 0 && spec.R(0)[0] === 1 && spec.T(0)[1] > spec.chart.yc + 3;
+  const fromCentre = spec => !!(spec.chart && spec.chart.centre) && spec.grain > 0 && spec.grain < 1 && !spec.rot && (spec.grain !== 0.5 || isTube(spec));
   // The heavy part of building a piece: its worn positions (pos), flat pattern (flat), and what is kept of it for a pose (drafted).
   SF.draftPiece = function (spec, stretch = [1, 1], done = null) {
     const nu = spec.nu || 14, nv = spec.nv || 22, W = nu + 1, N = W * (nv + 1), ch = spec.chart, given = !!done && done.par.length === N * 2 && done.flat.length === N * 2;
@@ -321,13 +358,13 @@
     const pc = spec.grain, NQ = 64, ytab = [0], fF = ch.flat || ch.f0 || ch.f;   // unroll the surface at rest
     for (let k = 1; k <= NQ; k++) ytab.push(ytab[k - 1] + dist(fF(pc, lerp(qa, qb, (k - 1) / NQ)), fF(pc, lerp(qa, qb, k / NQ))));
     const Yof = q => { if (ch.yq) return q; const f = frac(q, qa, qb) * NQ, k = Math.min(NQ - 1, Math.floor(f)); return lerp(ytab[k], ytab[k + 1], f - k); };
-    const hand = ch.orient * (ch.flipY ? -1 : 1);
+    const hand = ch.orient * (ch.flipY ? -1 : 1), mid = fromCentre(spec) ? q => ch.centre(pc, q, stretch[0]) : () => 0;   // mid: measured from the centre seam (see lowerChart)
     for (let k = 0; k < N; k++) {
       const p = par[2 * k], q = par[2 * k + 1], P = ch.f(p, q);
       pos[3 * k] = P[0]; pos[3 * k + 1] = P[1]; pos[3 * k + 2] = P[2];
       let X = 0, prev = fF(pc, q); const NS = 10;
       for (let s = 1; s <= NS; s++) { const c = fF(lerp(pc, p, s / NS), q); X += dist(prev, c); prev = c; }
-      X *= Math.sign(p - pc) * hand * stretch[0];
+      X = (X * Math.sign(p - pc) + mid(q)) * hand * stretch[0];
       let Y = Yof(q) * (ch.flipY ? -1 : 1) * stretch[1];
       if (spec.rot) { const t = X; X = Y; Y = -t; }
       flat[2 * k] = X; flat[2 * k + 1] = Y;
@@ -352,6 +389,7 @@
     }
     }
     const drafted = given ? done : { par, flat: Float32Array.from(flat) };
+    if (!given && fromCentre(spec)) { const t = drafted.print = Float32Array.from(flat); const at = isTube(spec) ? ch.printTube : ch.printAt, side = ch.orient * (ch.flipY ? -1 : 1) * stretch[0]; for (let k = 0; k < N; k++) t[2 * k] = at(par[2 * k], par[2 * k + 1], t[2 * k] / side, stretch[0]) * side; }   // where its print lies on the figure (see lowerChart)
     if (spec.weld) {
       const dep = spec.weld.depth || 0.45;
       for (let i = 0; i <= nu; i++) {
@@ -411,7 +449,8 @@
     for (let k = 0; k < N; k++) { x0 = Math.min(x0, flat[2 * k]); x1 = Math.max(x1, flat[2 * k]); y0 = Math.min(y0, flat[2 * k + 1]); y1 = Math.max(y1, flat[2 * k + 1]); }
     // texGrain: the cloth's pattern is laid from the grain line (x = 0 there) and the height, not from the middle of the piece, so a
     // pre-quilted cloth has its rows of stitching in the same places on every piece, and on both sides of the middle
-    const tex = spec.texGrain && !ribbon ? Float32Array.from(flat) : null;
+    // The same for the pieces of a leg, laid from the centre seam: the print joins up across it, and is level at the side seams.
+    const tex = (spec.texGrain || fromCentre(spec)) && !ribbon ? Float32Array.from(flat) : null;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     for (let k = 0; k < N; k++) { flat[2 * k] -= cx; flat[2 * k + 1] -= cy; }
     let area = 0;

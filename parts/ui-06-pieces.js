@@ -201,10 +201,11 @@ function buildPieces() {
   let nZip = 0;
   garment.pieces.forEach((p, n) => {
     const W = p.nu + 1, N = W * (p.nv + 1), zip = p.spec.kind === 'zip';
-    const T = new Float32Array(N * 3), F = new Float32Array(N * 3), uv = new Float32Array(N * 2);
+    const T = new Float32Array(N * 3), F = new Float32Array(N * 3), uv = new Float32Array(N * 2), uvW = p.print && !p.spec.place ? new Float32Array(N * 2) : null;   /* uvW: the print as it lies on the figure, where that is not as on the table */
     const [tx, tz] = tableXZ(p, zip ? nZip++ : 0);
     // each piece starts a whole number of tiles further along the cloth: no change to an ordinary print, but one with a long repeat (tie-dye) is not the same on the front, the back and both sleeves
-    const ph = [...p.id].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0, du = ph % 5, dv = (ph >>> 8) % 7;
+    // (the left and right pieces of a leg start at the same place, so such a print runs on across the centre seam too)
+    const ph = [...(p.print ? p.id.replace(/[LR]$/, '') : p.id)].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0, du = ph % 5, dv = (ph >>> 8) % 7;
     // exploded frame: keep the piece upright and facing away from the body
     const fr = p.frame; let nh = [fr.n[0], 0, fr.n[2]]; if (Math.hypot(nh[0], nh[2]) < 0.2) nh = [fr.c[0], 0, fr.c[2] || 1]; nh = SF.vec.norm(nh);
     let ax, ay;
@@ -217,6 +218,7 @@ function buildPieces() {
       T[3 * k] = tx + Y; T[3 * k + 1] = TY + 0.5 + 0.01 * n - turnG.position.y; T[3 * k + 2] = tz + X;   // the figure's group moves up and down with heels and stance; the table does not
       for (let a = 0; a < 3; a++) F[3 * k + a] = c[a] + ax[a] * X + ay[a] * Y;
       uv[2 * k] = zip || p.spec.place ? (X / p.w + 0.5) : uX / SF.TILE_CM + du; uv[2 * k + 1] = zip ? Y / 1.6 : p.spec.place ? Y / p.h + 0.5 : uY / SF.TILE_CM + dv;   /* place: a placement print, one picture across the whole piece */
+      if (uvW) { uvW[2 * k] = p.print[2 * k] / SF.TILE_CM + du; uvW[2 * k + 1] = p.print[2 * k + 1] / SF.TILE_CM + dv; }
       if (p.spec.place === 'grid') { uv[2 * k] = (k % W) / p.nu; uv[2 * k + 1] = Math.floor(k / W) / p.nv; }   /* a strip that curves when flat (a ring of tape): the picture runs along the piece's own u and across its v */
     }
     const idx = [];
@@ -228,7 +230,7 @@ function buildPieces() {
       : clothMat(f, p);
     if (p.spec.mask) mat.alphaMap = maskTex(p.spec.flip);   // a motif that is cut out along its own outline
     const mesh = new THREE.Mesh(g, mat); mesh.userData.piece = p.id; cloth.add(mesh);
-    const o = { p, mesh, T, F, W: p.pos, f: 0, w: 0, tf: 0, tw: 0, first: firstOp(p.id), dirty: true, decor: null };
+    const o = { p, mesh, T, F, W: p.pos, uv: uvW && Float32Array.from(uv), uvW, f: 0, w: 0, tf: 0, tw: 0, first: firstOp(p.id), dirty: true, decor: null };
     if (!zip) { o.decor = buildDecor(p, tx, tz, n); furry(o); }
     // The hidden top of a set-in sleeve. The pattern piece ends at the armhole seam, which at rest lies round the
     // root of the arm; above it the arm is buried in the shoulder. Swing the arm forward or up and that buried part
@@ -389,7 +391,7 @@ function asWorn(draw) {
   const back = [], show = (o, v) => { const was = o.visible; back.push(() => { o.visible = was; }); o.visible = v; };
   for (const o of objs) {
     if (!o.worn) {
-      const own = o.mesh.geometry, g = o.worn = new THREE.BufferGeometry(); g.setIndex(own.index); g.setAttribute('uv', own.attributes.uv);
+      const own = o.mesh.geometry, g = o.worn = new THREE.BufferGeometry(); g.setIndex(own.index); g.setAttribute('uv', o.uvW ? new THREE.BufferAttribute(o.uvW, 2) : own.attributes.uv);
       g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(o.W), 3)); g.computeVertexNormals(); g.computeBoundingSphere();
     }
     const own = o.mesh.geometry; back.push(() => { o.mesh.geometry = own; }); o.mesh.geometry = o.worn; if (o.fur && o.fur.visible) { o.worn.setAttribute('aOut', own.attributes.aOut); o.fur.geometry = o.worn; back.push(() => { o.fur.geometry = own; }); }
@@ -416,6 +418,7 @@ function movePieces(dt) {
     if (!moved) continue; o.dirty = false;
     const a = o.mesh.geometry.attributes.position.array, f = ease(o.f), w = ease(o.w), T = o.T, F = o.F, W = o.W, lift = Math.sin(PI * o.f) * 26;
     for (let k = 0; k < a.length; k++) a[k] = lerp(lerp(T[k], F[k], f), W[k], w) + (k % 3 === 1 ? lift : 0);
+    if (o.uvW) { const t = o.mesh.geometry.attributes.uv; for (let k = 0; k < t.array.length; k++) t.array[k] = lerp(o.uv[k], o.uvW[k], w); t.needsUpdate = true; }   // the print goes over from how it lies on the flat piece to how it lies on the figure
     o.mesh.geometry.attributes.position.needsUpdate = true; o.mesh.geometry.computeVertexNormals(); o.mesh.geometry.computeBoundingSphere();
   }
   // pieces still waiting for their operation are ghosted, so they do not hide the work

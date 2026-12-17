@@ -717,6 +717,25 @@
       const G = SF.GARMENTS[id], g = SF.buildGarment(id, b, {}), has = [...new Set(g.pieces.filter(p => p.spec.kind !== 'zip').map(p => { const f = { cloth: G.cloth, print: G.print, ...(p.spec.fab || {}) }; return f.cloth + '/' + f.print; }))].sort().join(' ');
       assert(has === SF.fabricsOf(id).map(f => f.join('/')).sort().join(' '), `${id}: FABRICS in shared-09c-categories.js should say '${has}'`); }
   }, true);
+  // Laid flat from the middle of the leg, the pieces took the shaping of the hips in their centre seams too: a stripe ran out
+  // from the seam over the hips and back in to the crotch, and the two legs together drew a pointed oval on the front.
+  SewTests.add('print: it runs straight down the centre seams of the legs, front and back, and joins up across them', () => {
+    const bodies = ['w', 'm', 'wl'].map(f => SF.makeBody({ ...SF.FORMS[f] })); let n = 0;
+    for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
+      for (const b of i % 8 ? bodies.slice(0, 1) : bodies) { const g = SF.buildGarment(id, b, {}), at = { front: {}, back: {} };
+        for (const p of g.pieces) { if (!/^(front|back|leg)[LR]$/.test(p.id) || !(p.spec.chart && p.spec.chart.f0 && p.spec.chart.yq)) continue; n++; const W = p.nu + 1, T = p.print || p.tex || p.flat;
+          const st = SF.GARMENTS[id].stretch[0] || 1;
+          for (const [col, dir, where] of [[0, 1, 'front'], [p.nu, -1, 'back']]) { if (p.spec.L(0.5)[0] !== 0 && where === 'front' || p.spec.R(0.5)[0] !== 1 && where === 'back') continue; let x0 = null;
+            for (let j = p.nv; j >= 0; j--) { const k = j * W + col, y = p.pos[3 * k + 1]; if (!(Math.abs(p.pos[3 * k]) < 0.6 && y > b.y.crotch + 1)) continue;
+              const up = `${id} ${p.id}, ${(y - b.y.crotch).toFixed(1)} cm above the crotch`, x = T[2 * k]; if (x0 === null) x0 = x;
+              assert(Math.abs(x - x0) < 0.6, `${up}: the print is ${Math.abs(x - x0).toFixed(1)} cm away from where it is at the top of the centre ${where} seam`);
+              if (p.spec.chart.centre) assert(Math.abs(p.spec.grain === 0.5 && where === 'back' ? x - 3 * Math.round(x / 3) : x) < 0.3, `${up}: the print does not start at the centre ${where}`);   /* so that the two legs mirror each other; a leg of tights is one tube, whole repeats of 3 cm round to the back */
+              (at[where][p.id.slice(-1)] ||= []).push(y - T[2 * k + 1]);
+              // and beside the seam it lies as far from it as the cloth does, with no hook or fold in it
+              let d = 0; for (let i = 1; i <= p.nu && d < 4; i++) { const m = k + dir * i, o = m - dir; d += Math.hypot(...[0, 1, 2].map(c => p.pos[3 * m + c] - p.pos[3 * o + c])); const t = Math.abs(T[2 * m] - T[2 * k]); assert(t < 1.2 * d + 0.5 && t > 0.6 * st * d - 0.5, `${up}, ${d.toFixed(1)} cm from the centre ${where}: the print is ${t.toFixed(1)} cm from it`); } } } }
+        for (const [where, s] of Object.entries(at)) if (s.L && s.R) assert(Math.abs(s.L[0] - s.R[0]) < 0.3, `${id}: the print on the two legs is ${Math.abs(s.L[0] - s.R[0]).toFixed(1)} cm apart in height at the centre ${where}`); } }
+    assert(n > 0 || SewTests.only, 'no garment has legs');
+  }, true);
   SewTests.add('look: every garment has a slot', () => {
     for (const id of Object.keys(SF.GARMENTS)) assert(['whole', 'top', 'bottom', 'over'].includes(SF.slotOf(id)), `${id}: slot ${SF.slotOf(id)}`);
     const want = { whole: 'linensuit shellsuit scrubs camouniform floralsundress redtankswimsuit whitesuittee combinations onesleeve', bottom: 'frenchknickers bloomers fishnets chinoshorts minttrousers tutu crinolinecage tulleteddy', top: 'greytee stripedshirt camisole mohairsweater', over: 'bomber trenchcoat lilacblazer peachblazer' };

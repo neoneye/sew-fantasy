@@ -57,9 +57,9 @@
   select, input[type=color] { background: #262a33; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; font: inherit; padding: 4px 6px; }
   select { width: 100%; }
   input[type=color] { width: 46px; height: 26px; padding: 1px; }
-  .sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-  .sw button { padding: 3px 3px 4px; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1.15; }
-  .sw canvas { width: 100%; aspect-ratio: 1; border-radius: 4px; display: block; }
+  .sw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .sw button { padding: 3px 3px 4px; font-size: 11px; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1.15; }
+  .sw canvas { width: 100%; min-width: 0; aspect-ratio: 1; border-radius: 4px; display: block; }
   #note { margin-top: 8px; padding: 7px 9px; border-radius: 6px; background: #3a2f1b; border: 1px solid #6e5a2a; color: #f1dfb6; display: none; }
   #pieceList { list-style: none; margin: 6px 0 0; padding: 0; max-height: 180px; overflow-y: auto; }
   #pieceList li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 5px; cursor: pointer; }
