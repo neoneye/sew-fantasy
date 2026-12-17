@@ -392,7 +392,7 @@ function asWorn(draw) {
   for (const o of objs) {
     if (!o.worn) {
       const own = o.mesh.geometry, g = o.worn = new THREE.BufferGeometry(); g.setIndex(own.index); g.setAttribute('uv', o.uvW ? new THREE.BufferAttribute(o.uvW, 2) : own.attributes.uv);
-      g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(o.W), 3)); g.computeVertexNormals(); g.computeBoundingSphere();
+      g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(o.W), 3)); clothNormals(g, o.p); g.computeBoundingSphere();
     }
     const own = o.mesh.geometry; back.push(() => { o.mesh.geometry = own; }); o.mesh.geometry = o.worn; if (o.fur && o.fur.visible) { o.worn.setAttribute('aOut', own.attributes.aOut); o.fur.geometry = o.worn; back.push(() => { o.fur.geometry = own; }); }
     const em = o.p.id === S.sel && o.mesh.material.emissive; if (em) { const was = em.getHex(); back.push(() => em.setHex(was)); em.setHex(selfGlow(o)); }
@@ -406,6 +406,17 @@ function asWorn(draw) {
   for (const f of back) f();
 }
 const ease = t => t * t * (3 - 2 * t);
+// How a piece catches the light. Just over the crotch a leg's cloth lies flat on the front or the back, and right under that it turns
+// in between the legs: lit by the mean of the two, as elsewhere, the last row over the turn looked folded in, a bright V. Those
+// points are lit by the cloth above them alone (piece.over, see crotchRows).
+function clothNormals(g, p) {
+  g.computeVertexNormals(); if (!p.over) return;
+  const a = g.attributes.position.array, n = g.attributes.normal.array, W = p.nu + 1, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), S0 = new THREE.Vector3();
+  for (let i = 0; i <= p.nu; i++) { const [j, w] = p.over(i / p.nu); if (w <= 0) continue; const k = j * W + i; S0.set(0, 0, 0);
+    const tri = (x, y, z) => { A.fromArray(a, 3 * x); B.fromArray(a, 3 * y).sub(A); C.fromArray(a, 3 * z).sub(A); S0.add(B.cross(C)); };
+    if (i < p.nu) { tri(k, k + 1, k + W + 1); tri(k, k + W + 1, k + W); } if (i > 0) tri(k - 1, k, k + W);
+    if (S0.lengthSq() < 1e-12) continue; S0.normalize(); A.fromArray(n, 3 * k).lerp(S0, w).normalize().toArray(n, 3 * k); }
+}
 function movePieces(dt) {
   const step = (o, k) => {
     const f0 = o.f, w0 = o.w;
@@ -419,7 +430,7 @@ function movePieces(dt) {
     const a = o.mesh.geometry.attributes.position.array, f = ease(o.f), w = ease(o.w), T = o.T, F = o.F, W = o.W, lift = Math.sin(PI * o.f) * 26;
     for (let k = 0; k < a.length; k++) a[k] = lerp(lerp(T[k], F[k], f), W[k], w) + (k % 3 === 1 ? lift : 0);
     if (o.uvW) { const t = o.mesh.geometry.attributes.uv; for (let k = 0; k < t.array.length; k++) t.array[k] = lerp(o.uv[k], o.uvW[k], w); t.needsUpdate = true; }   // the print goes over from how it lies on the flat piece to how it lies on the figure
-    o.mesh.geometry.attributes.position.needsUpdate = true; o.mesh.geometry.computeVertexNormals(); o.mesh.geometry.computeBoundingSphere();
+    o.mesh.geometry.attributes.position.needsUpdate = true; clothNormals(o.mesh.geometry, o.p); o.mesh.geometry.computeBoundingSphere();
   }
   // pieces still waiting for their operation are ghosted, so they do not hide the work
   for (const o of objs) {

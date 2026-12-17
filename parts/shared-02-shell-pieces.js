@@ -309,6 +309,28 @@
   // (a leg of tights, one tube from the centre front round to the centre back, is laid as before, but its print starts at the centre front)
   const isTube = spec => spec.grain === 0.5 && spec.L(0)[0] === 0 && spec.R(0)[0] === 1 && spec.T(0)[1] > spec.chart.yc + 3;
   const fromCentre = spec => !!(spec.chart && spec.chart.centre) && spec.grain > 0 && spec.grain < 1 && !spec.rot && (spec.grain !== 0.5 || isTube(spec));
+  // A leg's rows of points near the crotch. Over the last 0.6 cm down to the crotch the cloth turns in from the centre line to between the
+  // legs (see body.pEff), and where the rows are further apart than that, the one they turn in across was drawn as a dent, with a gap
+  // in it. So beside the centre line one row is moved to just over the turn and the next to the crotch, or half a cm under it at most;
+  // the three rows above and the eight below share out the rest (shared by fewer, those below would lie so far apart that the body comes
+  // through: a close-fitting leg's, or a man's front), and it lets go towards the side seam, whose points stay as they were. Only the points move: a place (u, v) on
+  // the piece, which its seams are given by, is where it was. at(u, s): the v of the points at step s of the grid in column u;
+  // step(u, v): the other way; over(u): the row just over the turn and how far it is moved there (0 to 1). null for a piece this is
+  // nothing to.
+  const rowsOf = new WeakMap();
+  const crotchRows = spec => { if (!rowsOf.has(spec)) rowsOf.set(spec, findRows(spec)); return rowsOf.get(spec); };
+  const findRows = spec => { const ch = spec.chart, nv = spec.nv || 22;
+    if (!(ch && ch.centre) || spec.fill || spec.ribbon) return null;
+    const side = (S, c) => { if (S(0.5)[0] !== c || S(0)[1] > ch.yc - 1 || S(1)[1] < ch.yc + 3) return null;
+      const find = q => { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (S(m)[1] < q) lo = m; else hi = m; } return (lo + hi) / 2; }, v1 = find(ch.yc), v2 = find(ch.yc + 0.65);
+      if ((v2 - v1) * nv > 1.2) return null;   // its rows are close enough as they are
+      const j = clamp(Math.round((v1 + v2) / 2 * nv - 0.5), 1, nv - 2), a = Math.max(0, j - 8) / nv, b = Math.min(nv, j + 4) / nv;
+      return { j: j + 1, s: [0, a, j / nv, (j + 1) / nv, b, 1], v: [0, a, clamp(j / nv, find(ch.yc - 0.5), v1), v2, b, 1] }; };
+    const L = side(spec.L, 0), R = side(spec.R, 1); if (!L && !R) return null;
+    const span = Math.abs(spec.R(0.5)[0] - spec.L(0.5)[0]) * 2 || 1, end = Math.min(0.62 / span, L && R ? 0.5 : 1);   /* a leg of tights reaches the centre line at both its sides */
+    const of = u => L && (!R || u <= 0.5) ? L : R, share = u => 1 - smooth(0.45 * end, end, of(u) === L ? u : 1 - u), knots = u => { const K = of(u), w = share(u); return [K.s, K.s.map((x, i) => lerp(x, K.v[i], w))]; };
+    const map = (A, B, x) => { let i = 0; while (i < A.length - 2 && x > A[i + 1]) i++; const d = A[i + 1] - A[i]; return d > 1e-9 ? lerp(B[i], B[i + 1], clamp((x - A[i]) / d, 0, 1)) : B[i]; };
+    return { at: (u, x) => { const [a, b] = knots(u); return map(a, b, x); }, step: (u, v) => { const [a, b] = knots(u); return map(b, a, v); }, over: u => [of(u).j, share(u)] }; };
   // The heavy part of building a piece: its worn positions (pos), flat pattern (flat), and what is kept of it for a pose (drafted).
   SF.draftPiece = function (spec, stretch = [1, 1], done = null) {
     const nu = spec.nu || 14, nv = spec.nv || 22, W = nu + 1, N = W * (nv + 1), ch = spec.chart, given = !!done && done.par.length === N * 2 && done.flat.length === N * 2;
@@ -347,10 +369,10 @@
     });
     const pos = new Float32Array(N * 3), flat = new Float32Array(N * 2), par = new Float32Array(N * 2);
     // length along the grain line, tabulated over the piece's q range
-    let qa = Infinity, qb = -Infinity;
+    let qa = Infinity, qb = -Infinity; const rows = given ? null : crotchRows(spec);
     if (given) par.set(done.par);
     else for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const c = pq(i / nu, j / nv), k = j * W + i; par[2 * k] = c[0]; par[2 * k + 1] = c[1];
+      const c = pq(i / nu, rows ? rows.at(i / nu, j / nv) : j / nv), k = j * W + i; par[2 * k] = c[0]; par[2 * k + 1] = c[1];
       qa = Math.min(qa, c[1]); qb = Math.max(qb, c[1]);
     }
     if (given) { for (let k = 0; k < N; k++) { const P = ch.f(par[2 * k], par[2 * k + 1]); pos[3 * k] = P[0]; pos[3 * k + 1] = P[1]; pos[3 * k + 2] = P[2]; } flat.set(done.flat); }
@@ -427,10 +449,11 @@
   }
 
   function finishPiece(spec, nu, nv, pos, flat, orient, ribbon) {
-    const W = nu + 1, N = W * (nv + 1), nor = new Float32Array(N * 3);
+    const W = nu + 1, N = W * (nv + 1), nor = new Float32Array(N * 3), rows = ribbon ? null : crotchRows(spec);
     const P = k => [pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const k = j * W + i, a = P(j * W + Math.min(nu, i + 1)), b = P(j * W + Math.max(0, i - 1)), c = P(Math.min(nv, j + 1) * W + i), d = P(Math.max(0, j - 1) * W + i);
+      const over = rows ? rows.over(i / nu) : null, up = over && over[0] === j && over[1] > 0.5;   // just over the crotch: by the cloth above it, not by that turned in under it
+      const k = j * W + i, a = P(j * W + Math.min(nu, i + 1)), b = P(j * W + Math.max(0, i - 1)), c = P(Math.min(nv, j + 1) * W + i), d = P(up ? k : Math.max(0, j - 1) * W + i);
       let n = cross(sub(a, b), sub(c, d));
       if (len(n) < 1e-6) n = [nor[3 * k - 3] || 0, nor[3 * k - 2] || 0, nor[3 * k - 1] || 1];
       n = norm(n);
@@ -460,12 +483,12 @@
       area += Math.abs(s) / 2;
     }
     const bil = (arr, n, u, v) => {
-      const fu = clamp(u, 0, 1) * nu, fv = clamp(v, 0, 1) * nv, i = Math.min(nu - 1, Math.floor(fu)), j = Math.min(nv - 1, Math.floor(fv)), a = fu - i, b = fv - j, o = [];
+      const fu = clamp(u, 0, 1) * nu, fv = (rows ? rows.step(clamp(u, 0, 1), clamp(v, 0, 1)) : clamp(v, 0, 1)) * nv, i = Math.min(nu - 1, Math.floor(fu)), j = Math.min(nv - 1, Math.floor(fv)), a = fu - i, b = fv - j, o = [];
       for (let c = 0; c < n; c++) o.push(lerp(lerp(arr[n * (j * W + i) + c], arr[n * (j * W + i + 1) + c], a), lerp(arr[n * ((j + 1) * W + i) + c], arr[n * ((j + 1) * W + i + 1) + c], a), b));
       return o;
     };
     const piece = {
-      spec, id: spec.id, name: spec.name, nu, nv, pos, nor, flat, tex, area, w: x1 - x0, h: y1 - y0,
+      spec, id: spec.id, name: spec.name, nu, nv, pos, nor, flat, tex, area, over: rows && rows.over, w: x1 - x0, h: y1 - y0,
       at: (u, v) => bil(pos, 3, u, v), norAt: (u, v) => norm(bil(nor, 3, u, v)), flatAt: (u, v) => bil(flat, 2, u, v),
     };
     const segs = { l: ['L', 0, 1], r: ['R', 0, 1], b: ['B', 0, 1], t: ['T', 0, 1], ...(spec.segs || {}) };

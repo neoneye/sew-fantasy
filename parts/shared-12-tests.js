@@ -736,6 +736,19 @@
         for (const [where, s] of Object.entries(at)) if (s.L && s.R) assert(Math.abs(s.L[0] - s.R[0]) < 0.3, `${id}: the print on the two legs is ${Math.abs(s.L[0] - s.R[0]).toFixed(1)} cm apart in height at the centre ${where}`); } }
     assert(n > 0 || SewTests.only, 'no garment has legs');
   }, true);
+  // The rows of points of a loose leg lie nearly 3 cm apart, and the cloth turns in between the legs within 0.6 cm: from a row just over
+  // the crotch to one just under it the cloth was drawn straight across, a dent with a gap in it.
+  SewTests.add('crotch: the cloth is closed down to the crotch, and turns in between the legs only there', () => {
+    const bodies = ['w', 'm', 'wl'].map(f => SF.makeBody({ ...SF.FORMS[f] }));
+    for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
+      for (const b of i % 8 ? bodies.slice(0, 1) : bodies) { const g = SF.buildGarment(id, b, {}), yc = b.y.crotch;
+        for (const p of g.pieces) { if (!(p.spec.chart && p.spec.chart.centre)) continue; const W = p.nu + 1;
+          for (const [col, e, c, s] of [[0, 'L', 0, 1], [p.nu, 'R', 1, -1]]) { if (p.spec[e](0.5)[0] !== c) continue;
+            for (let j = 1; j <= p.nv; j++) { const a = 3 * (j * W + col), o = a - 3 * W, y = p.pos[a + 1] - yc; if (y < 0.9 || y > 12) continue;
+              const d = s * (p.pos[a + 2] - p.pos[o + 2]); assert(d < 1.5, `${id} ${p.id}: the cloth turns in ${d.toFixed(1)} cm from a row ${y.toFixed(1)} cm above the crotch`); }
+            // a place on the piece is where it was: the crotch end of its seams is at the crotch
+            for (const [nm, sg] of Object.entries(p.segs)) if (sg[0] === e && /^(inseam|inF|inB)$/.test(nm) && sg[2] < 1) { const y = p.at(c, sg[2])[1], q = p.spec[e](sg[2])[1]; assert(Math.abs(y - q) < 0.15, `${id} ${p.id}: the top of the inside leg is drawn ${Math.abs(y - q).toFixed(2)} cm away from where it is`); } } } } }
+  }, true);
   SewTests.add('look: every garment has a slot', () => {
     for (const id of Object.keys(SF.GARMENTS)) assert(['whole', 'top', 'bottom', 'over'].includes(SF.slotOf(id)), `${id}: slot ${SF.slotOf(id)}`);
     const want = { whole: 'linensuit shellsuit scrubs camouniform floralsundress redtankswimsuit whitesuittee combinations onesleeve', bottom: 'frenchknickers bloomers fishnets chinoshorts minttrousers tutu crinolinecage tulleteddy', top: 'greytee stripedshirt camisole mohairsweater', over: 'bomber trenchcoat lilacblazer peachblazer' };
