@@ -747,6 +747,19 @@
           assert(d < 0.05, `${id} ${p.id} (${b === bodies[0] ? 'man' : 'woman'}): its edges are ${d.toFixed(1)} cm apart at the corner ${nm}`); } } }
     assert(n > 0 || SewTests.only, 'no garment has legs');
   }, true);
+  // Under a man the cloth of a loose leg comes in to the centre line in front, a little way round from the inside leg. The cloth
+  // between the two went out again, to where his thigh is, and lay on his front under the cloth over it: a pleat that came
+  // through in strips on short shorts. And below where his thighs part the two legs' cloth crossed, each half a centimetre over
+  // on the other's side.
+  SewTests.add('legs: under a man the fork of a loose leg stays at the centre line, and the legs do not cross where his thighs part', () => {
+    const b = SF.makeBody({ ...SF.FORMS.m }), yc = b.y.crotch; let n = 0;
+    for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
+      for (const p of SF.buildGarment(id, b, {}).pieces) { const ch = p.spec.chart; if (!(ch && ch.centre && ch.fork) || p.spec.fill || p.spec.ribbon || p.spec.layer || !/^(front|leg)[LR]$/.test(p.id)) continue; const W = p.nu + 1, par = p.drafted.par, sg = ch.orient;
+        for (let k = 0; k < W * (p.nv + 1); k++) { const pp = par[2 * k], q = par[2 * k + 1], x = sg * p.pos[3 * k]; if (!(q < yc && pp < 0.25)) continue; n++;
+          if (pp > 0.01 && ch.fork(pp, q)) assert(x < 0.08, `${id} ${p.id}: the fork lies ${x.toFixed(1)} cm out from the centre line, ${(yc - q).toFixed(1)} cm under the crotch`);
+          if (q < yc - b.frontMeet - 0.2) assert(x > -0.08, `${id} ${p.id}: the cloth is ${(-x).toFixed(1)} cm over on the other leg's side, ${(yc - q).toFixed(1)} cm under the crotch`); } } }
+    assert(n > 0 || SewTests.only, 'no garment has loose legs');
+  }, true);
   // The rows of points of a loose leg lie nearly 3 cm apart, and the cloth turns in between the legs within 0.6 cm: from a row just over
   // the crotch to one just under it the cloth was drawn straight across, a dent with a gap in it.
   SewTests.add('crotch: the cloth is closed down to the crotch, and turns in between the legs only there', () => {

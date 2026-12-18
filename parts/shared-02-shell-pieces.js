@@ -80,10 +80,29 @@
     const POUCH_EASE = 0.6;
     // worn = true: the cloth as it lies on the body. false: the same cloth as drafted, where the strip under the
     // crotch keeps its length up the rise, so the flat pattern gets the usual smooth crotch curve and fork.
+    // How far past the centre line the worn cloth reaches (ringX's floor): half a centimetre, so the two legs' cloth overlaps where it
+    // meets. Under a man it meets lower in front than his thighs do, and from where they part the two legs' cloth, each half a
+    // centimetre over on the other's side, crossed in the open between them: seen from in front and from below, strips of cloth
+    // through one another under the hem of short shorts, and the rows of stitching on them. From there down it reaches the centre
+    // line and no further, so the two lie against each other. The drafted cloth is left as it was, and so is a close-fitting leg.
+    const yPart = yc - body.frontMeet, wM = body.pouchOn ? smooth(0, 0.5, body.pouchK) : 0 /* it comes in with his fullness, so from nothing nothing jumps */, past = q => -0.5 * lerp(1, smooth(yPart, yPart + 1.5, q), wM);
+    const xRing = (S, q, c, n, lo) => body.ringX(S, c, Math.min(q, yc) + (body.pouchOn && n > 0 ? 3 * smooth(0, 0.4, n) * body.pouchK : 0), lo, n);   /* how far from the centre line the cloth lies, at the cosine and sine of the angle round the leg */
+    // fork(p, q): under a man, the cloth at (p, q) of a loose leg is between the inside leg and the place where the cloth comes in to
+    // the centre line in front (see surf): folded away behind the cloth that shows. A row of stitching is not drawn on it.
+    const fork = (p, q) => { if (wM < 0.5 || q >= yc || p <= 0 || p >= 0.25) return false; const S = legG(q), lo = past(q);
+      for (let a = p + 0.004; a < 0.254; a += 0.01) { const b = Math.min(a, 0.25); if (xRing(S, q, Math.cos(TAU * b), Math.sin(TAU * b), lo) <= lo + 0.02) return true; } return false; };
     const surf = worn => (p, q) => {
         const S = legG(Math.min(q, yc));
         // the cloth follows the thigh in to the centre line under the crotch, as the body does
-        const pe = worn ? body.pEff(p, q) : p, cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe), lx = body.ringX(S, cs, Math.min(q, yc) + (body.pouchOn && sn > 0 ? 3 * smooth(0, 0.4, sn) * body.pouchK : 0), -0.5, sn);   // sn: on a man the cloth meets lower in front, over his fullness, as the body does, and a little lower still (its leg is wider, and parted above where his do). The lowering starts right at the inside seam: started further round, the cloth's corner there lay a little inside his, where his legs part under the fullness
+        const pe = worn ? body.pEff(p, q) : p, cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe), xAt = (c, n) => xRing(S, q, c, n, worn ? past(q) : -0.5);
+        let lx = xAt(cs, sn);
+        // Under a man the cloth comes in to the centre line in front, a little way round from the inside leg. The cloth between
+        // the two (the fork) went out again on its way to the inside leg, to where his thigh is, and was laid on his front with
+        // the rest: a pleat a centimetre wide lying flat under the cloth over it, and coming through it in strips where the rows
+        // of points are far apart (loose short shorts). The fork stays at the centre line instead, as far in as the cloth gets
+        // further round; the inside leg itself is where it was, so the seam there still meets the back's.
+        if (worn && body.pouchOn && pe > 0 && pe < 0.25 && q < yc + 0.3) { let m = lx; for (let a = pe + 0.01; a < 0.26 && m > -0.5; a += 0.01) { const b = Math.min(a, 0.25), x = xAt(Math.cos(TAU * b), Math.sin(TAU * b)); if (x < m) m = x; }
+          lx = lerp(lx, m, wM * smooth(0, 0.008, pe) * (1 - smooth(yc, yc + 0.3, q))); }   // sn: on a man the cloth meets lower in front, over his fullness, as the body does, and a little lower still (its leg is wider, and parted above where his do). The lowering starts right at the inside seam: started further round, the cloth's corner there lay a little inside his, where his legs part under the fullness
         const L = [sgn * lx, q, body.hipBack(lx, S.cz + S.rz * sn - body.legBack(p, q), sn, q, S.ease + 0.3, S.sharp || 9, S.cx + S.rx)];   // the cheek runs down on to the back of the thigh, and the cloth with it
         if (q <= yc) { L[2] += body.frontPouch(lx, q, Math.max(Math.min(1, 2 * sn), clamp((L[2] - S.cz) / 3, 0, 1)), L[2], Math.max(S.ease, POUCH_EASE) + 0.3); if (worn) onFront(L, q, sn, Math.max(S.ease, POUCH_EASE) + 0.3); return L; }   // over the front of a man's crotch, as the body is: all of it a little further round on to the inside than the body takes it (the cloth reaches past the centre line there), and wherever the cloth lies well in front of the leg's middle
         const T = shell(sgn * body.thOf(p, q), q), s = (q - yc) / BZ;
@@ -166,7 +185,7 @@
       const r = { H: Hf, T, n, DQ }; tubes.set(st, r); return r; };   /* st: how much narrower it is cut than it is worn */
     const printTube = (p, q, x, st) => { const { T, n, DQ } = tube(st), fj = clamp((q - q0P) / DQ, 0, n - 1e-6), fi = clamp(p, 0, 1) * 2 * PN, i = Math.min(2 * PN - 1, Math.floor(fi)), j = Math.floor(fj), W = 2 * PN + 1, a = fi - i, b = fj - j;
       return lerp(x, lerp(lerp(T[j * W + i], T[j * W + i + 1], a), lerp(T[(j + 1) * W + i], T[(j + 1) * W + i + 1], a), b), smooth(q0P, yc - 1, q)); };
-    return { orient: sgn, yq: true, f0: surf(false), f: (p, q) => body.poseLeg(sgn, wornF(p, q)), centre, printAt, printTube, yc, rest };   /* rest: the worn cloth on the figure at rest */
+    return { orient: sgn, yq: true, f0: surf(false), f: (p, q) => body.poseLeg(sgn, wornF(p, q)), centre, printAt, printTube, yc, rest, fork: tight ? null : fork };   /* rest: the worn cloth on the figure at rest */
   }
   // Keeps a skirt outside the legs. A skirt, dress or coat is drawn on the torso's hanging surface, which does not
   // know about the stance: with the feet apart the thighs swung straight out through the cloth. At each height the
@@ -490,6 +509,7 @@
     const piece = {
       spec, id: spec.id, name: spec.name, nu, nv, pos, nor, flat, tex, area, over: rows && rows.over, w: x1 - x0, h: y1 - y0,
       at: (u, v) => bil(pos, 3, u, v), norAt: (u, v) => norm(bil(nor, 3, u, v)), flatAt: (u, v) => bil(flat, 2, u, v),
+      gridAt: (arr, n, u, v) => bil(arr, n, u, v),   /* any other value kept at the piece's points, n numbers to a point, at a place (u, v) */
     };
     const segs = { l: ['L', 0, 1], r: ['R', 0, 1], b: ['B', 0, 1], t: ['T', 0, 1], ...(spec.segs || {}) };
     piece.segs = segs;

@@ -338,10 +338,12 @@ function buildStitches() {
       const SL = ln.zig ? 0.3 : 0.34, GAP = ln.zig ? 0 : 0.11; let i = 0, t = 0, cur = pts[0], k = 0, side = 1;
       const adv = d => { while (i < pts.length - 1) { const l = V.dist(pts[i], pts[i + 1]); if (t + d <= l) { t += d; return V.lerp3(pts[i], pts[i + 1], t / l); } d -= l - t; i++; t = 0; } return null; };
       const p0 = garment.byId[ln.piece];
+      // under a man the fork of a loose leg is folded away behind the cloth that shows (the chart's fork): no stitches are drawn on it
+      const fork = p0.spec.chart && p0.spec.chart.fork, par = p0.drafted && p0.drafted.par, hid = fork && par ? ln.uv.map(c => fork(...p0.gridAt(par, 2, c[0], c[1]))) : null;
       for (;;) {
         let nx = adv(SL); if (!nx) break;
         if (ln.zig) { const c = ln.uv[Math.min(i, ln.uv.length - 1)], n = p0.norAt(c[0], c[1]), tg = V.norm(V.sub(pts[Math.min(i + 1, pts.length - 1)], pts[i])), w = V.cross(n, tg); side = -side; nx = [nx[0] + w[0] * 0.22 * side, nx[1] + w[1] * 0.22 * side, nx[2] + w[2] * 0.22 * side]; }
-        add(cur, nx); k++;
+        if (!(hid && (hid[i] || hid[Math.min(i + 1, hid.length - 1)]))) add(cur, nx); k++;
         const g = GAP ? adv(GAP) : nx; if (!g) break; cur = ln.zig ? nx : g;
       }
     }
