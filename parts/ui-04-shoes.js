@@ -72,7 +72,7 @@ const SHOES = {
   // Soft black knee boots after the owner's reference photos: leather too soft to stand up by itself, so it sags into folds round the ankle
   // and creases across the instep, a round toe, a low block heel on a thick rubber sole, a zip up the inside of the leg, and a band round
   // the top with a small buttoned tab at the back.
-  slouchboots: { name: 'Black slouchy leather knee boots', kind: 'boot', heel: 3.4, platform: 0.3, sole: 1.1, toe: 1.07, toeN: 2.5, toeUp: 0.9, welt: 0.4, heelTop: 3.3, heelTip: 3.2, heelSq: 0.3, shaft: 5, room: 0.7, soleMat: 'rubber', upMat: 'slouchBlack', lining: 'matte', zip: 'matte', teeth: 'pewter', hideToes: true, onePiece: true, noCleft: true, folds: 1, band: 4.2, backTab: 'strapL', button: 'blackPatent', sideSeam: 'gore' },
+  slouchboots: { name: 'Black slouchy leather knee boots', kind: 'boot', heel: 3.4, platform: 0.3, sole: 1.1, toe: 1.07, toeN: 2.5, toeUp: 0.9, welt: 0.4, blockHeel: 0.25, shaft: 5, room: 0.7, soleMat: 'rubber', upMat: 'slouchBlack', lining: 'matte', zip: 'matte', teeth: 'pewter', hideToes: true, onePiece: true, noCleft: true, folds: 1, band: 4.2, backTab: 'strapL', button: 'blackPatent', sideSeam: 'gore' },
 };
 if (!SHOES[S.shoe]) S.shoe = 'none';   // a saved or linked shoe that no longer exists
 let _shoeMats = null;
@@ -634,8 +634,21 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
         add(gridGeo(nt, foldAt ? 250 : shoe.wrinkle ? 150 : 60, (u, v) => at(ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], rowV(v)), true), shoe.upMat);
         add(gridGeo(nt, 6, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], P = on(column(t).uu, lerp(yS, yS - 4, v), v < 0.01 ? 0 : -0.22); if (!foldAt) return P; const B = bagAt(P); return hemIn ? hemIn(B.P, B.C, B.dl - 0.6) : B.P; }, true), shoe.lining || 'tan');   /* lining: the inside of the shaft, seen over its top edge */
         // the sole: its edge, a little proud of the leather, and its underside, notched with the toe
-        /* it stands out by the welt, if that is more: then it has a ledge round the boot, closed on top from just inside the leather */
-        add(gridGeo(nt, 6, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], j = Math.round(v * 6), [x, z] = flat(t, j === 0 ? e - 0.15 : e + Math.max(0.14, shoe.welt)), n = 1.05 * k * cleft(t), zm = mid(clamp(x / L, 0, 0.84)), q = [1, 1, 1, 1, 0.5, 0.15, 0][j]; return place([x - n, j < 2 ? 0.03 : -th - P * smooth(xb - 0.3 * L, xb - 0.08 * L, x), j < 3 ? z : lerp(zm, z, q)]); }, true), shoe.soleMat);
+        /* it stands out by the welt, if that is more: then it has a ledge round the front of the boot, closed on top from just inside the leather. The ledge runs out under the arch: round the heel the sole lies close under the leather, as a boot's does (a ledge there stood out behind the heel as a sharp shelf) */
+        const qOf = t => sT * (1 - Math.cos(PI * (t < 0.5 ? 2 * t : 2 - 2 * t))) / 2, soleRoom = t => e + lerp(shoe.blockHeel ? 0.01 : 0.14, Math.max(0.14, shoe.welt), smooth(0.2, 0.42, qOf(t)));   /* with a block heel, the back of the boot runs straight down into the heel, with no step */
+        /* On a raised heel the footbed slopes, so square to it the edge of the sole leans backwards on its way down, and stood out behind the leather as a
+           sharp lip. With a block heel the edge goes straight down round the heel, and leans as before from the arch on. */
+        const soleAt = (t, x, y, z) => { const B = place([x, y, z]), w = shoe.blockHeel ? 1 - smooth(0.2, 0.42, qOf(t)) : 0; if (w <= 0) return B; const T = place([x, 0.03, z]); return [lerp(B[0], T[0], w), B[1], lerp(B[2], T[2], w)]; };
+        add(gridGeo(nt, 6, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], j = Math.round(v * 6), [x, z] = flat(t, j === 0 ? e - 0.15 : soleRoom(t)), n = 1.05 * k * cleft(t), zm = mid(clamp(x / L, 0, 0.84)), q = [1, 1, 1, 1, 0.5, 0.15, 0][j]; return soleAt(t, x - n, j < 2 ? 0.03 : -th - P * smooth(xb - 0.3 * L, xb - 0.08 * L, x), j < 3 ? z : lerp(zm, z, q)); }, true), shoe.soleMat);
+        // shoe.blockHeel: a block heel that is the sole's own outline carried down to the floor: round the back and along the sides it is flush
+        // with the edge of the sole, and its front (the breast) runs straight across under the arch, at this share of the foot's length. It
+        // narrows a little on its way down and its back leans a little forward. (The usual post stands under the heel bone, inside the
+        // sole's outline, which left the sole standing out behind it and beside it.)
+        if (shoe.blockHeel) { const tH = Math.acos(1 - 2 * shoe.blockHeel / sT) / TAU, N = 40, ring = [];
+          for (let i = 0; i <= N; i++) { const t = wrapT(1 - tH + 2 * tH * i / N), [x, z] = flat(t, soleRoom(t)); ring.push(soleAt(t, x, -0.5 * th, z)); }
+          const cols = [...ring, ring[N], ring[0]], nc = cols.length - 1, cx = ring.reduce((a, q) => a + q[0], 0) / ring.length, cz = ring.reduce((a, q) => a + q[2], 0) / ring.length;   /* the two corners of the breast twice over, so they stay sharp */
+          add(gridGeo(nc, 3, (u, v) => { const T = cols[sgn > 0 ? Math.round(u * nc) : nc - Math.round(u * nc)], j = Math.round(v * 3); if (j === 0) return T;
+            const g = j === 3 ? 0 : 0.95; return [cx + (T[0] - cx) * g + f[0] * 0.3 * k, G, cz + (T[2] - cz) * g + f[2] * 0.3 * k]; }), shoe.heelMat || shoe.soleMat); }
         // the seam up the front, and the edge of the opening at the back, on the inside
         const line = (pts, hw, dir, m) => add(gridGeo(2, pts.length - 1, (uu, t) => { const B2 = pts[Math.round(t * (pts.length - 1))], d = (uu - 0.5) * 2 * hw; return [B2[0] + dir[0] * d, B2[1], B2[2] + dir[2] * d]; }), m);
         if (!shoe.noCleft) { const pts = []; for (let i = 0; i <= 70; i++) { const v = lerp(0.3, 0.998, i / 70), P = at(tC, v), O = norm3(addv(f, mul(UP, v < vF ? 0.9 : 0))); pts.push(addv(P, mul(O, 0.07))); } line(pts, 0.05 * k, l, 'seamBone'); }   /* noCleft: a plain toe, with no cleft and no seam up the front */
