@@ -69,6 +69,10 @@ const SHOES = {
   pixieboots: { name: 'Grey suede pixie boots', kind: 'boot', heel: 1.2, platform: 0, sole: 0.45, toe: 1.1, toeN: 1.9, welt: 0.1, heelTop: 3.0, heelTip: 2.9, heelSq: 0.35, ankle: 13, room: 1.0, soleMat: 'rubber', upMat: 'greySuede', straightTop: true, slouch: 0.3, hideToes: true, fillet: 1.5, smoothVamp: 'round' },
   moonboots: { name: 'Silver padded moon boots', kind: 'boot', heel: 0.6, platform: 1.6, sole: 2.2, toe: 1.05, toeN: 3, welt: 0.9, heelTop: 3.6, heelTip: 3.6, heelSq: 0.25, shaft: 16, room: 2.6, soleMat: 'white', upMat: 'moonSilver', laces: 5, laceMat: 'white', pipe: 1, straightTop: true, hideToes: true, fillet: 1.5, smoothVamp: 'round' },
   thighboots: { name: 'Black patent thigh-high boots', kind: 'boot', heel: 9.5, platform: 0, sole: 0.3, toe: 1.13, toeN: 1.5, welt: 0.05, heelTop: 1.5, heelTip: 0.45, heelSq: 0.8, heelCap: 0.08, heelIn: 0.6, shaft: -40, room: 0.35, soleMat: 'rubber', heelMat: 'blackPatent', upMat: 'patentBoot', lining: 'matte', zip: 'matte', hideToes: true, smoothVamp: true, onePiece: true, noCleft: true, wrinkle: 0.18 },
+  // Soft black knee boots after the owner's reference photos: leather too soft to stand up by itself, so it sags into folds round the ankle
+  // and creases across the instep, a round toe, a low block heel on a thick rubber sole, a zip up the inside of the leg, and a band round
+  // the top with a small buttoned tab at the back.
+  slouchboots: { name: 'Black slouchy leather knee boots', kind: 'boot', heel: 3.4, platform: 0.3, sole: 1.1, toe: 1.07, toeN: 2.5, toeUp: 0.9, welt: 0.4, heelTop: 3.3, heelTip: 3.2, heelSq: 0.3, shaft: 5, room: 0.7, soleMat: 'rubber', upMat: 'slouchBlack', lining: 'matte', zip: 'matte', teeth: 'pewter', hideToes: true, onePiece: true, noCleft: true, folds: 1, band: 4.2, backTab: 'strapL', button: 'blackPatent', sideSeam: 'gore' },
 };
 if (!SHOES[S.shoe]) S.shoe = 'none';   // a saved or linked shoe that no longer exists
 let _shoeMats = null;
@@ -111,6 +115,7 @@ function shoeMats() {
     lace: M({ color: '#ebe5d6', roughness: 0.95 }), paleSole: M({ color: '#cdb994', roughness: 0.75 }), heelLeather: M({ color: '#8a5a3a', roughness: 0.6 }),
     spectWhite: M({ color: '#f0ece2', roughness: 0.35, envMap: metalEnv(), envMapIntensity: 0.35 }), spectBrown: M({ color: '#4a1712', roughness: 0.3, envMap: metalEnv(), envMapIntensity: 0.8 }),
     softBlack: (() => { const n = reliefMap('kid'); n.repeat.set(2, 2); return M({ color: '#141416', roughness: 0.3, envMap: metalEnv(), envMapIntensity: 1.0, normalMap: n, normalScale: new THREE.Vector2(0.12, 0.12) }); })(),   /* soft black calf, glazed, with its fine creases */
+    slouchBlack: (() => { const n = reliefMap('kid'); n.repeat.set(4, 6); return M({ color: '#151517', roughness: 0.4, envMap: metalEnv(), envMapIntensity: 0.85, normalMap: n, normalScale: new THREE.Vector2(0.1, 0.1) }); })(),   /* soft black leather, worn in: a duller sheen than calf, and its grain showing */
     patentBoot: M({ color: '#08080a', roughness: 0.2, envMap: metalEnv(), envMapIntensity: 1.5 }),   /* black patent on a long shaft, a little softer in its gloss than on a shoe, so the studio's strip lights do not run down it as hard lines */
     jute: (() => { const W = 64, px = new Uint8Array(W * W * 4); for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const r = 0.5 + 0.5 * Math.sin(TAU * (j / W * 2 + i / W * 6)), d = 0.82 + 0.18 * r * r, o = 4 * (j * W + i); px[o] = 196 * d; px[o + 1] = 168 * d; px[o + 2] = 118 * d; px[o + 3] = 255; } const t = new THREE.DataTexture(px, W, W); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 16); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return M({ map: t, roughness: 1 }); })(),   /* braided jute: the twist of the rope in slanting ridges */
   });
@@ -581,20 +586,56 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
         const yk = hA + 4.5 * k, NA = 120, tab = []; for (let i = 0; i < NA; i++) { const P = on(i / NA, yk, 0); tab.push([Math.atan2((P[0] - K[0]) * l[0] + (P[2] - S.cz) * l[2], (P[0] - K[0]) * f[0] + (P[2] - S.cz) * f[2]), i / NA]); } tab.sort((a, c) => a[0] - c[0]);
         const uuAt = a => { let n = tab.findIndex(q => q[0] >= a); if (n < 0) n = 0; const B2 = tab[n], A2 = tab[(n + NA - 1) % NA], sp = ((B2[0] - A2[0]) % TAU + TAU) % TAU || 1, w = ((a - A2[0]) % TAU + TAU) % TAU / sp; let du = B2[1] - A2[1]; if (du > 0.5) du -= 1; if (du < -0.5) du += 1; return ((A2[1] + du * w) % 1 + 1) % 1; };
         const col = new Map(), column = t => { if (col.has(t)) return col.get(t); const [x, z] = flat(t, e), E = place([x, -0.04, z]), a = Math.atan2(z, x - xa), uu = uuAt(a), R = on(uu, yk, 0), ca = Math.cos(a), fr = smooth(0.2, 0.98, ca), bk = smooth(-0.2, -0.95, ca);
-          const O = norm3(addv(mul(f, ca * (fr > 0.5 ? 1 : 0.8)), mul(l, Math.sin(a)))), h = lerp(lerp(3.2, 3.7, fr), 4.2, bk) * k, P1 = addv(E, mul(UP, h), mul(O, lerp(lerp(0.35, 0.75, fr), 0.5, bk) * k)), S1 = norm3(V3.sub(on(uu, yk + 1.5, 0), R)), P2 = addv(R, mul(S1, -lerp(lerp(4.6, 8.8, fr), 5.2, bk) * k), mul(O, 0.25 * k * bk));
+          const O = norm3(addv(mul(f, ca * (fr > 0.5 ? 1 : 0.8)), mul(l, Math.sin(a)))), h = (lerp(lerp(3.2, 3.7, fr), 4.2, bk) + (shoe.toeUp || 0) * fr) * k,   /* shoe.toeUp: a fuller toe box, this much higher at the tip */ P1 = addv(E, mul(UP, h), mul(O, lerp(lerp(0.35, 0.75, fr), 0.5, bk) * k)), S1 = norm3(V3.sub(on(uu, yk + 1.5, 0), R)), P2 = addv(R, mul(S1, -lerp(lerp(4.6, 8.8, fr), 5.2, bk) * k), mul(O, 0.25 * k * bk));
           const c = { E, P1, P2, R, uu, g: cleft(t), C: addv(E, mul(f, -3.6 * k), mul(UP, 0.7 * k)) }; col.set(t, c); return c; };
         function norm3(a) { const q = Math.hypot(...a) || 1; return [a[0] / q, a[1] / q, a[2] / q]; }
         const vF = 0.62, at0 = (t, v) => { const c = column(t); if (v >= vF) return on(c.uu, lerp(yk, yS, (v - vF) / (1 - vF)), 0); const w = v / vF, m = 1 - w, P = [0, 1, 2].map(i => m * m * m * c.E[i] + 3 * m * m * w * c.P1[i] + 3 * m * w * w * c.P2[i] + w * w * w * c.R[i]); if (c.g < 0.01) return P;
           const d = 1.25 * k * c.g * smooth(0.52, 0.2, w), D = norm3(V3.sub(P, c.C)); return [P[0] - D[0] * d, P[1] - D[1] * d * 0.8, P[2] - D[2] * d]; };
         // shoe.wrinkle: a few soft folds round the ankle, this high (cm), where a close boot gathers as the foot bends: low ridges running round
         // the front and sides, a little aslant and not quite even, fading out up the leg and down onto the foot, and hardly any at the back
-        const at = !shoe.wrinkle ? at0 : (t, v) => { const P = at0(t, v), dx = P[0] - K[0], dz = P[2] - S.cz, dl = Math.hypot(dx, dz) || 1, hh = P[1] - K[1], ang = Math.atan2(dx * l[0] + dz * l[2], dx * f[0] + dz * f[2]);
+        // shoe.folds: leather too soft to stand up by itself (1: as drawn here; less for fainter folds). Round the ankle the boot stands well
+        // off the leg, nearly as wide as it is at the calf, and the leather has sunk down onto the foot:
+        //   across the front of the ankle, deep creases where the foot bends, spread apart in front and running together towards the back
+        //   of the heel, where nothing is pressed together; rounded between the creases, which are sharp;
+        //   above them, up to the calf, the sagging itself: a few broad folds running round the leg aslant, each standing out most just
+        //   above its crease and running out smoothly up the leg;
+        //   higher up only a few long, shallow dents, and nothing in the band round the top, which is stiffened.
+        // A point of the leather moves square to the surface, so the creases show on the top of the foot as well as on the shaft.
+        const HT = (Math.min(shoe.ankle != null ? hA + shoe.ankle : b.y.knee - shoe.shaft, b.y.crotch - 9) - hA) / k /* the top the boot has by itself: cut short under a trouser leg, it keeps its folds */, cenC = new Map(), cen = hh => { const q = Math.max(0, hh) * 2, n = Math.floor(q), g = n2 => { if (!cenC.has(n2)) { const yy = hA + n2 / 2, S2 = b.legSect(yy), C = b.poseLeg(sgn, [sgn * S2.cx, yy, S2.cz]); cenC.set(n2, [C[0], C[2]]); } return cenC.get(n2); }, A2 = g(n), B2 = g(n + 1), w = q - n; return [lerp(A2[0], B2[0], w), lerp(A2[1], B2[1], w)]; };   /* the middle of the leg at a height above the ankle; below the ankle, the ankle's own */
+        const rnd = (n, c) => { const q = Math.sin(n * 12.9898 + c * 78.233) * 43758.5453; return q - Math.floor(q); };   /* a number from 0 to 1 for fold n, the same each time */
+        const foldD = (hh, ang) => { const H = hh / k, cf = Math.cos(ang), stiff = 1 - smooth(HT - 7.5, HT - 4.8, H);
+          /* the creases across the ankle: each has its own depth, and runs only part of the way round, from somewhere near the front */
+          const g = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * cf, 0.8), ph = (H - 1.5) / (2.0 * g) + 0.15 * Math.sin(3 * ang + 1) + 0.1 * Math.sin(5 * ang + 2), n = Math.floor(ph), r = Math.pow(Math.abs(Math.sin(PI * ph)), 0.7);
+          const wB = smooth(-3.2, -0.8, H) * (1 - smooth(4.5, 8.5, H)) * smooth(-0.75, 0.1, cf), dB = 0.55 * wB * (smooth(-0.9, 0.3, Math.cos(ang - (rnd(n, 1) - 0.5) * 1.8)) * (0.4 + 0.6 * rnd(n, 2)) * r - 0.28);
+          /* small creases among them */
+          const dE = 0.06 * wB * Math.sin(TAU * (H / 0.9 + 0.3 * Math.sin(2 * ang) + 0.2 * Math.sin(5 * ang + H))) * Math.sin(1.7 * ang + 0.8 * H);
+          /* the sagging: two or three broad folds, each on its own side of the leg */
+          const pc = H / 4.4 + 0.65 * Math.sin(ang - 0.6) + 0.15 * Math.sin(2 * ang + 2), m = Math.floor(pc), x = pc - m;
+          const dC = 2.1 * smooth(3, 6.5, H) * (1 - smooth(7.5, 15, H)) * smooth(-0.8, 0.5, Math.cos(ang - 2.4 * m - 0.5)) * (0.5 + 0.5 * rnd(m, 3)) * x * Math.pow(1 - x, 1.3);
+          /* long shallow dents up the shaft, aslant */
+          const dD = 0.16 * smooth(9, 16, H) * Math.sin(2 * ang + H / 5 + 1) * (0.6 + 0.4 * Math.sin(ang + H / 11));
+          return shoe.folds * k * stiff * (dB + dE + dC + dD); };
+        const wrapT = t => t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+        const bagAt = P => { const hh = P[1] - K[1], C = cen(hh), dx = P[0] - C[0], dz = P[2] - C[1], dl = Math.hypot(dx, dz) || 1, ang = Math.atan2(dx * l[0] + dz * l[2], dx * f[0] + dz * f[2]), H = hh / k;
+          const bag = shoe.folds * 1.1 * k * smooth(-4, 2, H) * (1 - smooth(8, 20, H)) * (1 - 0.3 * Math.max(0, Math.cos(ang))); return { P: [P[0] + dx / dl * bag, P[1], P[2] + dz / dl * bag], hh, ang, C, dl }; };
+        // Under a loose trouser leg the boot stops just above the hem, and so wide a boot would stand out through the cloth, which lies close
+        // to the leg on the inside. From a few centimetres below the hem its top is drawn in to go inside the hem, as far as the leg lets it.
+        const hemIn = !(shoe.folds && legs && legs.loose && legs.sect && legs.hem < yS + 1) ? null : (Q, C, rMin) => { const yr = Q[1] - up, w = smooth(legs.hem - 6, legs.hem - 1, yr); if (w <= 0) return Q;
+          const c = legs.sect(Math.max(legs.hem, yr)), Cw = b.poseLeg(sgn, [sgn * c.cx, Math.max(legs.hem, yr), c.cz]), q = Math.hypot((Q[0] - Cw[0]) / Math.max(1, c.rx - 0.8), (Q[2] - Cw[2]) / Math.max(1, c.rz - 0.8)); if (q <= 1) return Q;
+          const g = lerp(1, 1 / q, w), R = [Cw[0] + (Q[0] - Cw[0]) * g, Q[1], Cw[2] + (Q[2] - Cw[2]) * g], rx = R[0] - C[0], rz = R[2] - C[1], rl = Math.hypot(rx, rz) || 1; return rl >= rMin ? R : [C[0] + rx / rl * rMin, R[1], C[1] + rz / rl * rMin]; };
+        const foldAt = !shoe.folds ? null : (t, v) => { const P = at0(t, v), B = bagAt(P), d = foldD(B.hh, B.ang); let Q = B.P;
+          if (d) { const Tv = V3.sub(at0(t, Math.min(1, v + 0.004)), at0(t, Math.max(0, v - 0.004))), Tt = V3.sub(at0(wrapT(t + 0.003), v), at0(wrapT(t - 0.003), v)), Nn = V3.cross(Tv, Tt), nl = V3.len(Nn);
+            if (nl > 1e-9) { const In = [P[0] - B.C[0], P[1] - Math.min(P[1], K[1] - 3 * k), P[2] - B.C[1]], sg = (V3.dot(Nn, In) < 0 ? -1 : 1) * d / nl; Q = [Q[0] + Nn[0] * sg, Q[1] + Nn[1] * sg, Q[2] + Nn[2] * sg]; } }
+          return hemIn ? hemIn(Q, B.C, B.dl - 0.6) : Q; };
+        const at = foldAt || (!shoe.wrinkle ? at0 : (t, v) => { const P = at0(t, v), dx = P[0] - K[0], dz = P[2] - S.cz, dl = Math.hypot(dx, dz) || 1, hh = P[1] - K[1], ang = Math.atan2(dx * l[0] + dz * l[2], dx * f[0] + dz * f[2]);
           const w = smooth(-2.5 * k, 0.5 * k, hh) * (1 - smooth(5 * k, 9 * k, hh)) * (0.25 + 0.75 * smooth(-0.3, 0.6, Math.cos(ang))), ph = TAU * (hh / (1.7 * k) + 0.22 * Math.sin(2 * ang + 1) + 0.1 * Math.sin(5 * ang)), d = shoe.wrinkle * w * Math.pow(0.5 + 0.5 * Math.sin(ph), 2.5);
-          return [P[0] + dx / dl * d, P[1], P[2] + dz / dl * d]; };
-        const nt = ts.length - 1; add(gridGeo(nt, shoe.wrinkle ? 150 : 60, (u, v) => at(ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], v), true), shoe.upMat);
-        add(gridGeo(nt, 6, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], P = on(column(t).uu, lerp(yS, yS - 4, v), v < 0.01 ? 0 : -0.22); return P; }, true), shoe.lining || 'tan');   /* lining: the inside of the shaft, seen over its top edge */
+          return [P[0] + dx / dl * d, P[1], P[2] + dz / dl * d]; });
+        const nt = ts.length - 1, rowV = !foldAt ? v => v : v => v < 0.46 ? v / 0.46 * vF : vF + Math.pow((v - 0.46) / 0.54, 1.25) * (1 - vF);   /* a folded boot: more of the rows on the shaft, and closest low on it, where the folds are */
+        add(gridGeo(nt, foldAt ? 250 : shoe.wrinkle ? 150 : 60, (u, v) => at(ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], rowV(v)), true), shoe.upMat);
+        add(gridGeo(nt, 6, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], P = on(column(t).uu, lerp(yS, yS - 4, v), v < 0.01 ? 0 : -0.22); if (!foldAt) return P; const B = bagAt(P); return hemIn ? hemIn(B.P, B.C, B.dl - 0.6) : B.P; }, true), shoe.lining || 'tan');   /* lining: the inside of the shaft, seen over its top edge */
         // the sole: its edge, a little proud of the leather, and its underside, notched with the toe
-        add(gridGeo(nt, 5, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], j = Math.round(v * 5), [x, z] = flat(t, e + 0.14), n = 1.05 * k * cleft(t), zm = mid(clamp(x / L, 0, 0.84)), q = [0, 1, 1, 0.5, 0.15, 0][j]; return place([x - n, j === 0 ? 0.03 : -th - P * smooth(xb - 0.3 * L, xb - 0.08 * L, x), j < 2 ? z : lerp(zm, z, q)]); }, true), shoe.soleMat);
+        /* it stands out by the welt, if that is more: then it has a ledge round the boot, closed on top from just inside the leather */
+        add(gridGeo(nt, 6, (u, v) => { const t = ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)], j = Math.round(v * 6), [x, z] = flat(t, j === 0 ? e - 0.15 : e + Math.max(0.14, shoe.welt)), n = 1.05 * k * cleft(t), zm = mid(clamp(x / L, 0, 0.84)), q = [1, 1, 1, 1, 0.5, 0.15, 0][j]; return place([x - n, j < 2 ? 0.03 : -th - P * smooth(xb - 0.3 * L, xb - 0.08 * L, x), j < 3 ? z : lerp(zm, z, q)]); }, true), shoe.soleMat);
         // the seam up the front, and the edge of the opening at the back, on the inside
         const line = (pts, hw, dir, m) => add(gridGeo(2, pts.length - 1, (uu, t) => { const B2 = pts[Math.round(t * (pts.length - 1))], d = (uu - 0.5) * 2 * hw; return [B2[0] + dir[0] * d, B2[1], B2[2] + dir[2] * d]; }), m);
         if (!shoe.noCleft) { const pts = []; for (let i = 0; i <= 70; i++) { const v = lerp(0.3, 0.998, i / 70), P = at(tC, v), O = norm3(addv(f, mul(UP, v < vF ? 0.9 : 0))); pts.push(addv(P, mul(O, 0.07))); } line(pts, 0.05 * k, l, 'seamBone'); }   /* noCleft: a plain toe, with no cleft and no seam up the front */
@@ -604,8 +645,20 @@ function footParts(b, sgn, heel, shoe, cover = Infinity, legs = null) {   // cov
         if (shoe.zip) { let tz = 0.75; { let lo = 0.55, hi = 0.97; for (let n = 0; n < 40; n++) { const m = (lo + hi) / 2; if (flat(m, e)[0] > xa + 1.5 * k) lo = m; else hi = m; } tz = (lo + hi) / 2; }
           const pts = []; for (let i = 0; i <= 90; i++) { const v = lerp(0.24, 0.996, i / 90), P = at(tz, v), Q = at(tz, Math.min(1, v + 0.01)), R2 = at(tz + 0.01, v), N = norm3(V3.cross(V3.sub(Q, P), V3.sub(R2, P))), sd = (N[0] - (P[0] - K[0])) * 0 + ((P[0] - K[0]) * N[0] + (P[2] - S.cz) * N[2] < 0 ? -1 : 1); pts.push([P, mul(N, sd), norm3(V3.sub(R2, P))]); }
           const band = (hw, lift, m) => add(gridGeo(2, pts.length - 1, (uu, t) => { const [P, N, T] = pts[Math.round(t * (pts.length - 1))], d = (uu - 0.5) * 2 * hw; return [P[0] + N[0] * lift + T[0] * d, P[1] + N[1] * lift + T[1] * d, P[2] + N[2] * lift + T[2] * d]; }), m);
-          band(0.26 * k, 0.05, shoe.zip); band(0.07 * k, 0.09, 'silver');
+          band(0.26 * k, 0.05, shoe.zip); band(0.07 * k, 0.09, shoe.teeth || 'silver');   /* teeth: the zip's teeth in another metal */
           if (cover > yS + 1) { const [P, N, T] = pts[pts.length - 4]; add(gridGeo(6, 6, (uu, v) => { const w = 0.22 * k * (1 - 0.35 * v), y = -2.2 * k * v; return [P[0] + N[0] * (0.16 + 0.05 * Math.sin(PI * uu)) + T[0] * (uu - 0.5) * 2 * w, P[1] + y + N[1] * 0.16, P[2] + N[2] * (0.16 + 0.05 * Math.sin(PI * uu)) + T[2] * (uu - 0.5) * 2 * w]; }), 'pewter'); } }   /* the pull, but not under a trouser leg, through which it stood out */
+        // What a soft knee boot has besides. shoe.band: a band of the leather round the top, this deep (cm), laid on the shaft, its lower edge
+        // stitched down. shoe.backTab: a small tab across the back seam in the middle of the band, in this material, with a button at its outer end.
+        // Neither is drawn under a trouser leg, which cuts the shaft short. shoe.sideSeam: the seam where the front of the foot is joined to
+        // the rest, on each side: from the sole at the arch up into the folds at the ankle.
+        if (shoe.band && cover > yS + 1) { const hB = shoe.band * k, ys2 = [hB, hB - 0.05, hB - 0.3, 0.3, 0, 0], ls = [0, 0.1, 0.12, 0.12, 0.1, -0.12];
+          add(gridGeo(nt, 5, (u, v) => { const j = Math.round(v * 5); return on(column(ts[sgn > 0 ? Math.round(u * nt) : nt - Math.round(u * nt)]).uu, yS - ys2[j], ls[j]); }, true), shoe.upMat);
+          if (shoe.backTab) { const uB = uOf(P => -((P[0] - K[0]) * f[0] + (P[2] - S.cz) * f[2])), yc = yS - 0.5 * hB, du = 3.6 * k / (TAU * V3.dist(on(uB, yc, 0), [...cen(yc + up - K[1])].flatMap((c, i) => i ? [c] : [c, yc + up]))), sd = V3.dot(V3.sub(on(uB + 0.01, yc, 0), on(uB, yc, 0)), l) > 0 ? 1 : -1;   /* the button towards the outside of the leg */
+            add(gridGeo(16, 4, (uu, v) => on(uB + (uu - 0.5) * du, yc + (v - 0.5) * 1.5 * k * Math.pow(Math.max(0, 1 - Math.pow(2 * uu - 1, 6)), 0.5), 0.2 + 0.05 * Math.sin(PI * v))), shoe.backTab);
+            const Pb = on(uB + 0.3 * du * sd, yc, 0.24), Nb = norm3(V3.sub(on(uB + 0.3 * du * sd, yc, 1.24), Pb)), Tb = norm3(V3.cross(UP, Nb)), Wb = V3.cross(Nb, Tb), rb = 0.42 * k;
+            add(gridGeo(12, 5, (uu, v) => { const a = uu * TAU, rr = rb * Math.sin(v * PI / 2), hh = 0.45 * rb * Math.cos(v * PI / 2); return [0, 1, 2].map(i => Pb[i] + Tb[i] * rr * Math.cos(a) + Wb[i] * rr * Math.sin(a) + Nb[i] * hh); }, true), shoe.button || 'pewter'); } }
+        if (shoe.sideSeam) for (const ta of [0.214, 1 - 0.214]) { const pts = []; for (let i = 0; i <= 70; i++) { const v = lerp(0.03, 0.56, i / 70), tt = ta + (ta < 0.5 ? -1 : 1) * 0.05 * Math.pow(i / 70, 1.6), Pq = at(tt, v), Q = at(tt, v + 0.01), R2 = at(wrapT(tt + 0.01), v), N = norm3(V3.cross(V3.sub(Q, Pq), V3.sub(R2, Pq))), sd = (Pq[0] - K[0]) * N[0] + (Pq[2] - S.cz) * N[2] < 0 ? -1 : 1; pts.push(addv(Pq, mul(N, sd * 0.06))); }
+          line(pts, 0.06 * k, f, shoe.sideSeam); }
       }
       if (shoe.wedge) {
         // One skin from the floor to the knee: level slices, each a closed outline between a back line and a front line. Low down it is
