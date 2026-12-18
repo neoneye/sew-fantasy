@@ -1078,6 +1078,24 @@
       neonoffshoulder: like('offshouldersweat', { name: 'Neon yellow sweatshirt slipped off one shoulder', print: 'solid', colour: '#e6fa3c', thread: '#cbe02e' }),
       pinkshorts: like('chinoshorts', { name: 'Pastel pink linen shorts', cloth: 'linen', colour: '#f5b7c7', thread: '#e5a2b4', usual: ['linen', 'chino', 'poplin'], defs: { length: 14, flare: 20 } }),
     });
+    // Cabin crew: flight attendants' uniforms since the 1960s, in colours of their own (no airline's is copied).
+    Object.assign(G, {
+      cabincrewsuit: { name: 'Navy cabin crew skirt suit, gold cuff rings, white top', cloth: 'gabardine', print: 'solid', colour: '#1c2340', thread: '#151a30', stretch: [1, 1], usual: ['gabardine', 'crepe', 'flannel', 'tonic'],
+        fit: [{ key: 'length', label: 'Skirt, below the band', min: 36, max: 64, def: 50, step: 1, unit: 'cm' }, { key: 'jacket', label: 'Length of the jacket, below the waist', min: 8, max: 30, def: 18, step: 1, unit: 'cm' }, { key: 'rings', label: 'Gold rings (rank)', min: 0, max: 2, def: 1, step: 1, unit: '' }],
+        build: cabincrewsuit },
+      cabincrewshirt: { name: 'Pale blue cabin crew shirt, short sleeves, and a navy skirt', cloth: 'poplin', print: 'solid', colour: '#bcd3ec', thread: '#a3bddb', stretch: [1, 1], usual: ['poplin', 'oxford', 'chino'],
+        fit: [{ key: 'length', label: 'Skirt, below the band', min: 36, max: 64, def: 50, step: 1, unit: 'cm' }, { key: 'sleeve', label: 'Sleeve length', min: 16, max: 70, def: 22, step: 1, unit: 'cm' }],
+        build: cabincrewshirt },
+      cabincrewvest: { name: 'Navy cabin crew waistcoat and trousers, white shirt', cloth: 'gabardine', print: 'solid', colour: '#1c2340', thread: '#151a30', stretch: [1, 1], usual: ['gabardine', 'crepe', 'flannel', 'tonic'],
+        fit: [{ key: 'length', label: 'Hem of the waistcoat, below the waist', min: 4, max: 18, def: 10, step: 0.5, unit: 'cm' }, { key: 'neck', label: 'Depth of the neck', min: 6, max: 22, def: 16, step: 0.5, unit: 'cm' }, { key: 'hem', label: 'Leg opening', min: 30, max: 60, def: 42, step: 1, unit: 'cm' }],
+        build: cabincrewvest },
+      stewardess60: like('bouclesuit', { name: 'Sky-blue stewardess suit, collarless jacket (1960s)', cloth: 'gabardine', print: 'solid', colour: '#74acd8', thread: '#5f97c4', usual: ['gabardine', 'crepe', 'flannel', 'boucle'], defs: { length: 46, jacket: -4 } }),
+      stewardess70: like('nursedress', { name: 'Orange stewardess minidress (1970s)', cloth: 'crepe', colour: '#e5631f', thread: '#c9541a', usual: ['crepe', 'jersey', 'poplin'], defs: { length: 36, flare: 24, sleeve: 10 } }),
+      cabinwrapdress: like('wrapdress', { name: 'Plum cabin crew wrap dress', cloth: 'crepe', colour: '#5d2a5e', thread: '#4a214b', stretch: [1, 1], usual: ['crepe', 'jersey', 'satin'], defs: { cross: 10, length: 56, flare: 12, sleeve: 28 } }),
+      cabincrewdress: { name: 'Red cabin crew dress, belt and gilt buttons', cloth: 'crepe', print: 'solid', colour: '#b81d2c', thread: '#9a1824', stretch: [1, 1], usual: ['crepe', 'gabardine', 'poplin'],
+        fit: [{ key: 'length', label: 'Skirt length', min: 30, max: 60, def: 46, step: 1, unit: 'cm' }, { key: 'flare', label: 'Flare of the skirt', min: 0, max: 40, def: 8, step: 1, unit: '%' }, { key: 'sleeve', label: 'Sleeve length', min: 8, max: 60, def: 26, step: 1, unit: 'cm' }, { key: 'ease', label: 'Ease', min: 0.6, max: 3, def: 1.1, step: 0.1, unit: 'cm' }],
+        build: (b, f) => { const g = qipao(b, f, { uni: { front: 'buttons', belt: 3, flare: f.flare / 100, collarH: 3.5, dark: { cloth: 'pu', print: 'solid', colour: '#1c2340' } } }); for (const t of g.trims || []) if (t.type === 'button') Object.assign(t, { style: 'tack', colour: '#d4ad52' }); return g; } },
+    });
     Object.assign(G, { peachblazer: like('powerblazer', { name: 'Peach double-breasted linen blazer, padded shoulders', cloth: 'linen', colour: '#f6bfa0', thread: '#e6a988', usual: ['linen', 'gabardine', 'crepe'] }) });
   }
   SF.defaultFit = id => Object.fromEntries(SF.GARMENTS[id].fit.map(f => [f.key, f.def]));
