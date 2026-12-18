@@ -3,7 +3,7 @@
 
   // Fly-free shorts that close with a concealed zip in the left side seam, on the block of the knit shorts.
   // o.panels: the front is cut in two on each side, and the pocket opens in that seam; o.zipPockets: a zipped pocket on each
-  // half of the back; o.dart: darts in the back, this long; o.hem: depth of the hem, o.hemRows, o.hemThread; o.bandStitch: the
+  // half of the back; o.dart: darts in the back, this long; o.hem: depth of the hem, o.hemRows; o.bandStitch: the
   // waistband is topstitched along both edges; o.folds: creases that fan out from the crotch.
   function sidezipshorts(body, fit, o = {}) {
     const y = body.y, H = PI / 2, yc = y.crotch, base = trousers(body, fit, { knit: true, ...o }), { trims, legs } = base, get = id => base.pieces.find(p => p.id === id);
@@ -64,7 +64,7 @@
       { name: 'Side seams', machine: 'lock', seam: 'superimposed', joins: LR(s => [J(sideOf(s), `back${s}.side`, 0.2)]), note: 'The right one from the waist to the hem. On the left the top is left open for the zip; it is drawn here as one seam with the zip laid on it.' },
       { name: 'Attach the waistband', machine: 'lock', seam: 'elastic', bring: ['band'], stitch: [{ e: 'band.b', in: 0.35 }, ...(o.bandStitch ? [{ e: 'band.t', in: 0.25 }] : [])], note: o.bandStitch ? 'A straight double band with its ends at the left side, topstitched along both edges.' : 'A flat, shaped band with a facing inside and its ends at the left side. No stitching shows on it.' },
       { name: 'Set the concealed zip into the left side', machine: 'lock', seam: 'topstitch', bring: ['zip', 'pull'], caught: ['band.l', 'band.r'], tacks: [['zip', 0.5, 0.03]], note: 'The teeth of a concealed zip roll back behind the two folded edges as it is sewn with a special foot, right up through the waistband. Only a fine line and the pull show.' },
-      { name: 'Hem the legs', machine: 'lock', ...(o.hemThread ? { thread: o.hemThread } : {}), seam: 'hem', stitch: hems.map(e => ({ e, in: o.hem, ...(o.hemRows ? { rows: o.hemRows } : {}) })), note: o.hemNote },
+      { name: 'Hem the legs', machine: 'lock', seam: 'hem', stitch: hems.map(e => ({ e, in: o.hem, ...(o.hemRows ? { rows: o.hemRows } : {}) })), note: o.hemNote },
     ];
     return { pieces, trims, ops, legs };
   }
