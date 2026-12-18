@@ -736,6 +736,17 @@
         for (const [where, s] of Object.entries(at)) if (s.L && s.R) assert(Math.abs(s.L[0] - s.R[0]) < 0.3, `${id}: the print on the two legs is ${Math.abs(s.L[0] - s.R[0]).toFixed(1)} cm apart in height at the centre ${where}`); } }
     assert(n > 0 || SewTests.only, 'no garment has legs');
   }, true);
+  // Under a man the hem of a short leg dips at the inside leg. The suede shorts' front is cut in two, and the seam between the two
+  // parts began at that lowest height, 5 cm under the hem where the seam meets it: the corners of both pieces were apart, their rows
+  // of points slanted, and a point of cloth hung down from the hem at the seam.
+  SewTests.add('legs: the edges of every leg piece meet at its four corners, on a man too', () => {
+    const bodies = ['m', 'w'].map(f => SF.makeBody({ ...SF.FORMS[f] })); let n = 0;
+    for (const [i, id] of SewTests.garments().entries()) { if (!SewTests.mine(i)) continue;
+      for (const b of i % 8 ? bodies.slice(0, 1) : bodies) for (const p of SF.buildGarment(id, b, {}).pieces) { const s = p.spec; if (!(s.chart && s.chart.centre && s.B && s.T && s.L && s.R) || s.ribbon || s.fill) continue; n++;
+        for (const [nm, A, B] of [['hem, first', s.B(0), s.L(0)], ['hem, last', s.B(1), s.R(0)], ['top, first', s.T(0), s.L(1)], ['top, last', s.T(1), s.R(1)]]) { const d = Math.hypot((A[0] - B[0]) * 60, A[1] - B[1]);
+          assert(d < 0.05, `${id} ${p.id} (${b === bodies[0] ? 'man' : 'woman'}): its edges are ${d.toFixed(1)} cm apart at the corner ${nm}`); } } }
+    assert(n > 0 || SewTests.only, 'no garment has legs');
+  }, true);
   // The rows of points of a loose leg lie nearly 3 cm apart, and the cloth turns in between the legs within 0.6 cm: from a row just over
   // the crotch to one just under it the cloth was drawn straight across, a dent with a gap in it.
   SewTests.add('crotch: the cloth is closed down to the crotch, and turns in between the legs only there', () => {

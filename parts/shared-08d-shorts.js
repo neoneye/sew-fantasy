@@ -15,7 +15,7 @@
       for (const [c, m, w] of [[-2.4, 0.02, 0.6], [0.2, 0.16, 0.7], [2.9, 0.3, 0.8], [5.8, 0.42, 0.9]]) { const d = (q - yc - c - m * x) / w; r += Math.exp(-d * d) - 0.6 * Math.exp(-(d + 1.7) * (d + 1.7)); }
       const g = 1 + A * r / Math.max(4, Math.hypot(P[0], P[2])); return [P[0] * g, P[1], P[2] * g];
     };
-    const m1 = yTop - 1.4, m0 = Math.max(yH + 5, yTop - 12.5), pan = [];   // the two ends of the pocket's mouth
+    const m1 = yTop - 1.4, mLow = Math.max(yH + 5, yTop - 12.5), pan = [];   // the two ends of the pocket's mouth (the lower one is above the hem at the seam: m0, below)
     for (const p of base.pieces) {
       const s = p.id.slice(-1);
       if (p.id === 'band') {   // a ring that opens at the left side
@@ -25,7 +25,12 @@
         // the seam runs straight down, a little in from the side as seen from in front (worked out once for each height)
         const f0 = p.chart.f0, e1 = yTop, e0 = yH, N = 48, tab = [...Array(N + 1)].map((_, i) => { const q = lerp(e0, e1, i / N), X = Math.abs(f0(0.5, q)[0]) - 1.9 * K; let lo = 0.2, hi = 0.5; for (let j = 0; j < 22; j++) { const m = (lo + hi) / 2; if (Math.abs(f0(m, q)[0]) < X) lo = m; else hi = m; } return (lo + hi) / 2; });
         for (let n = 0; n < 12; n++) for (let i = 1; i < N; i++) tab[i] = 0.25 * tab[i - 1] + 0.5 * tab[i] + 0.25 * tab[i + 1];
-        const pS = q => { const f = clamp((q - e0) / (e1 - e0), 0, 1) * N, i = Math.min(N - 1, Math.floor(f)); return lerp(tab[i], tab[i + 1], f - i); }, at = (a, b) => u => p.B(lerp(a, b, u)), top = (a, b) => u => p.T(lerp(a, b, u)), u0 = pS(e0) / 0.5, u1 = pS(e1) / 0.5, ed = q => frac(q, e0, e1), seam = v => { const q = lerp(e0, e1, v); return [pS(q), q]; };
+        const pS = q => { const f = clamp((q - e0) / (e1 - e0), 0, 1) * N, i = Math.min(N - 1, Math.floor(f)); return lerp(tab[i], tab[i + 1], f - i); }, at = (a, b) => u => p.B(lerp(a, b, u)), top = (a, b) => u => p.T(lerp(a, b, u)), u1 = pS(e1) / 0.5;
+        // The foot of the seam is at the hem where the seam meets it. Under a man the hem dips at the inside leg, and the seam began
+        // at that lowest height, 5 cm under the hem at its own place: the corners of the two pieces did not meet, their rows of
+        // points slanted, and a point of cloth hung down from the hem at the seam.
+        let eF = e0; for (let n = 0; n < 8; n++) eF = p.B(pS(eF) / 0.5)[1];
+        const u0 = pS(eF) / 0.5, m0 = Math.max(mLow, eF + 2), ed = q => frac(q, eF, e1), seam = v => { const q = lerp(eF, e1, v); return [pS(q), q]; };
         const lift = f => (a, q) => { const P = f(a, q), k = 0.32 * smooth(pS(q) - 0.035, pS(q), a) * smooth(m0, m0 + 2.5, q) * smooth(m1, m1 - 2.5, q); const l = Math.hypot(P[0], P[2]) || 1; return [P[0] * (1 + k / l), P[1], P[2] * (1 + k / l)]; };   // the mouth of the pocket stands a little open
         const mouth = { pan: ['R', 0, ed(m0)], mouth: ['R', ed(m0), ed(m1)], panTop: ['R', ed(m1), 1] };
         pieces.push({ ...p, nu: 18, chart: { ...p.chart, f: lift(p.chart.f) }, B: at(0, u0), T: top(0, u1), R: seam, segs: { inseam: p.segs.inseam, rise: p.segs.rise, hem: ['B', 0, 1], waist: ['T', 0, 1], ...mouth } });
