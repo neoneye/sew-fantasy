@@ -99,6 +99,9 @@ def create_app(folder=None):
             return jsonify(error="The text is too long."), 400
         if not isinstance(person, str) or person not in pictures.PEOPLE:
             return jsonify(error="Unknown person: woman, man, other or nothing."), 400
+        skin = q.get("skin") or ""
+        if not isinstance(skin, str) or not re.fullmatch(r"[a-z ]{0,40}", skin):
+            return jsonify(error="The colour of the skin is not given as it should be."), 400
         known = next((m for m in pictures.models() if m["id"] == model), None)
         if not known:
             return jsonify(error="Unknown model."), 400
@@ -108,7 +111,7 @@ def create_app(folder=None):
             images = [pictures.decode_data_url(v.get("image")) for v in views]
         except (ValueError, TypeError) as e:
             return jsonify(error=f"A view of the mannequin could not be read: {e}."), 400
-        prompt = pictures.build_prompt([v["view"] for v in views], texts["outfit"].strip(), texts["scene"].strip(), aspect, person, texts["figure"].strip(), " ".join(texts["build"].split())[:200], q.get("frame") == "screen")
+        prompt = pictures.build_prompt([v["view"] for v in views], texts["outfit"].strip(), texts["scene"].strip(), aspect, person, texts["figure"].strip(), " ".join(texts["build"].split())[:200], q.get("frame") == "screen", skin)
         try:
             r = pictures.generate(images, prompt, model, aspect, known["kind"])
         except pictures.PictureError as e:

@@ -141,6 +141,16 @@ const buildText = () => {
   const word = muscled && r < 0.52 ? "very muscular, with a bodybuilder's build" : (r >= 0.59 ? 'plus-size' : r >= 0.52 ? 'full-figured and heavier-set' : r >= 0.44 ? 'of average build' : r >= 0.38 ? 'slim' : 'very slim') + (muscled ? ' and very muscular' : '');
   return [tall, word, size].filter(Boolean).join(', ');
 };
+// The colour of the skin in words, when the mannequin's finish is a flesh tone: "deep brown skin". Without it a model gave a
+// deep brown mannequin fair skin every time; with these words in the first line the skin came out brown every time (three
+// pictures each, Seedream 5.0 Flash). Nothing for ivory, white, grey, black or metal: no skin is meant by those.
+const skinText = () => {
+  const K = S.skin; if (K.metal > 30) return '';
+  const [r, g, b] = SF.hexRgb(K.c).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (d < 0.02 || mx !== r) return ''; const sat = d / (1 - Math.abs(2 * l - 1)), hue = 60 * (((g - b) / d + 6) % 6);
+  if (sat < 0.3 || hue < 5 || hue > 45) return '';   // matt ivory is at 0.21, the palest flesh tone at 0.58
+  return (l >= 0.74 ? 'fair' : l >= 0.52 ? 'tan' : l >= 0.32 ? 'brown' : l >= 0.15 ? 'deep brown' : 'very dark brown') + ' skin';
+};
 function figureText() {
   const { M, man, h, r, muscled, build, tall } = bodyBuild(), cm = v => `${Math.round(v)} cm`;
   const hourglass = Math.abs(M.chest - M.hip) <= 6 && Math.min(M.chest, M.hip) - M.waist >= 24;
@@ -349,7 +359,7 @@ function picSay(text, bad) { $('picSay').textContent = text; $('picSay').classNa
 function showPicture() {
   if (!garment || !SERVER) return;
   try { picShots(); } catch (e) { console.warn(e); picSay('The views of the figure could not be drawn.', true); }
-  $('picOutfit').textContent = outfitText(); $('picFigure').textContent = `${buildText().replace(/^./, c => c.toUpperCase())}. ${figureText()}`;
+  $('picOutfit').textContent = outfitText(); $('picFigure').textContent = `${[buildText(), skinText() && 'with ' + skinText()].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase())}. ${figureText()}`;
   picPaint();
   if (!PIC.warm) { PIC.warm = true; setTimeout(() => { PIC.shotKey = ''; if (S.stage === 10) showPicture(); }, 900); }   // once more, in case the page was still starting up
 }
@@ -389,7 +399,7 @@ function picPaint() {
 async function picGo() {
   if (PIC.busy) return;
   picShots(); const ids = PIC_VIEWS.filter(v => PIC.views.has(v[0]) && PIC.shots[v[0]]).map(v => v[0]), t0 = performance.now();
-  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), figure: figureText(), build: buildText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: picAspect(), frame: $('picAspect').value === 'screen' ? 'screen' : '' };
+  const ask = { views: ids.map(view => ({ view, image: PIC.shots[view] })), title: SF.GARMENTS[S.garment].name, outfit: outfitText(), figure: figureText(), build: buildText(), skin: skinText(), scene: $('picScene').value, person: picPerson(), model: $('picModel').value, aspect: picAspect(), frame: $('picAspect').value === 'screen' ? 'screen' : '' };
   PIC.busy = 1; picPaint(); const tell = () => picSay(`The model is at work: ${Math.round((performance.now() - t0) / 1000)} s`); tell(); PIC.timer = setInterval(tell, 1000);
   try {
     const r = await fetch('api/pictures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) }), d = await r.json().catch(() => ({}));

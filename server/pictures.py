@@ -131,7 +131,7 @@ def models():
 PEOPLE = {"woman": "a woman", "man": "a man", "other": "a non-binary person, neither a man nor a woman", "": "a person"}
 
 
-def build_prompt(views, outfit, scene, aspect, person="", figure="", build="", framed=False):
+def build_prompt(views, outfit, scene, aspect, person="", figure="", build="", framed=False, skin=""):
     sides = "; ".join(f"picture {i + 1}: {VIEWS[v]}" if v in SHEETS else f"picture {i + 1} from {VIEWS[v]}" for i, v in enumerate(views))
     one = len(views) == 1
     whole = [i + 1 for i, v in enumerate(views) if v not in SHEETS]   # the pictures of the whole figure; the sheets are not
@@ -166,7 +166,11 @@ Picture {head} is only there to show the head: four views of the head alone on o
     # the crop of a view as on the screen sent first, which showed the figure down to the thighs
     full = "" if shot or re.search(r"close-?up|portrait|head and shoulders|half[- ]length|upper body|waist up", scene or "", re.I) else "full length, from head to toe, "
     frame = f"""Frame the picture as picture {shot} frames the mannequin: from as near or as far, with as much of the figure in it and cut off where it is cut off, and the figure where it stands in that picture. This goes before what the scene says of how much of the figure to show.""" if shot else f"""Unless the scene asks for a closer view, show the whole figure in the frame, from the top of the head down to the soles of the shoes, with a little of the floor below them: nothing cut off at the edges{f', even where picture {views.index("screen") + 1} shows less of the mannequin' if "screen" in views else ''}."""
-    prompt = f"""Make one picture, with the aspect ratio {aspect}, {full}of {PEOPLE[person]}{f', {build},' if build else ''} wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
+    # the build and the colour of the skin, in the line that says who to show: a model shown a deep brown mannequin made the
+    # person fair every time, since it is told to leave out the mannequin's own material, and brown every time once told so here
+    said = ", ".join(t for t in (build, f"with {skin}" if skin else "") if t)
+    who = f", {said}," if said else ""
+    prompt = f"""Make one picture, with the aspect ratio {aspect}, {full}of {PEOPLE[person]}{who} wearing exactly the outfit of the mannequin in the attached {'picture' if one else 'pictures'} ({sides}{'' if one else '; all show the same mannequin'}).
 
 {f'''
 The body, measured: {figure}
