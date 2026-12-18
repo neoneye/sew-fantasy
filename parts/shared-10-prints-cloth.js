@@ -422,6 +422,23 @@
           for (let n = -5; n <= 5; n++) { const sx = n * 0.62, sy = 1.1 * Math.sin(sx / 3.4 * 2.2) - 0.5 * sx / 3.4, side = n % 2 ? 1 : -1, an = 0.95, len = 1.5 * (1 - 0.06 * Math.abs(n)), ex = dx - sx - Math.cos(an) * len * 0.5, ey = Y - sy - side * Math.sin(an) * len * 0.5, u = ex * Math.cos(an) + ey * side * Math.sin(an), v = -ex * Math.sin(an) + ey * side * Math.cos(an), d = (u / (len * 0.56)) ** 2 + (v / 0.33) ** 2; if (d < 1) { on = 1; hi = Math.max(hi, 0.5 + 0.5 * Math.sin(u * 16)); } }
           { const px = dx - 3.1, py = Y - 1.5, r = Math.hypot(px, py), p = 1.05 * (0.55 + 0.45 * Math.abs(Math.cos(2.5 * Math.atan2(py, px)))); if (r < p && r > 0.12) { on = 1; hi = Math.max(hi, 0.5 + 0.5 * Math.sin(14 * Math.atan2(py, px))); } } }
         const k = on ? 1 : ((Math.floor(x * 512) + Math.floor(y * 512)) & 1) ? 0.36 : 0.28, c = on ? mix(mix(g, [120, 115, 110], 0.2), [255, 255, 255], 0.5 * hi) : g; return k >= 0.98 ? c : [...mix(c, SKIN.slice(0, 3), 1 - k), k]; }
+      // Crochet in cotton yarn, 24 cm to the tile. What is not yarn is open: the skin shows through.
+      case 'crochetmesh': case 'crochetrows': case 'crochetflower': {
+        const i = Math.floor(x * 512), j = Math.floor(y * 512), fuzz = hash2(i >> 1, j >> 1, 6), se = (fx, fy, a, b, n = 2.6) => Math.pow(Math.pow(Math.abs(fx) / a, n) + Math.pow(Math.abs(fy) / b, n), 1 / n);
+        const out = (e, twist) => { const cm = mix(mix(mix(g, [255, 255, 255], 0.1 + 0.12 * twist), [0, 20, 30], 0.3 * smooth(1.55, 1, e)), [255, 255, 255], 0.1 * fuzz * fuzz), k = smooth(0.86, 1.04, e); return k >= 0.98 ? cm : [...mix(SKIN.slice(0, 3), cm, k), k]; };
+        // rows of trebles with two chains between: square holes, every other row half a step along
+        const mesh = (N, R) => { const v = y * R, r = Math.floor(v), u = x * N + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5; return out(se(fx, fy, 0.34, 0.33, 5), 0.5 + 0.5 * Math.sin(TAU * (Math.abs(fy) > 0.31 ? u * 4 + fy * 2 : v * 5 + fx * 2))); };
+        if (print === 'crochetmesh') return mesh(28, 24);
+        if (print === 'crochetrows') {   // close rows of trebles: upright posts with only a slit between them, and a ridge where one row is worked into the last
+          const v = y * 30 + 0.5 /* the edge of the tile falls in the middle of a row, where it is the same on both sides */, r = Math.floor(v), u = x * 60 + (r & 1) * 0.5, fx = u - Math.floor(u) - 0.5, fy = v - r - 0.5, post = Math.cos(Math.PI * fx), ridge = smooth(0.34, 0.5, Math.abs(fy));
+          const cm = mix(mix(mix(g, [255, 255, 255], 0.16 * post * (1 - ridge) + 0.14 * ridge * (0.5 + 0.5 * Math.sin(TAU * u * 2))), [0, 20, 30], 0.34 * smooth(0.25, 0.5, Math.abs(fx)) * (1 - ridge) + 0.12 * ridge), [255, 255, 255], 0.1 * fuzz * fuzz), k = 1 - smooth(1.15, 0.8, se(fx, fy, 0.08, 0.2));
+          return k >= 0.98 ? cm : [...mix(SKIN.slice(0, 3), cm, k), k]; }
+        // a round flower in every 6 cm square: an eye, a ring, eight petals with gaps between them, a ring round them, and mesh in the corners
+        const M = 4, cx = x * M - Math.floor(x * M) - 0.5, cy = y * M - Math.floor(y * M) - 0.5, d = Math.hypot(cx, cy), a = Math.atan2(cy, cx);
+        if (d > 0.46) return mesh(24, 24);
+        const s = a / (TAU / 8) - Math.floor(a / (TAU / 8)) - 0.5, t = (d - 0.115) / 0.215, gap = t > 0 && t < 1 ? Math.max(se(Math.abs(s) - 0.5, t - 0.5, 0.2 - 0.1 * t, 0.42), 0) : 9, slit = t > 0 && t < 1 ? se(s, t - 0.58, 0.07, 0.24) : 9;
+        const loops = d > 0.385 ? se((a / (TAU / 16) - Math.floor(a / (TAU / 16)) - 0.5), (d - 0.412) / 0.054 - 0.0, 0.36, 0.36) : 9, e = Math.min(d / 0.05, gap, slit, loops);
+        return out(e, 0.5 + 0.5 * Math.sin(TAU * (d < 0.115 || d > 0.33 ? a * 9 / TAU * 2 + d * 30 : d * 34 + s * 3))); }
       case 'pointelle': {   // columns of oval holes, every other column half a step lower, with cords of knitting between them
         const u = x * 18, c = Math.floor(u), v = y * 14 + (c & 1) * 0.5, r = Math.floor(v), w = 0.78 + 0.34 * hash2(((c % 18) + 18) % 18, ((r % 14) + 14) % 14, 3), fx = u - c - 0.5 - 0.1 * Math.sin(TAU * v), fy = v - r - 0.5, e = Math.pow(Math.pow(Math.abs(fx) / (0.24 * w), 1.5) + Math.pow(Math.abs(fy) / (0.4 * w), 1.5), 1 / 1.5), i = Math.floor(x * 512), j = Math.floor(y * 512), yarn = 0.5 + 0.5 * Math.sin(TAU * (v * 5 + fx * 2.2 * Math.sign(fx))), cm = mix(mix(g, [255, 255, 255], 0.09 * yarn * hash2(i >> 1, j >> 1, 4)), [0, 0, 0], 0.22 * smooth(1.5, 1, e)), k = smooth(0.82, 1, e); return k >= 0.98 ? cm : [...mix(cm, SKIN.slice(0, 3), 1 - k), k]; }
       case 'finelace': return printAt('rosenet', x * 2, y * 2, g);   // the same at half the size

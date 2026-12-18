@@ -718,6 +718,9 @@
     polkadotbikini: { name: 'Yellow polka-dot halter bikini', cloth: 'tricot', print: 'dots', colour: '#f2c230', thread: '#f2c230', stretch: [0.86, 0.94], usual: ['tricot'],
       fit: [{ key: 'cup', label: 'Cup size', min: 70, max: 135, def: 100, step: 1, unit: '%' }, { key: 'rise', label: 'Bottom rise', min: -3, max: 10, def: 2, step: 0.5, unit: 'cm' }, { key: 'side', label: 'Side seam height', min: 2, max: 10, def: 4, step: 0.5, unit: 'cm' }, { key: 'thong', label: 'Seat cut away (thong)', min: 0, max: 100, def: 0, step: 5, unit: '%' }],
       build: bikini },
+    crochetbikini: { name: 'Light blue crochet bikini', cloth: 'cottoncrochet', print: 'crochetflower', colour: '#7fd0d2', thread: '#7fd0d2', stretch: [0.92, 0.96], usual: ['cottoncrochet', 'crochet'],
+      fit: [{ key: 'cup', label: 'Cup size', min: 70, max: 135, def: 104, step: 1, unit: '%' }, { key: 'rise', label: 'Bottom rise, at the middle', min: -3, max: 10, def: 0, step: 0.5, unit: 'cm' }, { key: 'high', label: 'Sides above the middle', min: 0, max: 14, def: 9, step: 0.5, unit: 'cm' }, { key: 'side', label: 'Side height', min: 2, max: 10, def: 2, step: 0.5, unit: 'cm' }, { key: 'thong', label: 'Seat cut away (thong)', min: 0, max: 100, def: 0, step: 5, unit: '%' }],
+      build: crochetbikini },
     // Famous outfits whose cloth is the point, in cloths of their own: rubber, foam, film, puckered and two-tone suiting, rayon, tartan, fluorescent polyester.
     latexsuit: { name: 'Black latex catsuit', cloth: 'latex', print: 'solid', colour: '#0c0c0e', thread: '#101012', stretch: [0.88, 0.94], usual: ['latex', 'vinyl', 'gloss'],
       fit: [{ key: 'length', label: 'Leg length', min: 55, max: 100, def: 98, step: 1, unit: '%' }, { key: 'sleeve', label: 'Sleeve length', min: 16, max: 70, def: 70, step: 1, unit: 'cm' }, { key: 'zip', label: 'Zip', choices: ['None', 'Front', 'Back'], min: 0, max: 2, def: 2, step: 1 }],

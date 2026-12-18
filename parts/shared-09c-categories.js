@@ -4,7 +4,7 @@
   SF.PRODUCTS = [
     ['Swimsuits', 'turquoiseshoulder neonswimsuit bathingdress stripebathing wetsuit redtankswimsuit racersuit rashsuit metalsuit pinkgloss holosuit oilracer pythongold zipgold zipsilver snakesuit neonholo catswim cherrysuit colorbands hourglass sequinchains plaidromper lasersuit whitecutoutsuit meshinset crosslace bluewrap tricolor blackshoulder crosshalter vestswim'],
     ['Monokinis', 'zebramonokini chainsuit goldlace olivering blackcutouts leopardblock ringduo nightsnake goldkeyhole redmonokini'],
-    ['Bikinis', 'neonbikini ginghambikini polkadotbikini stripebikini bluebikini whitebottom neckset heartset'],
+    ['Bikinis', 'crochetbikini neonbikini ginghambikini polkadotbikini stripebikini bluebikini whitebottom neckset heartset'],
     ['Bodysuits', 'clearmac aerobicsset leotardshorts redvinylbodysuit plungehalterbody zipkeyhole meshzip openback sequinbody redfoilbody bronzebody sheervbody lacehalter meshlace'],
     ['Rompers and unitards', 'stripebathing terryromper flowerromper pinkromper sportromper redunitard yokeunitard'],
     ['Catsuits and jumpsuits', 'pinkjumpsuit flightsuit pitcrewsuit hiviscoverall hivisbib chromesuit gridsuit onelegsuit crewsuit canvasoveralls latexsuit wetsuit redvinylcatsuit beigevinylcatsuit goldsuit ladderjersey ladderwet emeraldsequinsuit discosuit cameljumpsuit cordjumpsuit crewnavy prisonorange overalls hazmat'],
@@ -52,7 +52,7 @@
     TEX('Tweed, tartan and suiting', 'boucle tonic seersucker herringbone', 'tartan tweedmix seerstripe houndstooth buffalo argyle'),
     TEX('Jersey and sweatshirt', 'glowcloth jersey thedress sweat ponte fineknit fleece terry lurex'),
     TEX('Velvet, corduroy and fur', 'velvet silkvelvet crushedvelvet corduroy foxfur shag astroturf minkfur mohair angora shearling feathers terry'),
-    TEX('Chunky and ribbed knits', 'cableknit lambswool mohair angora fineknit pointelleknit ribknit finerib stockinette cable crochet'),
+    TEX('Chunky and ribbed knits', 'cableknit lambswool mohair angora fineknit pointelleknit ribknit finerib stockinette cable crochet cottoncrochet'),
     TEX('Crepe', 'crepe'),
     TEX('Satin and silk', 'satin silksatin satinlycra lame shinyribbon delphos taffeta organza', 'damask'),
     TEX('Pleated', 'micropleat delphos'),
@@ -69,7 +69,7 @@
     TEX('Clear plastic', 'clearpvc holopvc bubblewrap'),
     TEX('Mesh, net and tulle', 'net tulle holomesh softtulle shimmervoile chiffon flocknet voile crystalnet organza', 'mesh diamondnet meshswirl sheerv fishnet1 fishnet2 fishnet3 fishnet4 fishnet5 sheernet flockdots'),
     TEX('Lace', '', 'lace floralnet rosenet finelace whitework guipure ladderlace picot edgelace heartlace'),
-    TEX('Openwork', 'pointelleknit', 'pointelle eyelet lasercut ladder tiers'),
+    TEX('Openwork', 'pointelleknit cottoncrochet', 'pointelle crochetflower crochetmesh crochetrows eyelet lasercut ladder tiers'),
     TEX('Quilted and coated', 'silverquilt hexpad quilt channelquilt diamondquilt coated ripstop nylontaffeta'),
     TEX('Snake and crocodile', 'croc snakeskin holosnake snakefoil', 'pinksnake python foilsnake nightscales'),
     TEX('Animal hides', '', 'leopard pinkleopard zebra zebragrey cow giraffe tiger dalmatian'),
@@ -84,7 +84,7 @@
   // The cloths and prints of every garment that has pieces of more than its own one: a list of cloth/print, as drafted at the usual
   // fit. A test holds it up against the garments themselves.
   const FABRICS = {
-    knitshorts: 'crochet/crochetstripe ribknit/melange', laceupshorts: 'pu/solid satin/solid velvet/solid', suedeshorts: 'suede/solid satin/solid', meshbrief: 'tricot/solid tulle/solid', fishnets: 'net/fishnet2 net/solid',
+    knitshorts: 'crochet/crochetstripe ribknit/melange', crochetbikini: 'cottoncrochet/crochetflower cottoncrochet/crochetmesh cottoncrochet/crochetrows', laceupshorts: 'pu/solid satin/solid velvet/solid', suedeshorts: 'suede/solid satin/solid', meshbrief: 'tricot/solid tulle/solid', fishnets: 'net/fishnet2 net/solid',
     lacestockings: 'net/floralnet net/lace', meshleggings: 'tricot/solid tricot/mesh', paisleyflares: 'jersey/boho jersey/solid', satinshirt: 'silksatin/mintfront silksatin/mintback tulle/mintspray silksatin/mintdense',
     lasersuit: 'tricot/lasercut tricot/solid', catswim: 'tricot/yincats tricot/yincats2 tricot/solid', goldsuit: 'satinlycra/solid smoothfoil/solid', tutu: 'jersey/solid tricot/solid softtulle/solid',
     wingcorset: 'rainbowfoil/solid tricot/solid', halterdress: 'linen/solid linen/eyelet', racersuit: 'gloss/solid metallycra/solid tricot/solid', metalsuit: 'pearl/solid gloss/zebragrey foil/solid satinlycra/goldscroll satinlycra/goldscroll2', heartset: 'finerib/solid tricot/edgelace',

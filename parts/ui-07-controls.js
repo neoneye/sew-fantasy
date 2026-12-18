@@ -173,10 +173,10 @@ function uiGarment() {
   const ul = $('pieceList'); ul.innerHTML = '';
   for (const p of garment.pieces) if (p.spec.kind !== 'zip') { const li = document.createElement('li'); li.className = S.sel === p.id ? 'on' : ''; li.innerHTML = `<span>${p.name}</span><span>${Math.round(p.w)} × ${Math.round(p.h)} cm</span>`; li.onclick = () => select(S.sel === p.id ? null : p.id); ul.appendChild(li); }
   const ol = $('ops'); ol.innerHTML = '';
-  garment.ops.forEach((op, i) => { const li = document.createElement('li'), M = op.machine && SF.MACHINES[op.machine]; li.innerHTML = `<span class="num">${op.n}</span><span>${op.name}</span><span class="mc"><b>${M ? M.name : op.seam === 'button' && (op.bring || []).length && op.bring.every(id => !(garment.trims || []).some(t => t.id === id)) ? 'By hand' : 'Button press'}</b>${M ? ' · ' + M.stitch : ''}</span>`; li.onclick = () => { setOp(i, 0); S.playing = true; uiPlay(); }; ol.appendChild(li); });
+  garment.ops.forEach((op, i) => { const li = document.createElement('li'), M = op.machine && SF.MACHINES[op.machine]; li.innerHTML = `<span class="num">${op.n}</span><span>${op.name}</span><span class="mc"><b>${M ? M.name : op.hand || op.seam === 'button' && (op.bring || []).length && op.bring.every(id => !(garment.trims || []).some(t => t.id === id)) ? 'By hand' : 'Button press'}</b>${M ? ' · ' + M.stitch : ''}</span>`; li.onclick = () => { setOp(i, 0); S.playing = true; uiPlay(); }; ol.appendChild(li); });
   const kinds = [...new Set(garment.ops.map(o => o.machine && SF.MACHINES[o.machine].name).filter(Boolean))];
   const nP = garment.pieces.filter(p => p.spec.kind !== 'zip').length, nO = garment.ops.length, nK = kinds.length;
-  $('summary').innerHTML = `<b>${G.name}</b>: ${nP} cut ${nP === 1 ? 'piece' : 'pieces'}, ${nO} ${nO === 1 ? 'operation' : 'operations'} on ${nK} ${nK === 1 ? 'kind' : 'kinds'} of machine (${kinds.join(', ').toLowerCase()}).`;
+  $('summary').innerHTML = `<b>${G.name}</b>: ${nP} cut ${nP === 1 ? 'piece' : 'pieces'}, ${nO} ${nO === 1 ? 'operation' : 'operations'} ${nK ? `on ${nK} ${nK === 1 ? 'kind' : 'kinds'} of machine (${kinds.join(', ').toLowerCase()})` : 'worked by hand, on no machine'}.`;
   uiFabric(); uiOps();
 }
 function uiOps() {
