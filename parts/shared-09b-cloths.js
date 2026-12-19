@@ -197,6 +197,8 @@
     meshswirl: { name: 'Mesh insets (placement print)', place: true },
     cherries: { name: 'Cherries' },
     darkcherries: { name: 'Dark cherries, scattered' },
+    fadedroses: { name: 'Faded roses' },
+    beadswags: { name: 'Bead strands' },
     windowplaid: { name: 'Window plaid' },
     plaid70: { name: 'Seventies plaid' },
     slantbands: { name: 'Slanting colour bands (placement print)', place: true },

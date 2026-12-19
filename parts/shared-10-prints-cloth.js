@@ -70,6 +70,19 @@
   const FL = [];
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) FL.push({ x: (i + 0.2 + 0.6 * hash2(i, j, 5, 1)) / 4, y: (j + 0.2 + 0.6 * hash2(i, j, 5, 2)) / 4, r: 0.045 + 0.035 * hash2(i, j, 5, 3), rot: hash2(i, j, 5, 4) * TAU, c: Math.floor(hash2(i, j, 5, 5) * 3), leaf: hash2(i, j, 5, 6) * TAU });
   const FCOL = [[226, 93, 122], [244, 190, 80], [236, 232, 220]];
+  // Large roses and leaves in faded colours, their edges run together as in a watercolour.
+  const FROSE = [[0.3, 0.3, 0.25, 0.4], [0.79, 0.76, 0.17, 2.1]];
+  function fadedRosesAt(x, y, g) {
+    const cl = 0.5 + 0.25 * Math.sin(TAU * (x + 0.3 * Math.sin(TAU * y))) + 0.25 * Math.sin(TAU * (2 * y - x) + 1);
+    let col = mix(mix(g, [226, 232, 226], 0.5 * smooth(0.6, 0.1, cl)), [112, 134, 124], 0.4 * smooth(0.5, 0.95, cl));
+    for (const [fx, fy, r, rot] of FROSE) {
+      const dx = wrapD(x - fx), dy = wrapD(y - fy), d = Math.hypot(dx, dy); if (d > r * 2.4) continue;
+      for (const s of [0, 2.2, 4.1]) { const la = rot + s, lx = dx - Math.cos(la) * r * 1.25, ly = dy - Math.sin(la) * r * 1.25, u = lx * Math.cos(la) + ly * Math.sin(la), v = -lx * Math.sin(la) + ly * Math.cos(la), k2 = smooth(1, 0.35, Math.hypot(u / (r * 0.95), v / (r * 0.4))); if (k2 > 0) col = mix(col, mix([112, 134, 122], [150, 166, 150], 0.5 + 0.5 * Math.sin(40 * v / r)), 0.65 * k2); }
+      const a = Math.atan2(dy, dx), pr = r * (0.86 + 0.14 * Math.cos(5 * (a - rot))), k2 = smooth(pr, pr * 0.5, d);
+      if (k2 > 0) { const ring = 0.5 + 0.5 * Math.cos(d / r * 17 + 2 * (a - rot)); col = mix(col, mix(mix([190, 150, 130], [232, 214, 200], ring), [150, 112, 98], 0.55 * smooth(r * 0.45, 0, d)), 0.85 * k2); }
+    }
+    return col;
+  }
   function floralAt(x, y, ground) {
     let col = ground;
     for (const f of FL) {
@@ -563,6 +576,11 @@
       case 'eyelet': { const u = x * 16, v = y * 16, r = Math.floor(v), fx = u + (r & 1) * 0.5, d = Math.hypot(fx - Math.floor(fx) - 0.5, v - r - 0.5); return d < 0.3 ? SKIN : mix(g, [255, 255, 255], 0.5 * smooth(0.44, 0.31, d)); }   // punched holes (the skin shows through), each ringed with stitching
       case 'stripes': { /* + 0.5: the middle of a piece, and a centre seam the print is laid from, falls between two stripes, not on one */ const k = smooth(0.04, 0.07, Math.abs(wrapD(x * 16 + 0.5))); return mix(lum(g) > 0.6 ? [70, 100, 160] : [240, 238, 230], g, k); }
       case 'gingham': { const a = (x * 12 + 0.25) % 1 < 0.5 ? 1 : 0, b = (y * 12 + 0.25) % 1 < 0.5 ? 1 : 0; return mix([250, 250, 246], g, (a + b) / 2 * 0.92 + 0.04); }
+      case 'fadedroses': return fadedRosesAt(x, y, g);
+      // rows of small beads that droop across the cloth, two sets of them crossing, with a group of gold ones here and there
+      case 'beadswags': { const gold = (0.5 + 0.5 * Math.sin(TAU * (x + y + 0.2 * Math.sin(TAU * 2 * y)))) * (0.5 + 0.5 * Math.sin(TAU * (2 * y - x + 0.3 * Math.sin(TAU * x)) + 1.7)) > 0.7;
+        for (const [n, amp, ph] of [[46, 1.6, 0], [31, 2.6, 2.2]]) { const s = y * n + amp * Math.sin(TAU * x + ph) + 0.4 * amp * Math.sin(TAU * 2 * x + 1.3 * ph), f = Math.abs(s - Math.floor(s) - 0.5); if (f < 0.3) { const b = Math.abs(((x * 110) % 1) - 0.5) * 2, lit = smooth(0.75, 0, b) * smooth(0.3, 0.04, f); return mix(mix(gold ? [206, 164, 58] : mix(g, [150, 235, 220], 0.22), [6, 28, 26], 0.5 * smooth(0.45, 1, b)), [255, 255, 255], 0.38 * lit); } }
+        return mix(g, [4, 26, 25], 0.55); }
       case 'floral': return floralAt(x, y, g);
       case 'embroidery': return embroideryAt(x, y, g);
       case 'camo': return camoAt(x, y, g);
