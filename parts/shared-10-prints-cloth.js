@@ -83,6 +83,19 @@
     }
     return col;
   }
+  // Red roses, sharp-edged, each with a bud, three dark leaves and a sprig of small blue flowers, on the ground colour.
+  const RROSE = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) RROSE.push({ x: (i + 0.25 + 0.5 * hash2(i, j, 9, 1)) / 3, y: (j + 0.25 + 0.5 * hash2(i, j, 9, 2)) / 3, r: 0.05 + 0.022 * hash2(i, j, 9, 3), rot: hash2(i, j, 9, 4) * TAU });
+  function redRosesAt(x, y, g) {
+    let col = g;
+    const rose = (dx, dy, r, rot) => { const d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), pr = r * (0.9 + 0.1 * Math.cos(5 * (a - rot))), k = smooth(pr, pr * 0.9, d); if (k <= 0) return; const ring = 0.5 + 0.5 * Math.cos(d / r * 15 + 2 * (a - rot)); col = mix(col, mix(mix([150, 14, 34], [226, 52, 70], ring), [104, 8, 26], 0.6 * smooth(r * 0.35, 0, d)), k); };
+    for (const f of RROSE) {
+      const dx = wrapD(x - f.x), dy = wrapD(y - f.y), r = f.r; if (Math.hypot(dx, dy) > r * 3.6) continue;
+      for (let k = 0; k < 5; k++) { const la = f.rot + 1.05 + 0.12 * Math.sin(2 * k), t = r * (1.45 + 0.42 * k), sd = (k % 2 ? 1 : -1) * r * 0.2, px = Math.cos(la) * t - Math.sin(la) * sd, py = Math.sin(la) * t + Math.cos(la) * sd, e = Math.hypot(dx - px, dy - py), m = smooth(r * 0.24, r * 0.19, e); if (m > 0) col = mix(col, mix([62, 104, 196], [196, 214, 246], smooth(r * 0.1, 0, e)), m); }
+      for (const s of [0, 2.3, 4.2]) { const la = f.rot + s, lx = dx - Math.cos(la) * r * 1.3, ly = dy - Math.sin(la) * r * 1.3, u = lx * Math.cos(la) + ly * Math.sin(la), v = -lx * Math.sin(la) + ly * Math.cos(la), m = smooth(1, 0.88, Math.hypot(u / (r * 0.85), v / (r * 0.36))); if (m > 0) col = mix(col, mix([30, 84, 52], [86, 142, 92], smooth(r * 0.06, 0, Math.abs(v))), m); }
+      rose(dx - Math.cos(f.rot + 3.3) * r * 1.35, dy - Math.sin(f.rot + 3.3) * r * 1.35, r * 0.55, f.rot + 1); rose(dx, dy, r, f.rot);
+    }
+    return col;
+  }
   function floralAt(x, y, ground) {
     let col = ground;
     for (const f of FL) {
@@ -577,6 +590,7 @@
       case 'stripes': { /* + 0.5: the middle of a piece, and a centre seam the print is laid from, falls between two stripes, not on one */ const k = smooth(0.04, 0.07, Math.abs(wrapD(x * 16 + 0.5))); return mix(lum(g) > 0.6 ? [70, 100, 160] : [240, 238, 230], g, k); }
       case 'gingham': { const a = (x * 12 + 0.25) % 1 < 0.5 ? 1 : 0, b = (y * 12 + 0.25) % 1 < 0.5 ? 1 : 0; return mix([250, 250, 246], g, (a + b) / 2 * 0.92 + 0.04); }
       case 'fadedroses': return fadedRosesAt(x, y, g);
+      case 'redroses': return redRosesAt(x, y, g);
       // rows of small beads that droop across the cloth, two sets of them crossing, with a group of gold ones here and there
       case 'beadswags': { const gold = (0.5 + 0.5 * Math.sin(TAU * (x + y + 0.2 * Math.sin(TAU * 2 * y)))) * (0.5 + 0.5 * Math.sin(TAU * (2 * y - x + 0.3 * Math.sin(TAU * x)) + 1.7)) > 0.7;
         for (const [n, amp, ph] of [[46, 1.6, 0], [31, 2.6, 2.2]]) { const s = y * n + amp * Math.sin(TAU * x + ph) + 0.4 * amp * Math.sin(TAU * 2 * x + 1.3 * ph), f = Math.abs(s - Math.floor(s) - 0.5); if (f < 0.3) { const b = Math.abs(((x * 110) % 1) - 0.5) * 2, lit = smooth(0.75, 0, b) * smooth(0.3, 0.04, f); return mix(mix(gold ? [206, 164, 58] : mix(g, [150, 235, 220], 0.22), [6, 28, 26], 0.5 * smooth(0.45, 1, b)), [255, 255, 255], 0.38 * lit); } }

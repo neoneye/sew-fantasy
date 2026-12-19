@@ -198,6 +198,7 @@
     cherries: { name: 'Cherries' },
     darkcherries: { name: 'Dark cherries, scattered' },
     fadedroses: { name: 'Faded roses' },
+    redroses: { name: 'Red roses' },
     beadswags: { name: 'Bead strands' },
     windowplaid: { name: 'Window plaid' },
     plaid70: { name: 'Seventies plaid' },
