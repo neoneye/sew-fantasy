@@ -94,8 +94,8 @@
   }
 
   // A playsuit of straps, in a firm white stretch cloth: low shorts, a strapless bandeau, a collar round the neck, and bands
-  // between them. One strap runs down the centre front from the collar to the shorts and one down the centre back; across
-  // them lie two straps that cross on the chest, each from one side of the bandeau up to the collar on the other side of
+  // between them. One strap runs down the centre front from the collar to the shorts; the back has none. Across
+  // it lie two straps that cross on the chest, each from one side of the bandeau up to the collar on the other side of
   // the neck, and a band round the waist. The waistband of the shorts is joined to them in the middle only, front and back: at the sides
   // there is a slit between the two.
   function strapplaysuit(body, fit) {
@@ -113,12 +113,11 @@
     const yc0 = y.neck - 1.2, yc1 = yc0 + fit.collar, ns = SF.makeShell(body, { ease: 0.8, loose: 0 }), yN = y.neck + 0.6, cN = lerp3(ns(0, yN), ns(PI, yN), 0.5);
     const cs = (th, q) => { const P = ns(th, Math.max(q, yN)), k = 1 + 0.16 * smooth(yN, yc0, q); return [cN[0] + (P[0] - cN[0]) * k, q, cN[2] + (P[2] - cN[2]) * k]; };
     pieces.push(ring('collar', 'Collar', yc0, yc1, 5, torsoChart(cs), { nu: 44, layer: 1 }));
-    // the straps down the centre front and the centre back, over all of these
+    // the strap down the centre front, over all of these (the back has none: the bands and the bandeau go round it on their own)
     // They lie on the body itself; only over the bandeau do they span from breast to breast as it does
     const plain = SF.makeShell(body, { ease: 0.4, loose: 0 }), kS = q => smooth(yB1 + 5, yB1 + 0.5, q) * smooth(yB0 - 5, yB0 - 0.5, q), ss = (th, q) => lerp3(plain(th, q), shell(th, q), kS(q)), sc = torsoChart(ss);
-    const aF = q => angX(ss, q, w / 2), aB = q => angOut(ss, q, w / 2, true), q0 = yBT - 0.6, q1 = yc0 + 0.6;
-    pieces.push({ id: 'stripF', name: 'Centre front strap', chart: sc, grain: 0, nu: 6, nv: 110, layer: 0.9, B: lin([-aF(q0), q0], [aF(q0), q0]), T: lin([-aF(q1), q1], [aF(q1), q1]), L: mir(fnq(aF, q0, q1)), R: fnq(aF, q0, q1), segs: sg4 },
-      { id: 'stripB', name: 'Centre back strap', chart: sc, grain: PI, nu: 6, nv: 110, layer: 0.9, B: lin([PI - aB(q0), q0], [PI + aB(q0), q0]), T: lin([PI - aB(q1), q1], [PI + aB(q1), q1]), L: fnq(q => PI - aB(q), q0, q1), R: fnq(q => PI + aB(q), q0, q1), segs: sg4 });
+    const aF = q => angX(ss, q, w / 2), q0 = yBT - 0.6, q1 = yc0 + 0.6;
+    pieces.push({ id: 'stripF', name: 'Centre front strap', chart: sc, grain: 0, nu: 6, nv: 110, layer: 0.9, B: lin([-aF(q0), q0], [aF(q0), q0]), T: lin([-aF(q1), q1], [aF(q1), q1]), L: mir(fnq(aF, q0, q1)), R: fnq(aF, q0, q1), segs: sg4 });
     // two straps that cross on the chest: each from the top of the bandeau on one side up over the centre strap to the collar on the other side
     // Their edges are placed as seen from in front, so they keep their width where the chest slopes back towards the neck
     const xD = (body.M.bustDist ?? 18) / 2 + fit.out, qB = yB1 - 0.8, qD = yc0 + 0.5, hx = 0.85 * w / 2 * Math.hypot(1, (xD + fit.neck) / (qD - qB)), A = (x, q) => Math.sign(x) * angX(ss, q, Math.abs(x));
@@ -127,7 +126,7 @@
     const ops = [...G.ops.map(o => /waistband/.test(o.name) ? { ...o, name: 'Sew the hip band on at the centre front and back', note: 'The hip band is a doubled strip of the cloth, joined into a ring. The top of the shorts is cut down by the depth of the slit from a little way out of the middle, front and back, round the sides; it is sewn to the band in the middle only, and the cut-down edge is turned in and coverstitched.' } : o),
       { name: 'Make the bandeau', machine: 'overlock4', seam: 'superimposed', bring: ['bandeau'], joins: [J('bandeau.l', 'bandeau.r')], stitch: [{ e: 'bandeau.t', in: 1, rows: 2 }, { e: 'bandeau.b', in: 1, rows: 2 }], note: 'A tube of the doubled cloth with a seam at the centre back. A narrow elastic is caught in each edge as it is turned in and coverstitched; clear silicone tape inside the top edge keeps it up.' },
       { name: 'Close the bands into rings', machine: 'overlock4', seam: 'superimposed', bring: ['waist', 'collar'], joins: [J('waist.l', 'waist.r')], caught: ['collar.l', 'collar.r', ...['waist', 'collar'].flatMap(i => [i + '.t', i + '.b'])], note: 'Every band is a strip of the cloth folded double and sewn into a tube, with its seam turned to the inside, so its edges are folds and need no hem. The waist band is closed at the centre back. The collar closes at the nape with two hooks and eyes.' },
-      { name: 'Sew on the centre straps', machine: 'lock', seam: 'topstitch', lay: true, bring: ['stripF', 'stripB'], stitch: ['stripF', 'stripB'].flatMap(i => [{ e: i + '.b', in: 0.3 }, { e: i + '.t', in: 0.3 }]), caught: ['stripF.l', 'stripF.r', 'stripB.l', 'stripB.r'], note: 'One strap down the front and one down the back, from the collar to the hip band. Each is laid over the bands and the bandeau and stitched to them in a square where it crosses: these stitched squares are all that holds the playsuit together.' },
+      { name: 'Sew on the centre strap', machine: 'lock', seam: 'topstitch', lay: true, bring: ['stripF'], stitch: [{ e: 'stripF.b', in: 0.3 }, { e: 'stripF.t', in: 0.3 }], caught: ['stripF.l', 'stripF.r'], note: 'One strap down the front, from the collar to the hip band. It is laid over the waist band and the bandeau and stitched to them in a square where it crosses: these stitched squares are all that holds the playsuit together. The back has no strap; the bands and the bandeau go round it on their own.' },
       { name: 'Sew on the crossing straps', machine: 'lock', seam: 'topstitch', lay: true, bring: ['diagL', 'diagR'], stitch: LR(s => [{ e: `diag${s}.b`, in: 0.3 }, { e: `diag${s}.t`, in: 0.3 }]), caught: LR(s => [`diag${s}.l`, `diag${s}.r`]), note: 'Two straps cross on the chest: each runs from the top edge of the bandeau on one side, up over the centre strap, to the foot of the collar on the other side of the neck. They are stitched to the bandeau, to the collar, and to the centre strap and each other where they cross.' }];
     return { pieces, trims: G.trims, ops, legs: G.legs };
   }
