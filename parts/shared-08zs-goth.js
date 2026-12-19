@@ -83,3 +83,38 @@
     ];
     return { pieces, trims, ops };
   }
+
+  // Cropped tank top: a wide scoop neck in front, a deeper one behind, wide straps cut in one with the body, a hem that ends under the bust and is bound in
+  // a paler cloth. At each bust point two eyelets are set side by side, and a half ring of metal goes in at one and out at the other.
+  function ringtank(body, fit) {
+    const y = body.y, H = PI / 2, shell = SF.makeShell(body, { ease: 0.4, loose: 0, soft: true }), tc = torsoChart(shell), wide = q => shell(H, q)[0], METAL = '#d3d6dc', PALE = { cloth: 'jersey', print: 'solid', colour: '#ece6ee' };
+    const yHem = Math.min(y.under - 0.5, y.waist + fit.crop), yU = y.armpit - 3, xs = wide(y.shoulder), xOut = Math.min(0.74 * xs, xs - 1.6), xIn = Math.max(wide(y.neck) + 0.5, xOut - fit.strap);
+    const atX = x => { let lo = y.shoulder - 1, hi = y.neck + 0.6; for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (wide(m) > x) lo = m; else hi = m; } return (lo + hi) / 2; }, qO = atX(xOut), qI = atX(xIn);   // the heights at which the strap's two edges cross the shoulder line
+    // the armhole, seen from in front: in from the underarm, hollow, and straight up to the shoulder
+    const xA = (q, k) => { const t = frac(q, yU, qO); return lerp(wide(yU), xOut, Math.pow(Math.sin(H * Math.min(1, t * 1.15)), k)); }, aA = (q, back) => q <= yU || q >= qO ? H : angOut(shell, q, Math.min(xA(q, back ? 1.4 : 1.25), wide(q)), back);
+    const side = back => stretches([[yU - yHem, s => [H, lerp(yHem, yU, s)]], [qO - yU, s => { const q = lerp(yU, qO, 1 - Math.pow(1 - s, 2)); return [aA(q, back), q]; }]], 80);   /* the edge turns on to the top of the shoulder in its last centimetre, so the steps are made short there */
+    // the neck: straight down the inside of the strap, then round to the middle. (The shoulder seam is the top edge of each half: with the
+    // top drawn to a point at the neck, the mesh ran along the shoulder and hung out over the armhole.)
+    const inner = (back, drop) => { const d = Math.min(drop, qI - yHem - 5), qC = qI - d, neck = s0 => { const s = 1 - Math.pow(1 - s0, 2.4), x = xIn * Math.pow(Math.sin(H * s), 0.62), q = qI - d * Math.pow(Math.cos(H * s), 0.8); return [s0 >= 1 ? H : angOut(shell, q, x, back), q]; }; return stretches([[qC - yHem, s => [0, lerp(yHem, qC, s)]], [d + xIn, neck]], 80); };
+    const pieces = [], LR = f => ['L', 'R'].flatMap(f), yNF = qI - Math.min(fit.neck, qI - yHem - 5);
+    for (const [id, name, back, drop] of [['front', 'Front', false, fit.neck], ['back', 'Back', true, fit.back]]) { const O = side(back), I = inner(back, drop);
+      for (const s of ['L', 'R']) pieces.push({ chart: tc, ...place(s, back, { nu: 24, nv: 80, inn: I.f, out: O.f, B: lin([0, yHem], [H, yHem]), T: lin([H, qI], [H, qO]), edges: { cf: ['in', 0, I.at[1]], neck: ['in', I.at[1], 1], side: ['out', 0, O.at[1]], arm: ['out', O.at[1], 1], sh: ['T', 0, 1], hem: ['B', 0, 1] } }), id: id + s, name: `${name}, ${s === 'L' ? 'left' : 'right'}` }); }
+    const b0 = yHem - 0.3, b1 = yHem + 0.35;
+    pieces.push({ id: 'bind', name: 'Hem binding', chart: tc, grain: PI, nu: 48, nv: 2, layer: 0.5, rot: true, fab: PALE, B: lin([0, b0], [TAU, b0]), T: lin([0, b1], [TAU, b1]), L: lin([0, b0], [0, b1]), R: lin([TAU, b0], [TAU, b1]), segs: { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] } });
+    // the half rings: each stands in two eyelets set side by side, and leans down against the cloth
+    const trims = [], metal = [], r = fit.ring / 2, yR = Math.min(y.bust, yNF - 2.5), aR = angX(shell, yR, (body.M.bustDist ?? 18) / 2), sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    for (const sgn of [1, -1]) { const s = sgn > 0 ? 'L' : 'R', th = sgn * aR, P = shell(th, yR), t = norm(sub(shell(th + 0.03, yR), shell(th - 0.03, yR))), up = norm(sub(shell(th, yR + 0.4), shell(th, yR - 0.4))), n = norm(cross(t, up)), lean = 0.6;
+      const d = norm([up[0] * Math.cos(lean) + n[0] * Math.sin(lean), up[1] * Math.cos(lean) + n[1] * Math.sin(lean), up[2] * Math.cos(lean) + n[2] * Math.sin(lean)]), ax = norm(cross(d, t)), at = k => [P[0] + t[0] * k + n[0] * 0.12, P[1] + t[1] * k + n[1] * 0.12, P[2] + t[2] * k + n[2] * 0.12];
+      trims.push({ id: 'ring' + s, type: 'button', host: 'front' + s, pos: at(0), n: ax, r, style: 'ring', colour: METAL });
+      for (const k of [1, -1]) { const Q = at(k * r * 0.86), id = `eye${s}${k > 0 ? 'a' : 'b'}`; trims.push({ ...button(id, 'front' + s, [Q[0] - n[0] * 0.3, Q[1] - n[1] * 0.3, Q[2] - n[2] * 0.3], n, Math.max(0.24, r * 0.3), 'ring'), colour: METAL }); metal.push(id); }
+      metal.push('ring' + s); }
+    const ops = [
+      { name: 'Join the halves', machine: 'overlock4', seam: 'superimposed', bring: ['frontL', 'frontR', 'backL', 'backR'], joins: [J('frontL.cf', 'frontR.cf'), J('backL.cf', 'backR.cf')], stitch: [], note: 'The photo shows a front and a back cut in one. Each is drafted in two halves here, and the seam is not drawn.' },
+      { name: 'Shoulder seams', machine: 'overlock4', seam: 'superimposed', joins: LR(s => [J(`front${s}.sh`, `back${s}.sh`, 0.4)]), note: 'The wide straps are part of the front and the back, and meet in a short seam on top of the shoulder. A strip of clear elastic is caught in, so that the seam does not stretch out.' },
+      { name: 'Side seams', machine: 'overlock4', seam: 'superimposed', joins: LR(s => [J(`front${s}.side`, `back${s}.side`, 0.4)]), note: 'The top is cut close and stretches, so the seams are four-thread overlock, whose looped threads stretch with the cloth.' },
+      { name: 'Turn the neck and the armholes', machine: 'cover', seam: 'hem', stitch: LR(s => ['front', 'back'].flatMap(p => [{ e: `${p}${s}.neck`, in: 0.5 }, { e: `${p}${s}.arm`, in: 0.5 }])), note: 'The edges are turned under once and coverstitched, the cloth stretched a little as it goes through so that the edge lies close to the body.' },
+      { name: 'Bind the hem', machine: 'cover', seam: 'hem', bring: ['bind'], caught: [...LR(s => [`front${s}.hem`, `back${s}.hem`]), 'bind.b', 'bind.l', 'bind.r'], stitch: [{ e: 'bind.t', in: 0.15 }], note: 'A narrow strip of a paler cloth is folded over the raw hem and stitched, so that a thin line of it shows all the way round under the bust.' },
+      { name: 'Set the eyelets and the rings', machine: null, seam: 'button', bring: metal, note: 'Two small eyelets are pressed in side by side over each bust point. A half ring of round wire goes in at one and out at the other; a ball screwed on each end inside the top keeps it from coming out.' },
+    ];
+    return { pieces, trims, ops };
+  }
