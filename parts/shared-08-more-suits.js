@@ -78,6 +78,48 @@
     return { pieces, trims: [], ops, legs: low.legs };
   }
 
+  // Halter catsuit with a bare back: low-rise leggings, and a front of two triangles that tie behind the neck, plunge to the waist
+  // and narrow under the bust to one strip down the centre front, which is sewn to the top of the leggings. A string from the outer
+  // corner of each triangle ties across the back. The back seam of the leggings is gathered with elastic.
+  function halterplaysuit(body, fit) {
+    const y = body.y, H = PI / 2, K = body.M.chest / 92, { shell, chart: tc } = swimChart(body), LR = f => ['L', 'R'].flatMap(f);
+    const low = trousers(body, { length: fit.length, rise: fit.rise, ease: 0.4 }, { knit: true, low: true, close: true, long: true, scrunch: true });
+    const lowOps = low.ops.filter(q => !/waistband/.test(q.name)), yW = low.pieces.find(p => p.id === 'frontL').T(0)[1];
+    const yV = Math.min(yW + fit.strip, y.under - 2), yC = y.under + 1.5, yTp = lerp(y.armpit, y.shoulder, 0.9), xi = body.neckR * 0.95, tI = angX(shell, yTp, xi), tO = angX(shell, yTp, xi + 1.6);
+    // how far out from the middle: the strip, the edge under the cup out to its corner, the edge beside the arm; and the neckline
+    const xS = q => lerp(fit.width / 2 + 1, fit.width / 2, frac(q, yW, yV)) * K, xC = 0.93 * shell(H, yC)[0];
+    const xOut = q => q <= yV ? xS(q) : q <= yC ? lerp(xS(yV), xC, Math.pow(frac(q, yV, yC), 1.8)) : lerp(xC, xi + 1.6, Math.pow(frac(q, yC, yTp), 0.9)), xIn = q => q <= yV ? 0 : xi * frac(q, yV, yTp);
+    const aO = q => q >= yTp ? tO : angX(shell, q, xOut(q)), aI = q => q <= yV ? 0 : q >= yTp ? tI : Math.min(angX(shell, q, xIn(q)), aO(q) - 0.02), outer = fnq(aO, yW, yTp), inner = fnq(aI, yW, yTp), fV = frac(yV, yW, yTp), fC = frac(yC, yW, yTp);
+    // the elastic in the back seam draws the cloth up into short level folds, deepest at the seam and gone a hand's width from it
+    const gather = (p, q) => { const d = (1 - p) / 0.075, t = yW - q; return t < 0.6 || t > fit.ruche || d > 2.4 ? 0 : 0.34 * Math.sin(2.7 * q + 1.1 * Math.sin(26 * (1 - p))) * Math.exp(-d * d) * smooth(0.6, 2.5, t) * smooth(fit.ruche, fit.ruche * 0.6, t); };
+    const pieces = low.pieces.filter(p => p.id !== 'band').map(p => {   // only the middle of each front leg's top is sewn to the strip; the rest of it is the top edge of the leggings
+      if (/^back[LR]$/.test(p.id)) return { ...p, chart: limbFolds(p.chart, gather) };
+      if (!/^front[LR]$/.test(p.id)) return p; let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2, c = p.T(m); if (Math.abs((p.chart.f0 || p.chart.f)(c[0], c[1])[0]) < xS(yW)) lo = m; else hi = m; }
+      return { ...p, segs: { ...p.segs, waistMid: ['T', 0, lo], waistSide: ['T', lo, 1] } }; });
+    pieces.push({ id: 'bodL', name: 'Halter front, left', chart: tc, grain: 0.3, nu: 18, nv: 64, B: lin([0, yW], [aO(yW), yW]), T: lin([tI, yTp], [tO, yTp]), L: inner, R: outer, segs: { cf: ['L', 0, fV], neck: ['L', fV, 1], strip: ['R', 0, fV], under: ['R', fV, fC], arm: ['R', fC, 1], waist: ['B', 0, 1], top: ['T', 0, 1] } });
+    pieces.push({ id: 'bodR', name: 'Halter front, right', chart: tc, grain: -0.3, nu: 18, nv: 64, B: lin([-aO(yW), yW], [0, yW]), T: lin([-tO, yTp], [-tI, yTp]), L: mir(outer), R: mir(inner), segs: { cf: ['R', 0, fV], neck: ['R', fV, 1], strip: ['L', 0, fV], under: ['L', fV, fC], arm: ['L', fC, 1], waist: ['B', 0, 1], top: ['T', 0, 1] } });
+    const ties = [], on = (th, q, d) => { const P = shell(th, q), n = outOf(P); return [P[0] + n[0] * d, P[1], P[2] + n[2] * d]; };
+    for (const sgn of [1, -1]) { const s = sgn > 0 ? 'L' : 'R', sn = sgn > 0 ? 'left' : 'right';
+      // the neck string: round its side of the neck to the nape, one loop of the bow, and an end that hangs down
+      const path = haltPath(body, shell, sgn, (tI + tO) / 2, yTp), N = path[path.length - 1], zN = N[2];
+      path.push([N[0] + sgn * 2.6, N[1] + 1.3, zN - 1], [N[0] + sgn * 5, N[1] + 0.5, zN - 1.2], [N[0] + sgn * 2.7, N[1] - 0.7, zN - 1.2], [N[0] + sgn * 0.4, N[1] - 0.3, zN - 1.4], [N[0] + sgn * 1.3, N[1] - 6, zN - 1.1], [N[0] + sgn * 1.9, N[1] - fit.tie, zN - 0.9]);
+      pieces.push({ id: 'tie' + s, name: `Neck string, ${sn}`, ribbon: true, width: 0.7, nv: 70, small: true, path, out: P => P[2] < zN - 0.8 ? [0, 0, -1] : [P[0], 0, P[2]] }); ties.push('tie' + s);
+      // the back string: from the corner of the cup round under the arm to the middle of the back, and the same bow
+      const tC = angX(shell, yC, xC), bk = [], qB = yC - 1.5; for (let i = 0; i <= 18; i++) { const t = i / 18; bk.push(on(sgn * lerp(tC, PI - 0.05, t), lerp(yC - 0.2, qB, smooth(0, 0.6, t)), 0.3)); }
+      const M = bk[bk.length - 1], zM = M[2] - 0.5; bk.push([sgn * 2.8, M[1] + 1.2, zM - 0.4], [sgn * 5.4, M[1] + 0.3, zM - 0.6], [sgn * 2.9, M[1] - 0.8, zM - 0.6], [sgn * 0.4, M[1] - 0.3, zM - 0.8]);
+      for (const [dx, dq] of [[1.2, 0.3], [1.8, 0.65], [2.2, 1]]) { const q = M[1] - dq * fit.tie; bk.push([sgn * dx, q, Math.min(zM, shell(PI, Math.max(q, y.hip))[2] - 0.5) - 0.5]); }
+      pieces.push({ id: 'string' + s, name: `Back string, ${sn}`, ribbon: true, width: 0.7, nv: 90, small: true, path: bk, out: P => Math.abs(P[0]) < 6 && P[2] < 0 ? [0, 0, -1] : norm([P[0], 0, P[2]]) }); ties.push('string' + s); }
+    const edge = LR(s => [`bod${s}.neck`, `bod${s}.strip`, `bod${s}.under`, `bod${s}.arm`, `front${s}.waistSide`, `back${s}.top`]);
+    const ops = [
+      { name: 'Centre front seam of the halter', machine: 'overlock4', seam: 'superimposed', bring: ['bodL', 'bodR'], joins: [J('bodL.cf', 'bodR.cf')], note: 'The two halves of the front are joined from the leggings up to the point of the V. Coated cloth is fed with a roller or Teflon foot, and nothing is pinned: every hole stays.' },
+      ...lowOps,
+      { name: 'Sew the halter to the leggings', machine: 'overlock4', seam: 'superimposed', joins: [J('bodL.waist', 'frontL.waistMid', 0.2), J('bodR.waist', 'frontR.waistMid', 0.2)], note: 'Only the narrow strip at the centre front joins the two. On each side of it the top of the leggings runs free round the hips to the back, and the waist is bare.' },
+      { name: 'Turn the edges over elastic', machine: 'cover', seam: 'hem', stitch: edge.map(e => ({ e, in: 0.6 })), note: 'Every free edge is turned once over narrow clear elastic and coverstitched: the plunging neckline, the edges under the cups and beside the arms, and the top of the leggings. The elastic is cut a little short, so the edges lie against the skin.' },
+      { name: 'Attach the strings', machine: 'bartack', seam: 'bartack', bring: ties, caught: ['bodL.top', 'bodR.top'], tacks: ties.map(i => [i, 0.5, 0.02]), note: 'Four narrow tubes of the cloth, turned and bartacked on: one at the top of each triangle, tied behind the neck, and one at its outer corner, tied across the back. With no back above the hips, the two bows hold the whole front in place.' },
+    ];
+    return { pieces, trims: [], ops, legs: low.legs };
+  }
+
   // Tailored jumpsuit: a fitted long-sleeved bodice with a pointed collar and wide straight legs, joined at the
   // waist under a belt, with a zip down the centre front from the neckline to the hip.
   function tailoredsuit(body, fit, o = {}) {   // o.plain: a work coverall, with no belt; o.revers: the front opens in a V fit.neck deep, with revers and a large pointed collar (fit.collar, fit.revers)
