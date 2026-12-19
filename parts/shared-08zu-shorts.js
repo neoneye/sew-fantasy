@@ -93,23 +93,22 @@
     return { pieces, trims: G.trims, ops, legs: G.legs };
   }
 
-  // A playsuit of straps, in a firm white stretch cloth: low shorts, a strapless bandeau, a collar round the neck, and bands
-  // between them. One strap runs down the centre front from the collar to the shorts; the back has none. Across
-  // it lies a band round the waist. The waistband of the shorts is joined to them in the middle only, front and back: at the sides
-  // there is a slit between the two.
+  // A playsuit of straps, in a firm white stretch cloth: low shorts, a narrow bandeau over the bust that leaves the
+  // underbust bare, a band of the same height round the waist, and a collar round the neck. One strap runs down the
+  // centre front from the collar to the shorts; the back has none. The shorts have no waistband: their top is turned in.
   function strapplaysuit(body, fit) {
     const y = body.y, H = PI / 2, w = fit.strap, E = PI - 0.004, LR = f => ['L', 'R'].flatMap(f);
-    const G = trousers(body, { length: fit.length, cut: fit.cut, rise: fit.rise, ease: 0.4 }, { knit: true, high: true, close: true, bandH: w }), get = id => G.pieces.find(p => p.id === id);
-    const band = get('band'), yTop = band.B(0.5)[1] + 0.4, yBT = band.T(0)[1], slit = p => fit.slit * smooth(0.13, 0.21, p) * smooth(0.87, 0.79, p);
-    for (const s of ['L', 'R']) { const fr = get('front' + s), bk = get('back' + s); Object.assign(fr, { T: u => [0.5 * u, yTop - slit(0.5 * u)], R: lin([0.5, fr.R(0)[1]], [0.5, yTop - fit.slit]) }); Object.assign(bk, { T: u => [0.5 + 0.5 * u, yTop - slit(0.5 + 0.5 * u)], L: lin([0.5, bk.L(0)[1]], [0.5, yTop - fit.slit]) }); }
-    band.name = 'Hip band';
-    const shell = SF.makeShell(body, { ease: 0.35, loose: 0, soft: true }), tc = torsoChart(shell), pieces = [...G.pieces], sg4 = { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] };
+    const G = trousers(body, { length: fit.length, cut: fit.cut, rise: fit.rise, ease: 0.4 }, { knit: true, high: true, close: true, bandH: 3.4 }), get = id => G.pieces.find(p => p.id === id);
+    const yBT = get('band').B(0.5)[1] + 0.4;
+    G.pieces.splice(G.pieces.indexOf(get('band')), 1);
+    const shell = SF.makeShell(body, { ease: 0.35, loose: 0, soft: true }), tc = torsoChart(shell), pieces = [...G.pieces], hB = fit.band, sg4 = { b: ['B', 0, 1], t: ['T', 0, 1], l: ['L', 0, 1], r: ['R', 0, 1] };
     const ring = (id, name, q0, q1, nv, chart = tc, more = {}) => ({ id, name, chart, grain: 0, nu: 84, nv, layer: 0.3, rot: true, B: lin([-E, q0], [E, q0]), T: lin([-E, q1], [E, q1]), L: lin([-E, q0], [-E, q1]), R: lin([E, q0], [E, q1]), segs: sg4, ...more });
     // the bandeau and the band round the waist
-    const yB0 = y.under - 1.5, yB1 = Math.min(y.bust + fit.top, y.armpit - 1), yM = (yB0 + yBT) / 2 + 0.5;
+    // the bandeau ends above the fold under the bust; the waist band is as high as it is, halfway between it and the shorts
+    const yB1 = Math.min(y.bust + fit.top, y.armpit - 1), yB0 = yB1 - hB, yM = (yB0 + yBT) / 2;
     // their seams are at the centre front, where the strap covers them: the back has no seam
     const atFront = p => { const a = 0.004, b = TAU - 0.004, q0 = p.B(0)[1], q1 = p.T(0)[1]; return { ...p, grain: PI, B: lin([a, q0], [b, q0]), T: lin([a, q1], [b, q1]), L: lin([a, q0], [a, q1]), R: lin([b, q0], [b, q1]) }; };
-    pieces.push({ ...atFront(ring('bandeau', 'Bandeau', yB0, yB1, 22)), rot: false }, atFront(ring('waist', 'Waist band', yM - w / 2, yM + w / 2, 5)));
+    pieces.push({ ...atFront(ring('bandeau', 'Bandeau', yB0, yB1, 22)), rot: false }, atFront(ring('waist', 'Waist band', yM - hB / 2, yM + hB / 2, 10)));
     // the collar: a straight band round the neck (as on the laced halter)
     const yc0 = y.neck - 1.2, yc1 = yc0 + fit.collar, ns = SF.makeShell(body, { ease: 0.8, loose: 0 }), yN = y.neck + 0.6, cN = lerp3(ns(0, yN), ns(PI, yN), 0.5);
     const cs = (th, q) => { const P = ns(th, Math.max(q, yN)), k = 1 + 0.16 * smooth(yN, yc0, q); return [cN[0] + (P[0] - cN[0]) * k, q, cN[2] + (P[2] - cN[2]) * k]; };
@@ -119,10 +118,10 @@
     const plain = SF.makeShell(body, { ease: 0.4, loose: 0 }), kS = q => smooth(yB1 + 5, yB1 + 0.5, q) * smooth(yB0 - 5, yB0 - 0.5, q), ss = (th, q) => lerp3(plain(th, q), shell(th, q), kS(q)), sc = torsoChart(ss);
     const aF = q => angX(ss, q, w / 2), q0 = yBT - 0.6, q1 = yc0 + 0.6;
     pieces.push({ id: 'stripF', name: 'Centre front strap', chart: sc, grain: 0, nu: 6, nv: 110, layer: 0.9, B: lin([-aF(q0), q0], [aF(q0), q0]), T: lin([-aF(q1), q1], [aF(q1), q1]), L: mir(fnq(aF, q0, q1)), R: fnq(aF, q0, q1), segs: sg4 });
-    const ops = [...G.ops.map(o => /waistband/.test(o.name) ? { ...o, name: 'Sew the hip band on at the centre front and back', note: 'The hip band is a doubled strip of the cloth, joined into a ring. The top of the shorts is cut down by the depth of the slit from a little way out of the middle, front and back, round the sides; it is sewn to the band in the middle only, and the cut-down edge is turned in and coverstitched.' } : o),
+    const ops = [...G.ops.map(o => /waistband/.test(o.name) ? { name: 'Hem the top of the shorts', machine: 'cover', seam: 'hem', stitch: LR(s => [{ e: `front${s}.waist`, in: 1, rows: 2 }, { e: `back${s}.top`, in: 1, rows: 2 }]), note: 'The shorts have no waistband. A narrow elastic is laid inside the top edge, which is turned in over it and coverstitched.' } : o),
       { name: 'Make the bandeau', machine: 'overlock4', seam: 'superimposed', bring: ['bandeau'], joins: [J('bandeau.l', 'bandeau.r')], stitch: [{ e: 'bandeau.t', in: 1, rows: 2 }, { e: 'bandeau.b', in: 1, rows: 2 }], note: 'A tube of the doubled cloth with a seam at the centre front, where the centre strap will cover it; the back has no seam. A narrow elastic is caught in each edge as it is turned in and coverstitched; clear silicone tape inside the top edge keeps it up.' },
       { name: 'Close the bands into rings', machine: 'overlock4', seam: 'superimposed', bring: ['waist', 'collar'], joins: [J('waist.l', 'waist.r')], caught: ['collar.l', 'collar.r', ...['waist', 'collar'].flatMap(i => [i + '.t', i + '.b'])], note: 'Every band is a strip of the cloth folded double and sewn into a tube, with its seam turned to the inside, so its edges are folds and need no hem. The waist band is closed at the centre front, under the centre strap. The collar closes at the nape with two hooks and eyes.' },
-      { name: 'Sew on the centre strap', machine: 'lock', seam: 'topstitch', lay: true, bring: ['stripF'], stitch: [{ e: 'stripF.b', in: 0.3 }, { e: 'stripF.t', in: 0.3 }], caught: ['stripF.l', 'stripF.r'], note: 'One strap down the front, from the collar to the hip band. It is laid over the waist band and the bandeau and stitched to them in a square where it crosses: these stitched squares are all that holds the playsuit together. The back has no strap; the bands and the bandeau go round it on their own.' }];
+      { name: 'Sew on the centre strap', machine: 'lock', seam: 'topstitch', lay: true, bring: ['stripF'], stitch: [{ e: 'stripF.b', in: 0.3 }, { e: 'stripF.t', in: 0.3 }], caught: ['stripF.l', 'stripF.r'], note: 'One strap down the front, from the collar to the top of the shorts. It is laid over the waist band and the bandeau and stitched to them in a square where it crosses: these stitched squares are all that holds the playsuit together. The back has no strap; the bands and the bandeau go round it on their own.' }];
     return { pieces, trims: G.trims, ops, legs: G.legs };
   }
 
