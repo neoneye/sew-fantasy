@@ -73,6 +73,12 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: STILL });   // alpha: for Save image with a transparent background; on screen the scene's background fills it
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+// A program is let go when the last material using it is, so each new outfit compiled the same shaders again: 0.1 to 0.7 s with the
+// page standing still. keepPrograms counts itself as one more user of each, so what is compiled once stays. There are a few
+// dozen kinds at most. Reading back the compiler's log makes the page wait for the graphics card, so it is only done with &debug.
+renderer.debug.checkShaderErrors = Q.has('debug');
+const keptPrograms = new WeakSet();
+const keepPrograms = () => { for (const p of renderer.info.programs) if (!keptPrograms.has(p)) { keptPrograms.add(p); p.usedTimes++; } };
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 const BG = new THREE.Color('#262a32'); scene.background = BG; scene.fog = new THREE.Fog(BG, 900, 2200);

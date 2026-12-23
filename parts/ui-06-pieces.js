@@ -104,7 +104,7 @@ function workers() {
 onmessage = e => { const m = e.data;
   if (m.draft) { let r = null; try { r = SF.draftPieces(m.draft.id, m.draft.M, m.draft.fit, m.draft.ids); } catch (err) { r = null; } postMessage(r); return; }
   const d = SF.fabricTile(m.f.cloth, m.f.print, m.f.colour, 512, m.span, m.j0, m.j1); postMessage(d, [d.buffer]); };`;
-    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), n = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), n = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 2));
     const next = w => { w.job = workQueue.shift() || null; if (w.job) w.postMessage(w.job.msg); };
     const fail = e => { if (e && e.preventDefault) e.preventDefault(); const pool = workPool || []; workPool = null; for (const w of pool) { w.terminate(); if (w.job) w.job.done(null); } for (const j of workQueue.splice(0)) j.done(null); };
     workPool = [...Array(n)].map(() => { const w = new Worker(url); w.job = null; w.next = () => next(w);
@@ -582,8 +582,13 @@ function rebuild() { for (const _ of rebuildSteps()); }
 // progress box says so. steps: what to say after each step (rebuildSteps' names), and the share of the work done.
 async function rebuildAsync(step, steps, plan = null) {
   for (const next of rebuildSteps(true)) {
-    if (next === 'garment') { await step(...steps.garment); const ms = await draftAhead(S.garment, body, S.fit, plan); if (ms) garmentMs = draftMs = ms; continue; }   // how long drafting it takes, for later()
-    if (next === 'figure') { await step(...steps.tiles); await makeTiles(fabricsOf(garment)); }
+    if (next === 'garment') {   // every garment of the look at the same time, each piece by whichever worker is free
+      await step(...steps.garment); const others = S.look && lookShown() ? SF.lookWorn(S.look).filter(([slot]) => slot !== S.look.chosen).map(([, r]) => r) : [];
+      const [ms] = await Promise.all([draftAhead(S.garment, body, S.fit, plan), ...others.map(r => draftAhead(r.garment, body, r.fit))]);
+      if (ms) garmentMs = draftMs = ms; continue; }   // how long drafting it takes, for later()
+    if (next === 'figure') {   // the fabrics of them all, once the others are built from what the workers drafted
+      await step(...steps.tiles); lookReady();
+      await makeTiles([...fabricsOf(garment), ...sideGarments.filter(s => s.garment && !s.held).flatMap(s => [...SF.fabricsUsed(s.garment, s.rec.fabric, s.rec.over).values()])]); }
     await step(...steps[next]);
   }
 }
