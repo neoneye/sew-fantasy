@@ -23,7 +23,7 @@ async function busy(run, button = null) {
 const LOAD_STEPS = { garment: [6, 'Drafting the garment'], tiles: [30, 'Weaving the fabrics'], figure: [38, 'Building the figure'], pieces: [66, 'Cutting the pieces'] };
 busy(async step => { try {
   await step(2, 'Drafting the garment');
-  initUI(); initPicture();
+  initUI(); initPicture(); initMannequins();
   setGarment(S.garment); restoreLook(SAVED_LOOK); S.op = +(Q.get('op') || 0); S.opT = +(Q.get('t') || 0);
   if (Q.get('cloth') || Q.get('print') || Q.get('colour')) S.fabric = { cloth: Q.get('cloth') || S.fabric.cloth, print: Q.get('print') || S.fabric.print, colour: Q.get('colour') ? '#' + Q.get('colour') : S.fabric.colour };
   for (const d of SF.GARMENTS[S.garment].fit) if (Q.has(d.key)) S.fit[d.key] = +Q.get(d.key);
@@ -38,10 +38,12 @@ busy(async step => { try {
   resize(); await step(4, 'Drafting the garment');
   await rebuildAsync(step, LOAD_STEPS);
   await step(92, 'Drawing');
+  if (S.viewDue) camMem.figure = viewPlace(S.viewDue);   // the mannequin was opened from a list: seen as it was left
   setStage(S.stage, true, S.home); machineOpts();
+  if (S.viewDue) { if (viewOf(S.stage) === 'figure') turnG.rotation.y = S.viewDue.rot; S.viewDue = null; }
   if (Q.has('sel')) select(Q.get('sel'));
   if (Q.has('rot')) turnG.rotation.y = +Q.get('rot');
-  window.__sf = { get drawn() { return drawn; }, get headGeo() { return HEAD_GEO; }, wake, S, setStage, setOp, chooseSlot, takeOff, tick, render, rebuild, select, setFab, setGarment, saveImage, exportURL, viewURL, docModel, docMD, docJSON, docFile, patternModel, orderSpec, swatchURL, garmentFabrics, fabOf, get mv() { return mv; }, get garment() { return garment; }, get sides() { return sideGarments; }, outfitText, get body() { return body; }, camera, controls, turnG, resize };
+  window.__sf = { get drawn() { return drawn; }, get headGeo() { return HEAD_GEO; }, wake, S, mannequinNow, cleanMannequin, openMannequin, unsaved, setStage, setOp, chooseSlot, takeOff, tick, render, rebuild, select, setFab, setGarment, saveImage, exportURL, viewURL, docModel, docMD, docJSON, docFile, patternModel, orderSpec, swatchURL, garmentFabrics, fabOf, get mv() { return mv; }, get garment() { return garment; }, get sides() { return sideGarments; }, outfitText, get body() { return body; }, camera, controls, turnG, resize };
   if (STILL) {
     for (let i = 0; i < 80; i++) tick(0.05);
     if (Q.has('cyc') && mv) mv.setCycle(+Q.get('cyc'));

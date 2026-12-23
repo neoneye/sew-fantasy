@@ -27,7 +27,7 @@ function takeOff(slot) {
 function startLook(saved) {
   const own = liveRecord(), with_ = (Q.get('with') || '').split(',').filter(id => SF.GARMENTS[MERGED[id] || id]).map(id => MERGED[id] || id);
   if (with_.length) { let L = SF.lookOf(SF.lookRecord(with_[0])); for (const id of with_.slice(1)) L = SF.lookPut(L, SF.lookRecord(id)); S.look = SF.lookPut(L, own); return; }
-  const L = !STILL && SF.lookValid(saved);
+  const L = !STILL && SF.lookValid(saved, { merged: MERGED });
   if (L && L.slots[L.chosen].garment === S.garment) { L.slots[L.chosen] = own; S.look = L; } else S.look = SF.lookOf(own);
 }
 // The slot bar over the view: a button for each garment worn, from the inside out, the chosen one lit; a click makes it

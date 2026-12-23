@@ -131,8 +131,7 @@ function setGarment(id) {
 // settings, put back after a reload: each value only if it is still a valid one, so an old or damaged entry leaves the
 // garment as designed. With it comes the Lab's note of what Randomize changed.
 function restoreLook(L) {
-  if (!L || L.garment !== S.garment) return;
-  const r = SF.recordValid(L); if (!r) return;   // each value only if it is still a valid one (shared-09e-look.js)
+  const r = SF.recordValid(L, MERGED); if (!r || r.garment !== S.garment) return;   // each value only if it is still a valid one (shared-09e-look.js)
   S.fit = r.fit; S.fabric = r.fabric; S.over = r.over; S.thread = r.thread;
   if (r.lab) { S.labLook = r.lab; paintLab(); }
 }
@@ -251,10 +250,11 @@ function select(id) {
 // it opens as the figure was left. The table view is forgotten when the garment changes, since its
 // pieces are then laid out differently, and the sewing line always turns to face the seam being sewn.
 const camMem = {}, viewOf = s => s === 5 ? 'table' : s === 6 ? 'sew' : 'figure';
+const previewAsp = () => camMem.figure && camMem.figure.asp || Math.max(0.55, pcam.aspect) / 0.55 * 0.78;   // the preview on Customize shows the figure from as far off as the main view did
 function setStage(s, now, home = false) {   /* home: Home, which shows the Studio's scene (s = 9) with its own panel */
   const prev = S.stage;
-  if (!now && garment && !tween) camMem[viewOf(prev)] = { pos: camera.position.toArray(), target: controls.target.toArray(), g: S.garment };
-  if (prev === 5 && s !== 5 && !now && garment) camMem.figure = { pos: pcam.position.toArray(), target: pcontrols.target.toArray() };   // the preview is the figure's view: turned on Customize, it stays turned
+  if (!now && garment && !tween) camMem[viewOf(prev)] = { pos: camera.position.toArray(), target: controls.target.toArray(), g: S.garment, asp: camera.aspect };   // asp: the shape of the window it was seen in (figureView)
+  if (prev === 5 && s !== 5 && !now && garment) camMem.figure = { pos: pcam.position.toArray(), target: pcontrols.target.toArray(), asp: previewAsp() };   // the preview is the figure's view: turned on Customize, it stays turned
   S.stage = s; S.home = home; document.body.dataset.stage = home ? 'home' : s;
   $('homeBtn').className = home ? 'on' : '';
   for (const b of $('steps').children) b.className = !home && +b.dataset.s === s || ((s === 6 || s === 8 || s === 10) && +b.dataset.s === 7) || (s === 5 && +b.dataset.s === 4) ? 'on' : '';   // Sew is a subtab of Finished, Customize of Cloth
@@ -271,7 +271,7 @@ function setStage(s, now, home = false) {   /* home: Home, which shows the Studi
   if (garment) {
     const v = viewOf(s), m = camMem[v];
     if (now || v !== viewOf(prev)) flyTo(v === 'sew' ? camForOp(S.op) : m && (v !== 'table' || m.g === S.garment) ? m : camFor(s), now);
-    if (s === 5 && prev !== 5 || s === 5 && now) { const p = camMem.figure || camFor(4, Math.max(0.55, pcam.aspect) / 0.55 * 0.78); pcam.position.set(...p.pos); pcontrols.target.set(...p.target); pcontrols.update(); }
+    if (s === 5 && prev !== 5 || s === 5 && now) { const p = camMem.figure || camFor(4, previewAsp()); pcam.position.set(...p.pos); pcontrols.target.set(...p.target); pcontrols.update(); }
     syncMachine(); uiOps();
   }
   if (s !== 7 && s !== 9 && s >= 5) turnG.rotation.y = 0;
@@ -280,28 +280,31 @@ function setStage(s, now, home = false) {   /* home: Home, which shows the Studi
 }
 function setOp(i, t) { S.op = clamp(i, 0, garment.ops.length - 1); S.opT = t; S.wait = 0; targets(); syncMachine(); uiOps(); if (S.stage === 6) flyTo(camForOp(S.op)); }
 
+// Each lights its controls from the state again, after it was changed from outside them (a saved mannequin opened). What
+// uiMeasures and uiGarment make anew every time is not in the list.
+const repaints = [], repaintUI = () => { for (const f of repaints) f(); uiMeasures(); };
 function initUI() {
   // shoes: worn on the full figure at every stage; there is nothing to cut or sew
   const paintShoes = () => { for (const c of $('shoes').querySelectorAll('button')) c.className = c.dataset.shoe === S.shoe ? 'on' : ''; };
   for (const [id, sh] of Object.entries(SHOES)) { const b = document.createElement('button'); b.textContent = sh.name; b.dataset.shoe = id; b.onclick = () => { S.shoe = id; needBody = true; paintShoes(); uiMeasures(); }; $('shoes').appendChild(b); }
-  if (!SHOES[S.shoe]) S.shoe = 'none'; paintShoes();
+  if (!SHOES[S.shoe]) S.shoe = 'none'; paintShoes(); repaints.push(paintShoes);
   // Randomize: another shoe from the list, never the one already worn, and none again until all have been; the shoe itself is not changed
   $('rndShoe').onclick = () => { const b = $('shoes').querySelector(`[data-shoe="${deal('shoe', Object.keys(SHOES), id => id !== S.shoe)}"]`); if (b) b.click(); };   /* not scrolled to: the button stays where it is, to be pressed again */
   // headwear: hats and face covers, worn like the shoes at every stage
   const paintHats = () => { for (const c of $('hats').querySelectorAll('button')) c.className = c.dataset.hat === S.hat ? 'on' : ''; };
   for (const [id, h] of Object.entries(HEADWEAR)) { const b = document.createElement('button'); b.textContent = h.name; b.dataset.hat = id; b.onclick = () => { S.hat = id; needBody = true; paintHats(); uiMeasures(); }; $('hats').appendChild(b); }
-  if (!HEADWEAR[S.hat]) S.hat = 'none'; paintHats();
+  if (!HEADWEAR[S.hat]) S.hat = 'none'; paintHats(); repaints.push(paintHats);
   $('rndHat').onclick = () => { const b = $('hats').querySelector(`[data-hat="${deal('hat', Object.keys(HEADWEAR), id => id !== S.hat)}"]`); if (b) b.click(); };
   // glasses, worn with or without a hat
   const paintGlasses = () => { for (const c of $('glasses').querySelectorAll('button')) c.className = c.dataset.gl === S.glasses ? 'on' : ''; };
   for (const [id, g] of Object.entries(GLASSES)) { const b = document.createElement('button'); b.textContent = g.name; b.dataset.gl = id; b.onclick = () => { S.glasses = id; needBody = true; paintGlasses(); uiMeasures(); }; $('glasses').appendChild(b); }
-  if (!GLASSES[S.glasses]) S.glasses = 'none'; paintGlasses();
+  if (!GLASSES[S.glasses]) S.glasses = 'none'; paintGlasses(); repaints.push(paintGlasses);
   $('rndGlasses').onclick = () => { const b = $('glasses').querySelector(`[data-gl="${deal('glasses', Object.keys(GLASSES), id => id !== S.glasses)}"]`); if (b) b.click(); };
   // which wrist a bracelet is on: left, right or both
   { const box = $('bracelet-on'), paint = () => { for (const c of box.querySelectorAll('button')) c.className = c.dataset.on === S.braceletOn ? 'on' : ''; };
     if (!BRACELET_ON[S.braceletOn]) S.braceletOn = 'left';
     for (const [k, nm] of Object.entries(BRACELET_ON)) { const bt = document.createElement('button'); bt.textContent = nm; bt.dataset.on = k; bt.onclick = () => { S.braceletOn = k; needBody = true; paint(); saveSettings(); }; box.appendChild(bt); }
-    paint(); }
+    paint(); repaints.push(paint); }
   // The face: eyes, eyebrows, eyeshadow, eyeliner and lipstick. Each is a row of looks with a Randomize button, and a colour
   // that starts as the look's own and is put back when another look is chosen. The colour is only a setting of the look's
   // material, so changing it rebuilds nothing.
@@ -310,7 +313,7 @@ function initUI() {
     const box = $('lk-' + key), inp = $('lk-' + key + '-c'), own = it => it && (it.c || it.iris);
     const paint = () => { for (const c of box.querySelectorAll('button')) c.className = c.dataset.lk === S[key] ? 'on' : ''; const it = T[S[key]]; $('lk-' + key + '-row').style.display = own(it) ? '' : 'none'; if (own(it)) inp.value = S[ck] || own(it); const more = { nails: 'nail-more', toeNails: 'toenail-more' }[key]; if (more) $(more).style.display = S[key] === 'none' ? 'none' : ''; };
     for (const [id, it] of Object.entries(T)) { const b = document.createElement('button'); b.textContent = it.name; b.dataset.lk = id; b.onclick = () => { S[key] = id; S[ck] = ''; needBody = true; paint(); uiMeasures(); }; box.appendChild(b); }
-    if (!T[S[key]]) S[key] = 'none'; paint();
+    if (!T[S[key]]) S[key] = 'none'; paint(); repaints.push(paint);
     inp.oninput = e => { S[ck] = e.target.value; apply(); wake(400); saveSettings(); };
     $('lk-' + key + '-rnd').onclick = () => { const b = box.querySelector(`[data-lk="${deal(key, Object.keys(T), id => id !== S[key] && (!nailRandom[key] || id !== 'none'))}"]`); if (b) b.click(); if (nailRandom[key]) nailRandom[key](); };
   }
@@ -324,6 +327,7 @@ function initUI() {
     for (const [ns, sh] of Object.entries(NAIL_SHAPES)) { const b = document.createElement('button'); b.textContent = sh.name; b.dataset.ns = ns; b.onclick = () => { S[shK] = ns; needBody = true; paintShape(); saveSettings(); }; $(id + '-shape').appendChild(b); }
     paintShape();
     const lenIn = slider($(id + '-len'), { label, ...LEN, step: 1, unit: 'mm' }, () => S[lenK], v => { S[lenK] = v; needBody = true; saveSettings(); });
+    repaints.push(() => { paintShape(); lenIn.value = S[lenK]; lenIn.parentNode.querySelector('.val').textContent = lenIn.value + ' mm'; });
     nailRandom[key] = () => { S[shK] = deal(shK, Object.keys(NAIL_SHAPES), ns => ns !== S[shK]); S[lenK] = Math.round(rnd()); lenIn.value = S[lenK]; lenIn.dispatchEvent(new Event('input')); paintShape(); saveSettings(); };
   }
   // On the Accessories tab the left and right arrow keys step through the shoes, wrapping round at the ends.
@@ -459,7 +463,7 @@ function initUI() {
     }
     const r2 = document.createElement('div'); r2.className = 'row'; r2.style.marginTop = '10px'; const nb = document.createElement('button'); nb.textContent = 'New pattern'; nb.title = 'Another mottling of the same kind'; nb.onclick = () => { S.backdrop.seed = 1 + Math.floor(Math.random() * 9999); applyBackdrop(); saveSettings(); }; r2.appendChild(nb); P.appendChild(r2);
   };
-  uiBackdrop();
+  uiBackdrop(); repaints.push(uiBackdrop);
   // Randomize: one of the list (dealt, so each comes before any comes again), then made its own: every colour turned round
   // the colour wheel by the same amount and made lighter or darker together, so they still go together; a grey one is
   // sometimes tinted; each slider moved up to a quarter of its range; sometimes a print or folds added; a new mottling.

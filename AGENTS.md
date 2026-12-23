@@ -74,6 +74,9 @@ source of game assets.
 - To rename a garment, change its key in `SF.GARMENTS` and everywhere it is named,
   including the words in `SF.PRODUCTS`, and add the old id to `MERGED` in
   `parts/ui-02-scene.js`.
+- The examples on Home are whole mannequins. The owner makes one on the page and exports it;
+  `node tools/example.mjs <file.json>` puts it in `parts/shared-09g-examples.js`. An example
+  may carry the name of a character or film; a garment may not.
 - To match a reference picture, look at it closely, then compare the render with it
   side by side.
 

@@ -27,9 +27,45 @@ const STILL = Q.has('still');
 const LAB_MAX = { changes: 20, fabrics: 9 };   // the far ends of two of the Lab's sliders, which mean no limit
 const LS_KEY = 'sew-fantasy:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.SHAPE, ...SF.TAPE, ...SF.BUST, ...SF.LEGS, ...SF.HEAD, ...SF.POSE, ...SF.POSE_R];
 if (!STILL) try { const old = localStorage.getItem('sewing-factory:measure:v1'); if (old !== null && localStorage.getItem(LS_KEY) === null) localStorage.setItem(LS_KEY, old); } catch (e) { /* storage blocked */ }
+// What a mannequin holds, as it is on the page: kept here across a reload, and saved and exported as a whole (ui-07e-mannequins.js).
+// Not in it: how the visitor works (the Lab's sliders, the handles, the turntable, X-ray, the page they are on).
+// A tape measurement that the chosen figure comes with and the visitor cleared is written as null, since one that is simply not
+// there (an older entry) is the figure's own.
+const measuresKept = (form, M) => Object.fromEntries(M_DEFS().filter(d => d.key in M || SF.TAPE.includes(d) && d.key in SF.FORMS[form]).map(d => [d.key, M[d.key] ?? null]));
+const mannequinNow = () => ({ form: S.form, mode: S.mode, M: measuresKept(S.form, S.M), headTurn: S.headTurn, headNod: S.headNod, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), nailShape: S.nailShape, nailLen: S.nailLen, braceletOn: S.braceletOn, toeNailShape: S.toeNailShape, toeNailLen: S.toeNailLen, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), backdrop: S.backdrop, outfit: S.look && (lookSync(), S.look) });
 function saveSettings() {
   if (STILL) return;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), nailShape: S.nailShape, nailLen: S.nailLen, braceletOn: S.braceletOn, toeNailShape: S.toeNailShape, toeNailLen: S.toeNailLen, garment: S.garment, outfit: S.look && (lookSync(), S.look), look: S.fit && { garment: S.garment, fit: S.fit, fabric: S.fabric, over: S.over, thread: S.thread, lab: S.labLook || null }, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headWas ? S.headWas[0] : S.headTurn, headNod: S.headWas ? S.headWas[1] : S.headNod, /* as it was posed, not as it looks at an outfit on the Lab */ backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ ...mannequinNow(), garment: S.garment, look: S.fit && { garment: S.garment, fit: S.fit, fabric: S.fabric, over: S.over, thread: S.thread, lab: S.labLook || null }, animPose: S.animPose, handles: S.handles, lab: S.lab, from: S.from, view: S.from ? figureView() : undefined })); } catch (e) { /* no storage */ }
+  paintMannequin();
+}
+// Which saved mannequin or example the page's one was opened from, or saved as: { kind: 'own' or 'example', id, name, saved, held },
+// held being what it held then, to tell whether it has been changed since. null: from neither.
+S.from = null;
+S.viewDue = null;   // the view it is to be seen from, until the start has got as far as the camera
+// Does this parameter of a link set something a mannequin holds? (A page, a tab or the camera is not.) If so, what the link shows
+// is no longer the mannequin it was opened from, and Save must not write it over that one.
+const LINK_KEYS = ['g', 'with', 'form', 'mode', 'shoe', 'hat', 'glasses', 'headTurn', 'headNod', 'hair', 'hairmix', 'haircut', 'backdrop', 'skin', 'cloth', 'print', 'colour', 'nailshape', 'naillen', 'braceleton', 'toenailshape', 'toenaillen'];
+const linkHolds = key => LINK_KEYS.includes(key) || LOOK_KEYS.some(([k, , q, ql]) => key === q || key === (ql || k)) || M_DEFS().some(d => d.key === key) || SF.HAIR.some(d => 'hair' + d.key === key) || Object.values(SF.GARMENTS).some(G => (G.fit || []).some(d => d.key === key));   // a fit slider of any garment: the link's own may not be the one worn now
+// Readers of what was kept, for the start, for opening a saved mannequin and for a file: each value only if it is still a valid
+// one, else its usual one. null if there is nothing to go by.
+const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v), inRange = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi, listed = (T, id) => typeof id === 'string' && Object.hasOwn(T, id);
+function savedHair(o) {
+  if (!o || !listed(SF.HAIR_STYLES, o.style)) return null;
+  const h = hairOf(o.style); for (const d of SF.HAIR) if (inRange(o[d.key], d.min, d.max)) h[d.key] = o[d.key];
+  if (isHex(o.c1)) h.c1 = o.c1; if (isHex(o.c2)) h.c2 = o.c2; if (listed(SF.HAIR_MIX, o.mix)) h.mix = o.mix; if (listed(SF.HAIR_CUTS, o.cut)) h.cut = o.cut;
+  return h;
+}
+function savedFigure(o) {
+  if (!o || !listed(SF.FORMS, o.form)) return null;
+  const M = { ...SF.FORMS[o.form] }; for (const d of M_DEFS()) if (o.M && inRange(o.M[d.key], d.min, d.max)) M[d.key] = o.M[d.key];
+  if (o.M) for (const d of SF.TAPE) if (o.M[d.key] === null) delete M[d.key];   // cleared (measuresKept)
+  return { form: o.form, M, headTurn: inRange(o.headTurn, -70, 70) ? o.headTurn : null, headNod: inRange(o.headNod, -25, 25) ? o.headNod : null };
+}
+function savedView(v) {
+  return v && typeof v === 'object' && inRange(v.az, -7, 7) && inRange(v.el, -1.58, 1.58) && inRange(v.dist, 1, 5000) && [v.x, v.y, v.z].every(k => inRange(k, -2000, 2000)) && inRange(v.rot, -1e6, 1e6) ? { az: v.az, el: v.el, dist: v.dist, x: v.x, y: v.y, z: v.z, rot: v.rot } : null;
+}
+function savedFrom(f) {
+  return f && typeof f === 'object' && (f.kind === 'own' || f.kind === 'example') && typeof f.id === 'string' && f.held && typeof f.held === 'object' ? { kind: f.kind, id: f.id, name: SF.mannequinName(f.name), saved: +f.saved || 0, held: f.held } : null;
 }
 let SAVED_LOOK = null;   // the garment's fit and cloths as they were left, put back once it is drafted (restoreLook)
 let SAVED_OUTFIT = null;   // the look it was worn in (S.look, ui-07d-look.js), put back with it (startLook)
@@ -48,21 +84,14 @@ if (!STILL) try {
   if (o && !Q.has('toenaillen') && ok(o.toeNailLen, 0, 15)) S.toeNailLen = o.toeNailLen;
   if (o && o.animPose === true) S.animPose = true;
   if (o && o.handles === false) S.handles = false;
-  if (o && !Q.has('hair') && o.hair && SF.HAIR_STYLES[o.hair.style]) {
-    const h = hairOf(o.hair.style), hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-    for (const d of SF.HAIR) if (ok(o.hair[d.key], d.min, d.max)) h[d.key] = o.hair[d.key];
-    if (hex(o.hair.c1)) h.c1 = o.hair.c1; if (hex(o.hair.c2)) h.c2 = o.hair.c2; if (SF.HAIR_MIX[o.hair.mix]) h.mix = o.hair.mix; if (SF.HAIR_CUTS[o.hair.cut]) h.cut = o.hair.cut;
-    S.hair = h;
-  }
+  if (o && !Q.has('hair')) S.hair = savedHair(o.hair) || S.hair;
+  if (o && !Q.has('mode') && o.mode === 'stand') S.mode = 'stand';
   if (o && ok(o.temp, 0, 1)) S.lab.temp = o.temp;   // as it was kept before the Lab had more than one setting
   if (o && o.lab) for (const [k, lo, hi] of [['temp', 0, 1], ['misfit', 0, 1], ['changes', 0, LAB_MAX.changes], ['fabrics', 1, LAB_MAX.fabrics]]) if (ok(o.lab[k], lo, hi)) S.lab[k] = o.lab[k];
   if (o && !Q.has('g') && SF.GARMENTS[MERGED[o.garment] || o.garment]) { S.garment = MERGED[o.garment] || o.garment; if (o.look && o.look.garment === o.garment) SAVED_LOOK = o.look; if (o.outfit) SAVED_OUTFIT = o.outfit; }
-  if (o && !Q.has('form') && SF.FORMS[o.form]) {
-    S.form = o.form; S.M = { ...SF.FORMS[o.form] };
-    for (const d of M_DEFS()) if (o.M && ok(o.M[d.key], d.min, d.max)) S.M[d.key] = o.M[d.key];
-    if (!Q.has('headTurn') && ok(o.headTurn, -70, 70)) S.headTurn = o.headTurn;
-    if (!Q.has('headNod') && ok(o.headNod, -25, 25)) S.headNod = o.headNod;
-  }
+  const fig = !Q.has('form') && savedFigure(o);
+  if (fig) { S.form = fig.form; S.M = fig.M; if (!Q.has('headTurn') && fig.headTurn !== null) S.headTurn = fig.headTurn; if (!Q.has('headNod') && fig.headNod !== null) S.headNod = fig.headNod; }
+  if (o && ![...Q.keys()].some(linkHolds)) { S.from = savedFrom(o.from); if (S.from && !['az', 'el', 'ty', 'zoom', 'rot'].some(k => Q.has(k))) S.viewDue = savedView(o.view); }
 } catch (e) { /* no storage, or an unreadable entry: start from the defaults */ }
 addEventListener('pagehide', saveSettings);   // and once more on the way out, in case the last change was not drawn yet
 if (Q.has('bare')) document.body.classList.add('bare');
@@ -155,7 +184,13 @@ const BD_SLIDERS = [
 const BD_COLOURS = ['a', 'b', 'g', 'p', 'q', 's'];
 const backdropOf = id => ({ style: id, a: '#5c5c5c', b: '#c2c2c2', g: '#d0d0d0', mottle: 50, size: 130, edge: 0, speck: 0, folds: 0, fw: 45, print: 'none', p: '#6b4f3f', q: '#c9706a', ps: 70, glow: 30, gsize: 230, gy: 160, vig: 40, vsize: 50, vsoft: 50, vround: 0, crease: 0, floor: 0, smoke: 0, beam: 60, beamx: -70, drift: 30, s: '#c9d6ea', seed: 1, ...BACKDROPS[id], name: undefined });
 S.backdrop = backdropOf(BACKDROPS[Q.get('backdrop')] ? Q.get('backdrop') : 'none');
-if (!STILL) try { const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'), bd = o && o.backdrop; if (bd && !Q.has('backdrop') && BACKDROPS[bd.style]) { const h = backdropOf(bd.style); for (const d of BD_SLIDERS) if (typeof bd[d.key] === 'number' && bd[d.key] >= d.min && bd[d.key] <= d.max) h[d.key] = bd[d.key]; for (const k of BD_COLOURS) if (/^#[0-9a-f]{6}$/i.test(bd[k] || '')) h[k] = bd[k]; if (BD_PRINTS[bd.print]) h.print = bd.print; if (typeof bd.seed === 'number') h.seed = bd.seed; S.backdrop = h; } } catch (e) { /* no storage */ }
+function savedBackdrop(bd) {
+  if (!bd || !listed(BACKDROPS, bd.style)) return null;
+  const h = backdropOf(bd.style); for (const d of BD_SLIDERS) if (inRange(bd[d.key], d.min, d.max)) h[d.key] = bd[d.key];
+  for (const k of BD_COLOURS) if (isHex(bd[k])) h[k] = bd[k]; if (listed(BD_PRINTS, bd.print)) h.print = bd.print; if (inRange(bd.seed, 0, 1e6)) h.seed = bd.seed;
+  return h;
+}
+if (!STILL && !Q.has('backdrop')) try { S.backdrop = savedBackdrop((JSON.parse(localStorage.getItem(LS_KEY) || 'null') || {}).backdrop) || S.backdrop; } catch (e) { /* no storage */ }
 // The mottling is the costly part (some two hundred noise samples a point), so it is painted once into a picture of the
 // unrolled cloth whenever a setting changes, and the view only looks that picture up. The pool of light and the dark
 // corners depend on where the camera is, and are cheap, so they are added on screen.

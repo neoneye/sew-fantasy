@@ -34,26 +34,28 @@
   SF.lookWorn = look => ['whole', ...SF.SLOTS].filter(s => look.slots[s]).map(s => [s, look.slots[s]]);
   // A record as it was kept (local storage, a link): each value only if it is still a valid one, else the garment's own,
   // so an old or damaged entry gives the garment as designed. null for a garment that does not exist.
-  SF.recordValid = r => {
-    if (!r || typeof r !== 'object' || typeof r.garment !== 'string' || !SF.GARMENTS[r.garment]) return null;
-    const G = SF.GARMENTS[r.garment], out = SF.lookRecord(r.garment), hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-    const fab = f => !!f && typeof f === 'object' && !!SF.CLOTHS[f.cloth] && !!SF.PRINTS[f.print] && hex(f.colour);
+  // merged: the ids of garments that were renamed, with what they are called now; such a garment keeps its fit and cloths.
+  SF.recordValid = (r, merged = {}) => {
+    if (!r || typeof r !== 'object' || typeof r.garment !== 'string') return null;
+    const id = Object.hasOwn(merged, r.garment) ? merged[r.garment] : r.garment; if (!Object.hasOwn(SF.GARMENTS, id)) return null;
+    const G = SF.GARMENTS[id], out = SF.lookRecord(id), hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+    const fab = f => !!f && typeof f === 'object' && Object.hasOwn(SF.CLOTHS, f.cloth) && Object.hasOwn(SF.PRINTS, f.print) && hex(f.colour);
     if (r.fit && typeof r.fit === 'object') for (const d of G.fit || []) { const v = r.fit[d.key]; if (typeof v === 'number' && isFinite(v) && v >= d.min && v <= d.max) out.fit[d.key] = v; }
     if (fab(r.fabric)) out.fabric = { cloth: r.fabric.cloth, print: r.fabric.print, colour: r.fabric.colour };
-    if (r.over && typeof r.over === 'object') for (const [id, f] of Object.entries(r.over)) if (fab(f)) out.over[id] = { cloth: f.cloth, print: f.print, colour: f.colour };
+    if (r.over && typeof r.over === 'object') for (const [id, f] of Object.entries(r.over)) if (fab(f) && id !== '__proto__') out.over[id] = { cloth: f.cloth, print: f.print, colour: f.colour };
     if (hex(r.thread)) out.thread = r.thread;
     const lab = r.lab, changes = lab && Array.isArray(lab.changes) ? lab.changes.filter(c => c && typeof c.name === 'string' && c.name) : null;
     if (changes && Number.isInteger(lab.fabrics) && lab.fabrics > 0) out.lab = { fabrics: lab.fabrics, changes };
     return out;
   };
   // A look as it was kept: its valid records, each in the slot it goes in; a whole garment with a top or bottom keeps the
-  // whole one. null if no garment of it is left.
-  SF.lookValid = raw => {
+  // whole one. null if no garment of it is left. missing: a list that the ids of garments that do not exist are added to.
+  SF.lookValid = (raw, { merged = {}, missing = [] } = {}) => {
     if (!raw || typeof raw !== 'object' || !raw.slots || typeof raw.slots !== 'object') return null;
-    const L = { slots: {}, aside: {}, chosen: null }, take = (from, to, slots) => { if (!from || typeof from !== 'object') return; for (const s of slots) { const r = SF.recordValid(from[s]); if (r && SF.slotOf(r.garment) === s) to[s] = r; } };
+    const L = { slots: {}, aside: {}, chosen: null }, take = (from, to, slots) => { if (!from || typeof from !== 'object') return; for (const s of slots) { const r = SF.recordValid(from[s], merged); if (!r && from === raw.slots && from[s] && typeof from[s].garment === 'string') missing.push(from[s].garment.slice(0, 60)); if (r && SF.slotOf(r.garment) === s) to[s] = r; } };
     take(raw.slots, L.slots, LOOK_ORDER); take(raw.aside, L.aside, ['whole', 'top', 'bottom']);
     if (L.slots.whole) { delete L.slots.top; delete L.slots.bottom; }
     for (const s of Object.keys(L.aside)) if (L.slots[s]) delete L.aside[s];
-    L.chosen = L.slots[raw.chosen] ? raw.chosen : LOOK_ORDER.find(s => L.slots[s]) || null;
+    L.chosen = typeof raw.chosen === 'string' && Object.hasOwn(L.slots, raw.chosen) ? raw.chosen : LOOK_ORDER.find(s => L.slots[s]) || null;
     return L.chosen ? L : null;
   };

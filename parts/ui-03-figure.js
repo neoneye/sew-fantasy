@@ -40,7 +40,12 @@ const SKIN_SLIDERS = [
 ];
 const skinOf = id => ({ style: id, ...SKINS[id], name: undefined });
 S.skin = skinOf(SKINS[Q.get('skin')] ? Q.get('skin') : 'ivory');
-if (!STILL) try { const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'), k = o && o.skin; if (k && !Q.has('skin') && SKINS[k.style]) { const h = skinOf(k.style); for (const d of SKIN_SLIDERS) if (typeof k[d.key] === 'number' && k[d.key] >= d.min && k[d.key] <= d.max) h[d.key] = k[d.key]; if (/^#[0-9a-f]{6}$/i.test(k.c || '')) h.c = k.c; S.skin = h; } } catch (e) { /* no storage */ }
+function savedSkin(k) {
+  if (!k || !listed(SKINS, k.style)) return null;
+  const h = skinOf(k.style); for (const d of SKIN_SLIDERS) if (inRange(k[d.key], d.min, d.max)) h[d.key] = k[d.key]; if (isHex(k.c)) h.c = k.c;
+  return h;
+}
+if (!STILL && !Q.has('skin')) try { S.skin = savedSkin((JSON.parse(localStorage.getItem(LS_KEY) || 'null') || {}).skin) || S.skin; } catch (e) { /* no storage */ }
 // What a polished mannequin mirrors: a studio of a few broad soft lights and a bright ceiling. (The trims' own
 // surroundings have narrow strip lights for hard glints; round a limb those repeat as pinstripes.)
 let _skinEnv = null;

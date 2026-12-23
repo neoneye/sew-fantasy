@@ -854,6 +854,38 @@
     const w = SF.lookValid(odd); assert(w.slots.top.fit.length === SF.defaultFit('greytee').length && w.slots.top.fabric.colour === SF.lookRecord('greytee').fabric.colour, 'a value out of range is the design’s');
     const wrong = JSON.parse(JSON.stringify(ok)); wrong.slots.top = { ...wrong.slots.bottom }; assert(!SF.lookValid(wrong).slots.top, 'a garment in a slot it does not go in is dropped');
   });
+  SewTests.add('mannequin: a file gives back what was put in it', () => {
+    const outfit = SF.lookPut(SF.lookOf(SF.lookRecord('greytee')), SF.lookRecord('chinoshorts')); outfit.slots.top.fit.length = SF.GARMENTS.greytee.fit.find(d => d.key === 'length').max; outfit.slots.bottom.fabric.colour = '#123456';
+    const m = { name: 'Red <b>coat</b>', picture: 'data:image/jpeg;base64,AAAA', data: { form: 'w', outfit } }, back = SF.mannequinRead(SF.mannequinFile([m, m]));
+    assert(back.length === 2 && JSON.stringify(back[0]) === JSON.stringify(m), 'the same mannequin');
+    assert(JSON.stringify(SF.lookValid(back[0].data.outfit)) === JSON.stringify(outfit), 'the same garments');
+  });
+  SewTests.add('mannequin: a file that is not one is refused with a message', () => {
+    const says = (text, re) => { let e = null; try { SF.mannequinRead(text); } catch (x) { e = x; } assert(e && re.test(e.message), `${String(text).slice(0, 40)}: ${e && e.message}`); };
+    says('not json', /not a mannequin file/); says('null', /not a mannequin file/); says('[]', /not a mannequin file/); says('{"format":"other","version":1,"mannequins":[]}', /not a mannequin file/);
+    says('{"format":"sew-fantasy-mannequin","version":2,"mannequins":[{"data":{}}]}', /newer/); says('{"format":"sew-fantasy-mannequin","version":1,"mannequins":[null,3]}', /no mannequin/);
+  });
+  SewTests.add('mannequin: names and pictures from a file are made safe', () => {
+    assert(SF.mannequinName('  a\n\tb  ') === 'a b' && SF.mannequinName(5) === '' && [...SF.mannequinName('\u{1F600}'.repeat(200))].length === 80, 'names');
+    assert(SF.mannequinPicture('data:image/jpeg;base64,/9j/4AA=') && !SF.mannequinPicture('data:image/svg+xml;base64,AAAA') && !SF.mannequinPicture('https://example.com/a.jpg') && !SF.mannequinPicture('data:image/jpeg;base64,A"onerror=') && !SF.mannequinPicture('data:image/jpeg;base64,' + 'A'.repeat(3e5)), 'pictures');
+  });
+  SewTests.add('mannequin: renamed garments keep their fit, and missing ones are named', () => {
+    const L = JSON.parse(JSON.stringify(SF.lookPut(SF.lookOf(SF.lookRecord('greytee')), SF.lookRecord('chinoshorts')))), max = SF.GARMENTS.greytee.fit.find(d => d.key === 'length').max;
+    L.slots.top.garment = 'oldtee'; L.slots.top.fit.length = max; const v = SF.lookValid(L, { merged: { oldtee: 'greytee' } });
+    assert(v.slots.top.garment === 'greytee' && v.slots.top.fit.length === max, 'renamed');
+    const missing = [], w = SF.lookValid(L, { missing }); assert(!w.slots.top && w.slots.bottom && missing.join() === 'oldtee', 'missing');
+    for (const id of ['constructor', '__proto__', 'toString']) { L.slots.top.garment = id; const none = []; assert(!SF.lookValid(L, { missing: none }).slots.top && none[0] === id, id); L.chosen = id; assert(SF.lookValid(L).chosen === 'bottom', `chosen ${id}`); }
+  });
+  SewTests.add('mannequin: the examples are whole and in range', () => {
+    const ids = new Set();
+    for (const { id, name, picture, data } of SF.EXAMPLES) {
+      assert(id && !ids.has(id) && name === SF.mannequinName(name) && name && picture === SF.mannequinPicture(picture) && picture, `${id}: id, name and picture`); ids.add(id);
+      const missing = [], L = SF.lookValid(data.outfit, { missing }); assert(L && !missing.length && JSON.stringify(L) === JSON.stringify(data.outfit), `${id}: garments`);
+      assert(Object.hasOwn(SF.FORMS, data.form) && Object.hasOwn(SF.HAIR_STYLES, data.hair.style), `${id}: figure and hair`);
+      for (const d of SF.HAIR) assert(data.hair[d.key] >= d.min && data.hair[d.key] <= d.max, `${id}: hair ${d.key}`);
+      for (const d of [...SF.MEASURES, ...SF.SHAPE, ...SF.TAPE, ...SF.BUST, ...SF.LEGS, ...SF.HEAD, ...SF.POSE, ...SF.POSE_R]) if (d.key in data.M && data.M[d.key] !== null) assert(data.M[d.key] >= d.min && data.M[d.key] <= d.max, `${id}: ${d.key}`);
+    }
+  });
   SewTests.add('fabric: every cloth has a weave, and swim tricot is the stretchy one', () => {
     for (const [id, c] of Object.entries(SF.CLOTHS)) { const t = SF.fabricTile(id, 'solid', '#808080', 32); assert(t.length === 32 * 32 * 4 && (t[3] === 255 || c.weave === 'rings' /* the one cloth with holes of its own */), id); assert(c.name && c.note && c.thread, id); }
     assert(SF.CLOTHS.tricot.stretch > 40 && SF.CLOTHS.denim.stretch === 0);

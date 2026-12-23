@@ -31,6 +31,19 @@
   .card.home ul { margin: 0; padding-left: 18px; color: var(--dim); } .card.home li { margin: 0 0 6px; } .card.home li:last-child { margin-bottom: 0; } .card.home b { color: var(--txt); font-weight: 600; }
   .card.home a { color: var(--acc); }
   .card.home .start { margin-top: 4px; padding: 7px 22px; font-weight: 600; background: #5b4418; border-color: var(--acc); color: #fff; } .card.home .start:hover { background: #6d521d; }
+  /* The mannequin on the page, in the header: its name, whether it was changed since it was saved, and Save. */
+  #mq { display: flex; align-items: center; gap: 6px; flex: 1 1 290px; min-width: 0; } #mqName { max-width: 260px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); } #mq button { flex: none; }
+  @media (min-width: 861px) and (max-width: 1290px) { #out a { font-size: 0; gap: 0; } }   /* the icons alone, so the header stays on one row */
+  #mqMark { flex: none; color: var(--acc); font-size: 11.5px; } #mqMark[hidden], #mq button[hidden] { display: none; }
+  /* Home: the saved mannequins and the examples, a picture and a name each; what can be done with a saved one opens under it. */
+  .mqList { display: flex; flex-direction: column; gap: 6px; } .mqItem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .mqOpen { display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; text-align: left; min-width: 0; } .mqOpen span { min-width: 0; overflow-wrap: anywhere; }
+  .mqOpen img, .mqOpen i { flex: none; width: 48px; height: 64px; border-radius: 4px; object-fit: cover; background: var(--line); }
+  .mqMore { padding: 5px 11px; } .mqActs { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 6px; } .mqActs[hidden], #mqNone[hidden], #mqMsg[hidden], #exCard[hidden] { display: none; }
+  #mqMsg { margin-top: 8px; color: var(--txt); }
+  #ask { width: min(380px, calc(100vw - 32px)); background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 9px; padding: 16px; } #ask::backdrop { background: rgba(0, 0, 0, 0.5); }
+  #ask h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; } #ask p { margin: 0 0 12px; color: var(--dim); overflow-wrap: anywhere; } #ask p:empty { display: none; }
+  #askName { width: 100%; margin: 0 0 12px; padding: 7px 9px; font: inherit; color: var(--txt); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; } #askName[hidden] { display: none; } #askBtns { flex-wrap: wrap; }
   #doc { display: none; position: absolute; inset: 0; z-index: 6; overflow: auto; background: #d9d5cc; padding: 22px 16px 60px; } body[data-stage="8"] #doc { display: block; }
   /* Finished → Picture, only there with the server in server/ */
   #pic { display: none; position: absolute; inset: 0; z-index: 6; overflow: auto; background: var(--bg); padding: 14px 18px 40px; } body[data-stage="10"] #pic { display: block; }
@@ -144,6 +157,7 @@
     body[data-stage="5"] #main { height: 130vh; }
     #preview { width: auto; left: 0; top: 45%; border-left: 0; border-top: 1px solid var(--line); } body[data-stage="5"] #labels { right: 0; bottom: 55%; }
     #mpane { border-left: 0; border-top: 1px solid var(--line); }
+    header #mq { order: 2; flex: 1 1 100%; } #mqName { max-width: none; }   /* and the mannequin's name and Save below those */
     header #steps { order: 1; flex-basis: 100%; }   /* the house button, Docs and GitHub share the first row; the steps go below */
   }
 .tapeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; }
