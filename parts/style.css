@@ -151,11 +151,3 @@
 .tapeGrid input { width: 100%; box-sizing: border-box; padding: 5px 7px; font: inherit; font-size: 13px; color: inherit; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .16); border-radius: 6px; }
 .tapeGrid input::placeholder { color: rgba(255, 255, 255, .38); }
 .tapeGrid .row { grid-column: 1 / -1; }
-/* Cloth → Lab: what the mannequin says of its outfit, under the figure */
-#verdict { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 6; width: max-content; max-width: min(440px, calc(100% - 32px)); box-sizing: border-box; padding: 12px 20px 11px; text-align: center; pointer-events: none; color: #f3efe6; background: rgba(21, 23, 28, 0.84); border-radius: 10px; }
-#verdict[hidden], body.bare #verdict, body:not([data-stage="4"]) #verdict { display: none; }
-#verdict p { margin: 0; } #verdict .for { font-size: 11px; color: #b9bcc4; } #verdict .occ { font: 600 19px/1.25 Georgia, "Times New Roman", serif; margin: 1px 0 6px; text-wrap: balance; }
-#verdict .say { font-size: 13px; line-height: 1.4; text-wrap: balance; } #verdict .tally { font-size: 11px; color: #b9bcc4; margin-top: 7px; font-variant-numeric: tabular-nums; }
-/* where there is room it stands beside the head, clear of the figure */
-@media (min-width: 1180px) { #verdict { left: calc(50% + 140px); bottom: auto; top: 22%; transform: none; text-align: left; max-width: min(360px, calc(50% - 160px)); padding: 14px 18px 12px; } #verdict .occ { font-size: 21px; } }
-@media (prefers-reduced-motion: no-preference) { #verdict:not([hidden]) { animation: verdict 0.35s ease-out; } @keyframes verdict { from { opacity: 0; } } }

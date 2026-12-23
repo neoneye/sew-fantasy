@@ -1,4 +1,4 @@
-# A body with a shape, coats that keep theirs, real light, and a mannequin with opinions
+# A body with a shape, coats that keep theirs, and real light
 
 ## Intent
 
@@ -27,9 +27,8 @@ The owner was away while this was made, so nobody has approved the choices below
    under it (`layerOut`). It is still geometry and not a cloth simulation.
 7. **Real shadows**, from one lamp, at 2048 × 2048. They are worked out only when the page draws, which is only while something
    changes. The lamps are placed lower and further to the side, so the shape shows.
-8. **The mannequin speaks on the Lab, and only there**: an occasion for the outfit, a remark, a head movement, a count of occasions
-   to complete, and a button whose words change. It never insults the visitor or anybody's body. The pose the figure had comes back
-   on leaving the Lab.
+8. **The mannequin does not speak.** It was given an occasion and a remark for each outfit on the Lab, a head movement, a count
+   and a button whose words changed. The owner did not find it funny, and all of it was removed the same day.
 9. **Garments were adapted where the new body broke them.** The belly of the two 3XL figures is moderate and starts gradually; pockets on
    a hoodie or anorak are stretched straight over a bent thigh (`spanStep`); a waistband's button lap keeps its length instead of
    growing with the belly; a tutu's tiers are cut to one width; the mesh suit's underarm binding never vanishes; and the soft roll

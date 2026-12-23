@@ -252,7 +252,7 @@ function select(id) {
 // pieces are then laid out differently, and the sewing line always turns to face the seam being sewn.
 const camMem = {}, viewOf = s => s === 5 ? 'table' : s === 6 ? 'sew' : 'figure';
 function setStage(s, now, home = false) {   /* home: Home, which shows the Studio's scene (s = 9) with its own panel */
-  const prev = S.stage; if (s !== 4 || S.cat) labLeave();
+  const prev = S.stage;
   if (!now && garment && !tween) camMem[viewOf(prev)] = { pos: camera.position.toArray(), target: controls.target.toArray(), g: S.garment };
   if (prev === 5 && s !== 5 && !now && garment) camMem.figure = { pos: pcam.position.toArray(), target: pcontrols.target.toArray() };   // the preview is the figure's view: turned on Customize, it stays turned
   S.stage = s; S.home = home; document.body.dataset.stage = home ? 'home' : s;
@@ -405,10 +405,9 @@ function initUI() {
       const L = SF.labPick(S.garment, body, o, Math.random, slot ? decks['garment.' + slot] ||= [] : decks.garment ||= [], slot); if (!L) return;
       setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; S.labLook = { fabrics: L.fabrics, changes: L.changes }; paintLab(); plan = L.plan;
     }
-    labReact(all ? SF.lookWorn(S.look).map(([, r]) => r) : [{ garment: S.garment, fabric: S.fabric, over: S.over, lab: S.labLook }]);
     paintLook(); await rebuildAsync(step, RND_STEPS, plan);
-    await step(92, 'Drawing'); wake(); tick(0); render(); labSay();
-  }, $('rndType')).then(labAgain);
+    await step(92, 'Drawing'); wake(); tick(0); render();
+  }, $('rndType'));
   // one fabric for the whole garment
   $('rndFab').onclick = () => { if (S.sel) select(null); setFab(anyFab(S.fabric.cloth)); };
   // a different fabric for every piece (zips keep their own look)
