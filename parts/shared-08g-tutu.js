@@ -24,12 +24,15 @@
     // Irregular folds: the phase wanders round the ring, so some folds are broad and some narrow, and every one has its own depth.
     const wander = (th, ph) => 1.5 * Math.sin(5 * th + ph) + 0.9 * Math.sin(11 * th + 2.3 * ph) + 0.6 * Math.sin(17 * th + 3.1 * ph), depth = (th, ph) => 0.72 + 0.2 * Math.sin(9 * th + 1.7 * ph) + 0.16 * Math.sin(23 * th + 2.9 * ph);
     // a gathered tier between s0 and s1: it springs out just under its seam into about N folds and is drawn in again at the next one
-    const tier = (id, name, s0, s1, N, amp, ph, k, full, extra, last) => ring(id, name, 2, (th, q) => {
+    const tier = (id, name, s0, s1, N, amp, ph, k, full, extra, last) => { const f = (th, q) => {
       const t = 1 - q, s = lerp(s0, s1, t), F = frame(th, s, k), up = Math.pow(1 - Math.pow(1 - t, 2.4), 0.8), hold = last ? 1 : 1 - 0.85 * smooth(0.5, 1, t);
       const g = N * th + ph + wander(th, ph) + 0.6 * t * Math.sin(8 * th + ph), d = 0.5 + 0.5 * Math.sin(g), fine = Math.sin(2 * g + 1.3 * Math.sin(7 * th)) * Math.pow(1 - t, 3) * smooth(0, 0.06, t);
       const r = amp * depth(th, ph) * up * hold * (0.25 + 1.1 * Math.pow(d, 0.65)) + 0.2 * fine;
       return add(F.P, [F.n, r], [F.c, -13 / N * up * hold * Math.sin(2 * g)]);
-    }, N * 11, 16, full, extra);
+    };
+      // both halves of a tier are cut to one width, the mean round the ring: over a belly the front comes out shorter than the back, and their ends are sewn together
+      let w = 0; for (let i = 0; i < 48; i++) w += dist(f(TAU * i / 48, 0), f(TAU * i / 48, 1)) / 48;
+      ring(id, name, 2, f, N * 11, 16, { w, ...full }, extra); };
     // a frill: one edge lies along the skirt at s, the free one snakes to and fro; the whole leans up or down by b, more in some places than others, which bunches it into rosettes
     const W = 5.6, frill = (id, name, s, k, b, N, ph, inn, full) => ring(id, name, 4, (th, q) => {
       const u = 1 - q, M = 23, cl = Math.sin(M * th + 2 * ph + 1.2 * Math.sin(5 * th + ph)), F = frame(th, s + 0.02 * Math.sin(9 * th + ph), k), be = b + 0.42 * cl + 0.22 * Math.sin(7 * th + ph), cs = Math.cos(be), sn = Math.sin(be), g = N * th + ph + wander(th, ph), A = 1.35 * (1 + 0.3 * Math.sin(13 * th + 3 * ph));

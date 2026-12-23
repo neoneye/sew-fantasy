@@ -95,6 +95,27 @@ const SF = {};
     { key: 'calf', label: 'Calf', min: 70, max: 150, step: 1, def: 100, unit: '%' },
     { key: 'ankle', label: 'Ankle', min: 70, max: 150, step: 1, def: 100, unit: '%' },
   ];
+  // Muscle and fat: where the flesh is, between the places the tape goes round. Two people with the same chest, waist and hips
+  // can look quite different; none of these changes those three girths.
+  SF.SHAPE = [
+    { key: 'muscle', label: 'Muscle', min: 0, max: 100, step: 1, def: 12, unit: '%' },
+    { key: 'belly', label: 'Belly, flat to round', min: 0, max: 100, step: 1, def: 0, unit: '%' },
+    { key: 'soft', label: 'Softness: folds at the flanks and the back', min: 0, max: 100, step: 1, def: 0, unit: '%' },
+  ];
+  // More places to put a tape, in cm. A figure without them has what goes with its other measurements (SF.tapeOf); one that is
+  // given sets that girth outright. How to measure it is in `how`.
+  SF.TAPE = [
+    { key: 'neckG', label: 'Neck', min: 26, max: 60, step: 0.5, how: 'Round the neck, where a shirt collar sits' },
+    { key: 'backLen', label: 'Back, nape to waist', min: 30, max: 62, step: 0.5, how: 'From the bone at the base of the neck straight down to the waist' },
+    { key: 'forearmG', label: 'Forearm', min: 17, max: 56, step: 0.5, how: 'Round the thickest part, just below the elbow' },
+    { key: 'wristG', label: 'Wrist', min: 11, max: 30, step: 0.5, how: 'Round the wrist, at the bone' },
+    { key: 'thighG', label: 'Thigh, halfway', min: 32, max: 100, step: 0.5, how: 'Round the leg, halfway between crotch and knee' },
+    { key: 'kneeG', label: 'Knee', min: 26, max: 70, step: 0.5, how: 'Round the middle of the kneecap, leg straight' },
+    { key: 'calfG', label: 'Calf', min: 22, max: 66, step: 0.5, how: 'Round the thickest part' },
+    { key: 'ankleG', label: 'Ankle', min: 15, max: 42, step: 0.5, how: 'Round the thinnest part, above the bone' },
+  ];
+  // What a figure measures at those places now
+  SF.tapeOf = b => ({ neckG: TAU * b.neckR, backLen: b.y.neck - b.y.waist, forearmG: TAU * b.armR(0.62 * b.armLen), wristG: TAU * b.armR(b.armLen), thighG: b.legGirth(b.yMidThigh), kneeG: b.legGirth(b.y.knee), calfG: b.legGirth(b.y.calf), ankleG: b.legGirth(b.y.ankle) });
   // The head. All but the ear angle are shares of the mannequin's own sculpt: 100 % is the head as drawn.
   const hd = (key, label, min, max) => ({ key, label, min, max, step: 1, def: 100, unit: '%' });
   SF.HEAD = [
@@ -230,26 +251,26 @@ const SF = {};
   // body-dimension tables (women: drop −16 cm; men: drop −12 cm, which has no hip column, so the men's hip is ours),
   // heights are EN 13402 design heights, and arm lengths are straight, shoulder point to wrist (the standard's, for men 65 and 67, are taped over a bent elbow). Shoulder width, inside
   // leg and the shape sliders are this page's own proportions.
-  const shape = (o = {}) => ({ bust: 0, bustDist: 18, bustHeight: 0, bustSpread: 100, bustLow: 5, bustHigh: 6.5, underRatio: 92, seat: 2, seatApart: 45, seatHeight: 0, seatSpread: 100, seatHigh: 9, seatLow: 7, seatCleft: 1.2, pouch: 0, gap: 8, thigh: 100, thighIn: 0, knee: 100, calf: 100, ankle: 100, head: 100, ...o });
+  const shape = (o = {}) => ({ bust: 0, bustDist: 18, bustHeight: 0, bustSpread: 100, bustLow: 5, bustHigh: 6.5, underRatio: 92, seat: 2, seatApart: 45, seatHeight: 0, seatSpread: 100, seatHigh: 9, seatLow: 7, seatCleft: 1.2, pouch: 0, gap: 8, thigh: 100, thighIn: 0, knee: 100, calf: 100, ankle: 100, head: 100, muscle: 12, belly: 0, soft: 0, ...o });
   SF.FORMS = {
-    w: { name: 'Woman M', sex: 'Woman', size: 'Medium', std: 'EN 13402: bust 92', height: 168, chest: 92, waist: 76, hip: 100, shoulder: 38.5, inseam: 78, arm: 58, ...shape({ bust: 3.6, bustDist: 17.5, underRatio: 85, seat: 2.6 }) },
-    m: { name: 'Man M', sex: 'Man', size: 'Medium', std: 'EN 13402: chest 100', height: 176, chest: 100, waist: 88, hip: 102, shoulder: 45, inseam: 81, arm: 62, ...shape({ bustDist: 20, underRatio: 95, seat: 2, seatHeight: 1, pouch: 1, seatSpread: 90, seatLow: 6.5, seatCleft: 1 }) },
-    wl: { name: 'Woman 3XL', sex: 'Woman', size: 'Large', std: 'EN 13402: bust 140', height: 168, chest: 140, waist: 124, hip: 142, shoulder: 43, inseam: 76, arm: 59, ...shape({ bust: 5.5, bustDist: 22, bustSpread: 125, bustLow: 7.5, underRatio: 90, seat: 3.6, seatLow: 7.5 }) },
+    w: { name: 'Woman M', sex: 'Woman', size: 'Medium', std: 'EN 13402: bust 92', height: 168, chest: 92, waist: 76, hip: 100, shoulder: 38.5, inseam: 78, arm: 58, ...shape({ bust: 3.6, bustDist: 17.5, underRatio: 85, seat: 2.6, belly: 8, soft: 8 }) },
+    m: { name: 'Man M', sex: 'Man', size: 'Medium', std: 'EN 13402: chest 100', height: 176, chest: 100, waist: 88, hip: 102, shoulder: 45, inseam: 81, arm: 62, ...shape({ bustDist: 20, underRatio: 95, seat: 2, seatHeight: 1, pouch: 1, seatSpread: 90, seatLow: 6.5, seatCleft: 1, muscle: 40, belly: 6 }) },
+    wl: { name: 'Woman 3XL', sex: 'Woman', size: 'Large', std: 'EN 13402: bust 140', height: 168, chest: 140, waist: 124, hip: 142, shoulder: 43, inseam: 76, arm: 59, ...shape({ bust: 5.5, bustDist: 22, bustSpread: 125, bustLow: 7.5, underRatio: 90, seat: 3.6, seatLow: 7.5, muscle: 5, belly: 55, soft: 75 }) },
     // Figures after well-known people, from published measurements (in cm). `std` says where each set comes from and how much of it is
     // published; what is not published is filled in from the standard figure of that height and marked as such there and in the documentation.
     arnold: { name: 'Arnold Schwarzenegger', sex: 'Man', size: 'Arnold Schwarzenegger', person: true, std: 'competition-era measurements: height 188, chest 145, waist 86, upper arm 56, thigh 72, calf 51; the rest as supplied', height: 188, chest: 145, waist: 86, hip: 102, shoulder: 60, inseam: 87, arm: 66,
-      ...shape({ bustDist: 26, underRatio: 80, seat: 2.2, pouch: 1, head: 102 }), backLen: 47, waistKnee: 58, kneeAnkle: 46, neckG: 50, upperArmG: 56, forearmG: 45, wristG: 19, thighG: 72, kneeG: 43, calfG: 51, ankleG: 25, kChest: 0.6, kWaist: 0.8, kHip: 0.75 },
+      ...shape({ bustDist: 26, underRatio: 80, seat: 2.2, pouch: 1, head: 102, muscle: 100 }), backLen: 47, waistKnee: 58, kneeAnkle: 46, neckG: 50, upperArmG: 56, forearmG: 45, wristG: 19, thighG: 72, kneeG: 43, calfG: 51, ankleG: 25, kChest: 0.6, kWaist: 0.8, kHip: 0.75 },
     dabe: { name: 'Jeff Dabe', sex: 'Man', size: 'Jeff Dabe', person: true, std: 'published: height 175, forearm 49 round; hands and the rest of the figure are estimates', height: 175, chest: 106, waist: 94, hip: 103, shoulder: 46.5, inseam: 80, arm: 61.5,
-      ...shape({ bustDist: 20, underRatio: 95, seat: 1.8, pouch: 1 }), upperArmG: 40, forearmG: 49, wristG: 27, handK: 1.62 },
+      ...shape({ bustDist: 20, underRatio: 95, seat: 1.8, pouch: 1, muscle: 60, belly: 15 }), upperArmG: 40, forearmG: 49, wristG: 27, handK: 1.62 },
     wadlow: { name: 'Robert Wadlow', sex: 'Man', size: 'Robert Wadlow', person: true, std: 'the tallest man ever measured: height 272, feet 47 long, arm span 288 (arm length worked out from it), hands 32 long; girths, inside leg and shoulders are estimates scaled from a standard figure', height: 272, chest: 150, waist: 132, hip: 153, shoulder: 67, inseam: 145, arm: 94.5,
-      ...shape({ bustDist: 26, underRatio: 95, seat: 1.8, pouch: 1, head: 85 }), footLen: 47, handK: 1.1 },
+      ...shape({ bustDist: 26, underRatio: 95, seat: 1.8, pouch: 1, head: 85, muscle: 20 }), footLen: 47, handK: 1.1 },
     monroe: { name: 'Marilyn Monroe', sex: 'Woman', size: 'Marilyn Monroe', person: true, std: 'dressmaker\u2019s figures as commonly quoted (unverified): height 166, bust 89, waist 56, hips 89; the rest are estimates', height: 166, chest: 89, waist: 56, hip: 89, shoulder: 37, inseam: 76, arm: 57,
       ...shape({ bust: 4.6, bustDist: 17.5, underRatio: 85, seat: 3 }) },
     currin: { name: 'Maci Currin', sex: 'Woman', size: 'Maci Currin', person: true, std: 'as supplied: height 208, legs 135 and 134 long, measured to the hip; the inside leg here is 116, the longest this figure allows for the height, and girths, shoulders and arm are estimates', height: 208, chest: 94, waist: 74, hip: 102, shoulder: 43, inseam: 116, arm: 70,
       ...shape({ bust: 3, bustDist: 18, underRatio: 86, seat: 2.4, head: 88 }) },
     campbell: { name: 'Naomi Campbell', sex: 'Woman', size: 'Naomi Campbell', person: true, std: 'agency card: height 178, bust 86, waist 64, hips 91; the rest are estimates', height: 178, chest: 86, waist: 64, hip: 91, shoulder: 39, inseam: 86, arm: 61,
       ...shape({ bust: 2.8, bustDist: 17, underRatio: 86, seat: 2.4, thigh: 94, calf: 94 }) },
-    ml: { name: 'Man 3XL', sex: 'Man', size: 'Large', std: 'EN 13402: chest 138', height: 184, chest: 138, waist: 126, hip: 134, shoulder: 52, inseam: 82, arm: 64.5, ...shape({ bustDist: 24, underRatio: 96, seat: 2.4, pouch: 1.1 }) },
+    ml: { name: 'Man 3XL', sex: 'Man', size: 'Large', std: 'EN 13402: chest 138', height: 184, chest: 138, waist: 126, hip: 134, shoulder: 52, inseam: 82, arm: 64.5, ...shape({ bustDist: 24, underRatio: 96, seat: 2.4, pouch: 1.1, muscle: 15, belly: 55, soft: 50 }) },
   };
   // The upper arm a figure has when nothing else is said: its given girth, or the girth its arm is drawn with at the biceps (0.27 of the
   // way from the shoulder joint to the wrist) from the chest alone. Rounded to the slider's step; makeBody scales the arm from this, so
@@ -316,11 +337,16 @@ const SF = {};
     // sits: ended there, raised cheeks sat on a flat band above the thigh.
     const seatP = M.seat ?? 0, seatY = lerp(y.crotch, y.hip, 0.55) + clamp(M.seatHeight ?? 0, -4, 4), seatLow = Math.max(M.seatLow ?? 7, 1.1 * seatP, seatY - y.crotch + 1), seatHigh = Math.max(M.seatHigh ?? 9, 1.1 * seatP);
     const seatTh = Math.asin(Math.pow(clamp((M.seatApart ?? 45) / 100, 0.1, 0.9), 1 / E)), seatW = 0.36 * (M.seatSpread ?? 100) / 100;   // the fullest point of each cheek, round from centre back
-    const seatV = yy => { if (yy > seatY) return Math.exp(-Math.pow((yy - seatY) / seatHigh, 2)); const u = (seatY - yy) / seatLow; return u >= 1 ? 0 : (1 - u * u) * (1 - u * u); };
+    // The fold is an arc, lowest under the middle of the cheek: towards the cleft the cheek rounds under sooner, so the two
+    // turn away from each other in a curve, and towards the hip it runs out upwards. With one height all the way round, the
+    // two folds were a straight level line that met the cleft at a right angle.
+    // d: the angle from centre back. foldUp: 0 under the middle of the cheek to 1 at the cleft.
+    const foldUp = d => d < seatTh ? 1 - smooth(0, 1.05 * seatTh, d) : 0.3 * smooth(seatTh, seatTh + 0.9, d);
+    const seatV = (yy, d = seatTh) => { if (yy > seatY) return Math.exp(-Math.pow((yy - seatY) / seatHigh, 2)); const u = (seatY - yy) / (seatLow * (1 - 0.38 * foldUp(d))); return u >= 1 ? 0 : (1 - u * u) * (1 - u * u); };
     // the cleft: a narrow groove down the centre back between the cheeks, as deep as asked where the cheeks are fullest (once they stand out 1.5 cm)
     const seatC = (M.seatCleft ?? 1.2) * smooth(0, 1.5, M.seat ?? 0);   // no cheeks, no cleft: it comes in with them
     const seat = (th, yy) => { if (seatP <= 0) return 0; const d = PI - Math.abs(wrapTh(th));
-      return (seatP * Math.exp(-Math.pow((d - seatTh) / seatW, 2)) - seatC * Math.exp(-Math.pow(d / 0.13, 2))) * seatV(yy); };
+      return (seatP * Math.exp(-Math.pow((d - seatTh) / seatW, 2)) - seatC * Math.exp(-Math.pow(d / 0.13, 2))) * seatV(yy, d); };
     // On the thigh the cheek fades towards the outside as it does on the hip, by how far out the thigh's point lies: spread
     // round the back of the thigh alone (a sine), it stayed half as full at the outer back as at the middle, and a large
     // seat stood out there under the hip's own, in a dent at the side.
@@ -329,13 +355,51 @@ const SF = {};
     const softR = r => r <= 0.97 ? r : 0.97 + 0.03 * (1 - Math.exp(-(r - 0.97) / 0.03));
     const legBack = (psi, yy) => { const sn = -Math.sin(TAU * psi); if (seatP <= 0 || sn <= 0) return 0;
       const S = legSect(Math.min(yy, y.crotch)), d = Math.asin(Math.pow(softR(Math.max(0, (S.cx - S.rx * Math.cos(TAU * psi)) / outSect(yy).a)), 1 / E));
-      return seatP * 0.95 * Math.pow(sn, 1.3) * Math.exp(-Math.pow(Math.max(0, d - seatTh) / seatW, 2)) * seatV(yy); };
+      return seatP * 0.95 * Math.pow(sn, 1.3) * Math.exp(-Math.pow(Math.max(0, d - seatTh) / seatW, 2)) * seatV(yy, d); };
+    // -------- muscle and fat: what makes the torso a body and not a tube. form(th, yy) is how far the skin stands out there, over
+    // the plain section. The girths at the bust, waist and hips are solved with it (solve), so it moves flesh about between
+    // them and never changes what the tape says. Cloth is drafted over it like the bust and the seat (contour). None of it
+    // reaches down to where the legs begin.
+    // muscle, belly and soft are 0 to 100: how trained the figure is, how far the belly stands out, and how much the skin
+    // folds over where the body bends (the flanks over the hip bones, the back under the shoulder blades).
+    const mus = clamp(M.muscle ?? (male ? 35 : 12), 0, 100) / 100, bel = clamp(M.belly ?? 0, 0, 100) / 100, sof = clamp(M.soft ?? 0, 0, 100) / 100;
+    const G2 = (v, c, w) => { const u = (v - c) / w; return Math.exp(-u * u); }, yForm = y.crotch + CAPH, wh = y.waist - y.hip, wu = y.under - y.waist, sz = M.chest / 92;
+    const bellyY = y.hip + 0.5 * wh, bellyP = bel * Math.min(0.055 * M.waist, 6) * (1 - 0.6 * smooth(130, 150, M.waist)) /* a waist near the top of the range has most of the belly in it already */, bellyV = yy => { if (yy >= bellyY) return Math.exp(-Math.pow((yy - bellyY) / (0.5 * wh + 0.62 * wu), 2.2)); return smooth(yForm, bellyY, yy); };
+    const formAt = (th, yy) => {
+      const a = Math.abs(wrapTh(th)), g = smooth(yForm, yForm + 3, yy); let f = bellyP > 0 ? bellyP * Math.exp(-Math.pow(a / 0.98, 2.6)) * bellyV(yy) : 0;
+      if (sof > 0) {
+        f += g * sof * sz * (1.7 * G2(a, 1.85, 0.75) * G2(yy, y.hip + 0.6 * wh, 0.26 * wh)   // the flank, over the hip bone
+          + 1.25 * smooth(2.5, 6.5, wu) * G2(a, 2.1, 0.6) * G2(yy, y.waist + 0.62 * wu, 0.3 * wu)   // the roll under the shoulder blade, less of it where the waist lies close under the bust
+          + 0.8 * G2(a, 1.55, 0.35) * G2(yy, y.armpit - 0.02 * H, 0.026 * H));                   // and the one in front of the armpit
+      }
+      if (mus > 0) {
+        if (male) f += (0.5 + 1.9 * mus) * sz * G2(a, 0.52, 0.4) * smooth(y.bust - 0.022 * H, y.bust + 0.006 * H, yy) * (1 - smooth(y.armpit - 0.01 * H, y.shoulder - 0.012 * H, yy));   // the chest, with its edge below
+        f += 1.7 * mus * sz * G2(a, 1.95, 0.5) * Math.exp(-Math.pow((yy - y.armpit + 0.03 * H) / (yy > y.armpit - 0.03 * H ? 0.05 * H : 0.075 * H), 2));   // the broad muscle of the back, narrowing to the waist
+        f += 0.9 * mus * sz * G2(a, 2.4, 0.3) * G2(yy, y.armpit + 0.01 * H, 0.045 * H);   // over the shoulder blade
+      }
+      return f * (1 - smooth(y.shoulder - 5, y.shoulder - 0.5, yy));   // none at the shoulder point, which is as wide as asked
+    };
+    // What is only a hollow in the skin: cloth spans it, so it is on the figure alone (contour's lens) and never lets the skin
+    // through. The furrow of the spine, the line down the belly, the edge of the ribs, and the hollows above and below the collarbones.
+    const lean = clamp(1 - 0.8 * sof - 0.8 * bel - clamp((M.waist / H - 0.52) / 0.16, 0, 1), 0, 1);
+    const hollow = (th, yy) => {
+      if (yy <= y.hip + 1) return 0; const a = Math.abs(wrapTh(th)), d = PI - a, up = smooth(y.hip + 1, y.waist - 1, yy);
+      let f = (0.55 + 0.75 * mus) * lerp(0.65, 1, lean) * G2(d, 0, 0.15) * up * (1 - smooth(y.shoulder - 6, y.shoulder + 1, yy));
+      f += (0.16 + 0.5 * mus) * lean * G2(a, 0, 0.1) * up * (1 - smooth(y.under - 3, y.under + 3, yy));
+      f += (0.12 + 0.35 * mus) * lean * G2(a, 0, 0.12) * smooth(y.under, y.bust, yy) * (1 - smooth(y.armpit + 2, y.shoulder - 1, yy));   // down the breastbone
+      { const rib = y.under - 1 - 9 * Math.pow(clamp(a / 1.15, 0, 1), 1.6); f += 0.4 * lean * G2(yy, rib - 1.5, 1.8) * smooth(0.08, 0.3, a) * (1 - smooth(0.9, 1.35, a)); }   // under the arch of the ribs
+      if (mus > 0.4) for (const k of [0.15, 0.5, 0.85]) f += 0.5 * smooth(0.4, 0.9, mus) * lean * G2(yy, y.waist + (k * 1.25 - 0.4) * wu, 0.9) * (1 - smooth(0.3, 0.42, a));   // between the bellies of the stomach muscle
+      const bone = y.shoulder + 1.1 - 2.6 * (1 - smooth(0.15, 1.2, a)), thin = lerp(0.55, 1, lean);   // the collarbone: from the pit of the neck out and up to the shoulder
+      f += thin * (0.75 * G2(yy, bone + 2.1, 1.25) + 0.4 * G2(yy, bone - 2.4, 1.7)) * smooth(0.1, 0.35, a) * (1 - smooth(1.05, 1.4, a));
+      return f;
+    };
     // Round the shoulders the section is an ellipse, not the torso's boxy one, so the top of the torso is a dome:
     // round from the side as well as from the front.
     const lensE = yy => E + 0.2 * smooth(y.shoulder - 11, y.shoulder + 1.5, yy);   // a plain ellipse: more than this thins the shoulder to a blade   // back to a round section at the neck, gradually
     const contour = (a, df, db, yy, capK = 1, lens = false) => th => {
       const s = Math.sin(th), c = Math.cos(th);
-      return [a * spow(s, E), (c >= 0 ? df + bump(th, yy) : db + seat(th, yy) * capK) * spow(c, lens && yy > y.shoulder - 11 ? lensE(yy) : E)];   // the figure only: garments keep the fuller envelope, so they clear the top of the arm
+      const f = yy > yForm ? formAt(th, yy) - (lens ? hollow(th, yy) : 0) : 0;
+      return [a * spow(s, E) + s * f, (c >= 0 ? df + bump(th, yy) : db + seat(th, yy) * capK) * spow(c, lens && yy > y.shoulder - 11 ? lensE(yy) : E) + c * f];   // the figure only: garments keep the fuller envelope, so they clear the top of the arm
     };
     // Solve the half-width a so that the tape girth equals G for depth ratio k and front share f.
     const solve = (G, k, f, yy) => {
@@ -351,10 +415,10 @@ const SF = {};
     const keys = [
       [y.crotch, ...solve(M.hip * 0.955, 0.66, 0.46, y.crotch)],
       [y.hip, ...solve(M.hip, M.kHip || 0.67, 0.45, y.hip)],
-      [y.waist, ...solve(M.waist, M.kWaist || 0.76, 0.53, y.waist)],
-      [y.under, ...solve(M.chest * clamp(M.underRatio ?? 85, 60, 100) / 100, 0.74, 0.52, y.under)],   // a share of the bust girth, so it can never bulge out past the bust
-      [y.bust, ...solve(M.chest, M.kChest || 0.72, 0.52, y.bust)],
-      [y.armpit, ...solve(M.chest * (bust > 0 ? 0.93 : 0.97), 0.68, 0.5, y.armpit)],
+      [y.waist, ...solve(M.waist, M.kWaist || 0.76, 0.575, y.waist)],
+      [y.under, ...solve(M.chest * clamp(M.underRatio ?? 85, 60, 100) / 100, 0.74, 0.535, y.under)],   // a share of the bust girth, so it can never bulge out past the bust
+      [y.bust, ...solve(M.chest, M.kChest || 0.72, 0.505, y.bust)],
+      [y.armpit, ...solve(M.chest * (bust > 0 ? 0.93 : 0.97), 0.68, 0.465, y.armpit)],
       [y.shoulder, M.shoulder / 2 - 1, 6.1 * kc, 7.3 * kc],   // enough depth at the collarbones and shoulder blades for the top to be round, not a ridge
       [y.neck, neckR, neckR * 0.95, neckR * 1.05],
     ];
@@ -394,20 +458,21 @@ const SF = {};
     const legTop = { rx: (c0[1] - gapH) / 2, rz: (c0[2] + c0[3]) / 2 * 0.86, cz: (c0[2] - c0[3]) / 2 };
     const circ = (f, pct) => f * M.hip / TAU * (pct ?? 100) / 100;
     const ymid = lerp(y.knee, y.crotch, 0.55);
-    const lys = [0, y.ankle, y.calf, y.knee, ymid, y.crotch];
+    const yShin = lerp(y.ankle, y.calf, 0.45), yBelow = lerp(y.calf, y.knee, 0.68), lys = [0, y.ankle, yShin, y.calf, yBelow, y.knee, ymid, y.crotch];   // the calf swells out of a slim shin and is gone just below the knee
     /* a leg girth given in cm (thighG, kneeG, calfG, ankleG) sets that section's size outright; its shape stays the figure's own */
     const legK = (fx, fz, pct, G) => { const rx = circ(fx, pct), rz = circ(fz, pct), k = G ? G / (TAU * Math.sqrt((rx * rx + rz * rz) / 2)) : 1; return [rx * k, rz * k]; };
-    const lA = legK(0.23, 0.23, M.ankle, M.ankleG), lA2 = legK(0.225, 0.225, M.ankle, M.ankleG), lC = legK(0.37, 0.37, M.calf, M.calfG), lK = legK(0.385, 0.385, M.knee, M.kneeG), lT = legK(0.48, 0.6, M.thigh, M.thighG);
-    const frx = SF.pchip(lys, [lA[0], lA2[0], lC[0], lK[0], lT[0], legTop.rx]);
-    const frz = SF.pchip(lys, [lA[1], lA2[1], lC[1], lK[1], lT[1], legTop.rz]);
-    const fxi = SF.pchip(lys, [0.19 * c0[1], 0.19 * c0[1], 0.08 * c0[1], 0.085 * c0[1], Math.max(0.3, 0.8 * gapH), gapH]);
+    const lA = legK(0.23, 0.23, M.ankle, M.ankleG), lA2 = legK(0.225, 0.225, M.ankle, M.ankleG), lC = legK(0.375, 0.385, M.calf, M.calfG), lK = legK(0.36, 0.375, M.knee, M.kneeG), lS = [0, 1].map(i => lerp(lA2[i], lC[i], 0.4)), lB = [0, 1].map(i => lerp(lC[i], lK[i], 0.75) * 0.97), lT = legK(0.48, 0.6, M.thigh, M.thighG);
+    const frx = SF.pchip(lys, [lA[0], lA2[0], lS[0], lC[0], lB[0], lK[0], lT[0], legTop.rx]);
+    const frz = SF.pchip(lys, [lA[1], lA2[1], lS[1], lC[1], lB[1], lK[1], lT[1], legTop.rz]);
+    const fxi = SF.pchip(lys, [0.19 * c0[1], 0.19 * c0[1], 0.15 * c0[1], 0.085 * c0[1], 0.09 * c0[1], 0.085 * c0[1], Math.max(0.3, 0.8 * gapH), gapH]);
+    const fcz = SF.pchip(lys, [0, 0, -0.35, -1.15, -0.5, 0.35, 0.9, 0].map(v => v * M.height / 170));   // seen from the side a leg is not a post: the thigh bows forwards and the calf sits behind the shin
     let legGirth = yy => PI * (frx(yy) + frz(yy));   // with fat on the inside, made larger below
     let legQ = NaN, legS = null;
     const legSect = yy => { if (yy !== legQ) { legS = Object.freeze(legSectAt(yy)); legQ = yy; } return legS; };   // kept, like sect
     const legSectAt = yy => {
       const yc = Math.min(yy, y.crotch), t = clamp(yc / y.crotch, 0, 1);
       const rx = frx(yc);
-      return { cx: fxi(yc) + rx, rx, rz: frz(yc), cz: lerp(-1, legTop.cz, t) };
+      return { cx: fxi(yc) + rx, rx, rz: frz(yc), cz: lerp(-1, legTop.cz, t) + fcz(yc) };
     };
     // Stance: each leg swings out from the hip as a rigid limb, so it keeps its length and the hips come down.
     // `stance` is the extra distance between the feet as a share of the inside-leg length.
@@ -640,16 +705,19 @@ const SF = {};
       const shape = lerp(lerp(thigh, hip, w), hip, b);
       return lerp(z, shape, pelvicFit * smooth(0, 0.35, sn));
     };
+    // The hollow under each cheek, along the same arc as its fold (foldUp): up at the cleft, down under the middle of the cheek
+    // and up again towards the side.
+    const tuck = (x, q, sn) => {
+      const h0 = (q - y.crotch) / big; if (!pelvicFit || sn >= 0 || h0 <= -19 || h0 >= 4.5) return 0;
+      const u = Math.abs(x) / c0[1], h = h0 - 3.4 * (1 - smooth(0, 0.5, u)) - 2.4 * smooth(0.45, 0.95, u) + 0.9;
+      return pelvicFit * smooth(0, -3.9, h) * smooth(-17, -3.9, h) * fill(-sn, 0) * smooth(0.03, 0.34, u) * (1 - smooth(0.35, 0.85, u)) * (1 - smooth(-2.5, 0.9, h0)) * 1.9 * big;   // gone just above the crotch line, where the back is the hip's own
+    };
     const lower = (sgn, p, q) => {
       const qc = Math.min(q, y.crotch), S = legUp(q), pe = pEff(p, q), cs = Math.cos(TAU * pe), sn = Math.sin(TAU * pe);
       let lx = ringX(S, cs, qc, 0, sn);
       if (q > y.crotch) lx *= lerp(1, smooth(pStar, pStar + 0.07, Math.min(pe, 1 - pe)), smooth(0, 0.6, q - y.crotch));   // the two sides close on the centre plane, with no slit between them
       const L = [sgn * lx, q, hipBack(lx, S.cz + S.rz * sn - legBack(p, q), sn, q)];
-      if (pelvicFit && sn < 0 && q > y.crotch - 10 * big && q < y.crotch) {
-        const h = (q - y.crotch) / big, u = lx / c0[1];
-        const under = smooth(0, -3.8, h) * smooth(-10, -3.8, h);
-        L[2] += pelvicFit * under * fill(-sn, 0) * (1 - smooth(0, 0.76, u)) * 2.0 * big;
-      }
+      if (q <= y.crotch) L[2] += tuck(lx, q, sn);
       if (q <= y.crotch) {
         const front = blendFront(lx, L[2], S, sn, q);
         return [L[0], q, front + frontPouch(lx, q, sn, front)];
@@ -663,7 +731,7 @@ const SF = {};
       // It is added as far as the thigh's end lies on the outline (less and less towards the side), and read at softened
       // x, as hipBack reads it.
       const z = lerp(L[2], T[2], b), out = x => backOutline(softX(x, q), q);
-      if (sn < 0) return [X, q, z + pullBack(sn, q) * (out(X) - lerp(out(L[0]), out(T[0]), b))];
+      if (sn < 0) return [X, q, z + pullBack(sn, q) * (out(X) - lerp(out(L[0]), out(T[0]), b)) + tuck(X, q, sn)];
       const front = blendFront(X, z, S, sn, q, b);
       return [X, q, front + frontPouch(X, q, sn, front)];
     };
@@ -690,7 +758,7 @@ const SF = {};
       const even = q >= y.crotch + CAPH, wTh = smooth(y.crotch, y.crotch + CAPH, q), sh = shiftIn(qc), fq = fatIn(qc), s0 = s * s * (3 - 2 * s), s1 = 1 - Math.pow(1 - s, 2.4);
       return p => {
         const pe = up ? lerp(p, clamp(p, pStar, 1 - pStar), u6) : p, cs = Math.cos(TAU * pe);
-        if (even && up) return F.a * spow(Math.sin(p * PI), E);
+        if (even && up) return F.a * spow(Math.sin(p * PI), E) + Math.sin(p * PI) * (q > yForm ? formAt(p * PI, q) : 0);
         const sd = apexDrop > 0 ? dropAt(Math.sin(TAU * pe)) : 0, d = S.cx - S.rx * cs - (sd > 0 ? shiftAt(qc, Math.sin(TAU * pe)) : sh) * smooth(0, 0.45, cs) + 0.5 - 0; let lx = 0 + (d <= 0 ? 0 : d * d / (d + 0.5)) - fq * smooth(0, 0.45, cs); if (!up) return lx;
         lx *= lerp(1, smooth(pStar, pStar + 0.07, Math.min(pe, 1 - pe)), u6);
         const th = lerp(PI * clamp((p - pStar) / (1 - 2 * pStar), 0, 1), p * PI, wTh), Tx = F.a * spow(Math.sin(th), E), b = lerp(s0, s1, smooth(-0.3, 0.7, Math.cos(TAU * p)));
@@ -705,7 +773,7 @@ const SF = {};
       // in front): the search starts from there
       if (!back && apexDrop > 0 && yy <= y.crotch) { let bx = X(0); for (let i = 1; i <= 24; i++) { const p = 0.3 * i / 24, v = X(p); if (v < bx) { bx = v; lo = p; } } }
       if (ax >= X(0.5) || ax < X(lo)) return null;
-      if (yy >= y.crotch + CAPH) {   // the ring is the whole hip section here: X is a sine raised to a power, so the search can go by the angle
+      if (yy === y.crotch + CAPH) {   // the ring is the whole hip section here: X is a sine raised to a power, so the search can go by the angle
         const pa = Math.asin(Math.pow(ax / sect(yy, true).a, 1 / E)) / PI;
         for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (back ? m > 1 - pa : m < pa) lo = m; else hi = m; }
       } else for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (X(m) < ax) lo = m; else hi = m; }
@@ -720,8 +788,8 @@ const SF = {};
     const armDrop = M.chest * 0.052 + 0.5, armLen = M.arm - armDrop, handLen = 0.108 * M.height * (M.handK || 1);   // handLen: wrist to fingertip, hand flat
     /* arm girths in cm (upperArmG at the biceps, forearmG at its fullest, wristG), where given */
     const armR0 = M.upperArmG || M.forearmG || M.wristG
-      ? (() => { const uR = (M.upperArmG || M.chest * 0.052 * TAU) / TAU, fR = (M.forearmG || M.chest * 0.043 * TAU) / TAU, wR = (M.wristG || M.chest * 0.031 * TAU) / TAU; return SF.pchip([0, 0.27 * armLen, 0.5 * armLen, 0.63 * armLen, armLen], [Math.min(uR, M.chest * 0.055), uR, 0.5 * (uR + fR) * 0.84, fR, wR]); })()
-      : SF.pchip([0, 0.5 * armLen, armLen], [M.chest * 0.052, M.chest * 0.043, M.chest * 0.031]);
+      ? (() => { const uR = (M.upperArmG || M.chest * ARM_G) / TAU, fR = (M.forearmG || M.chest * 0.0425 * TAU) / TAU, wR = (M.wristG || M.chest * 0.031 * TAU) / TAU; return SF.pchip([0, 0.27 * armLen, 0.5 * armLen, 0.63 * armLen, armLen], [Math.min(uR, M.chest * 0.055), uR, 0.5 * (uR + fR) * 0.84, fR, wR]); })()
+      : SF.pchip([0, 0.27 * armLen, 0.47 * armLen, 0.62 * armLen, armLen], [0.0515, ARM_G / TAU, 0.0405, 0.0425 + 0.004 * (mus - 0.2), 0.031].map(k => M.chest * k));   // fuller at the biceps and just below the elbow, slim between
     // The upper arm's own girth (M.upperArm, round the biceps) scales the arm: fully over the upper arm, half at the shoulder joint,
     // less and less down the forearm, and not at all at the wrist, so a heavy arm is heavy above the elbow, as arms are.
     const armBaseG = SF.upperArmOf(M), armK = (M.upperArm > 0 ? M.upperArm : armBaseG) / armBaseG, armW = SF.pchip([0, 0.27 * armLen, 0.45 * armLen, 0.63 * armLen, armLen], [0.5, 1, 1, 0.4, 0]);
@@ -737,7 +805,7 @@ const SF = {};
       const arm = sgn => {
         const pv = k => (sgn < 0 && pose[k + 'R'] !== undefined ? pose[k + 'R'] : pose[k] ?? P0[k]) * PI / 180, f = pv('armFwd'), be = pv('elbow');   // the right arm may have its own values
         const tw = pv('armTwist'), ft = pv('forearmTurn'), wr = pv('wrist'), ws = pv('wristSide');
-        const r0 = M.chest * 0.052, S = [sgn * (M.shoulder / 2 - r0 - 0.1), y.shoulder - armDrop, -0.2];   // the joint stays inside the shoulder whatever the arm's girth
+        const r0 = M.chest * 0.052, S = [sgn * (M.shoulder / 2 - r0 - 0.1), y.shoulder - armDrop, -0.2 + 0.35 * (fdf(y.armpit) - fdb(y.armpit))];   // as far back as the chest's middle is, or the armhole gapes behind   // the joint stays inside the shoulder whatever the arm's girth
         const axes = a => {
           const d = [sgn * Math.sin(a), -Math.cos(a) * Math.cos(f), Math.cos(a) * Math.sin(f)];
           const u = [sgn * Math.cos(a), Math.sin(a) * Math.cos(f), -Math.sin(a) * Math.sin(f)];

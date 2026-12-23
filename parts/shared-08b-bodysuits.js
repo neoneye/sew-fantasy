@@ -79,7 +79,7 @@
     const quarter = (back, expo, neck, fL, fW) => {
       const lc = back ? thongCut(body, shell, yLeg, legCurve(body, shell, y.crotch, yLeg, expo), fit.thong) : legCurve(body, shell, y.crotch, yLeg, expo), yN = neck(aN), xN = shell(back ? PI - aN : aN, yN)[0], xU = wide(yU), t0 = lc(yK);
       // the armhole: from the collar down and out to the underarm, as seen from in front, hollowed a little
-      const xE = q => lerp(xU, xN, Math.pow(frac(q, yU, yN), 0.86)), E = q => angOut(shell, q, xE(q), back);
+      const xE = q => lerp(xU, xN, Math.pow(frac(q, yU, yN), 0.86)), E = q => Math.min(angOut(shell, q, xE(q), back), H - 0.1 * clamp((q - yU) / (qA - yU), 0, 1));   // on a figure with flat sides the edge would run round to the side seam at once, and leave nothing under the arm to bind
       const slope = q => Math.hypot(1, (xE(q + 0.5) - xE(q - 0.5))), xI = q => Math.max(1.2, xE(q) - lerp(1, 0.78, frac(q, yU, yN)) * bw * slope(q)), I = q => angOut(shell, q, xI(q), back);
       // the band's inner edge meets the neckline nearer the middle, where the neckline is lower
       let qI = yN; for (let i = 0; i < 30; i++) qI = lerp(qI, neck(I(qI)), 0.6);

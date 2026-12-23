@@ -254,7 +254,8 @@
     }
     const bandShell = SF.makeShell(body, { ease: e + 0.1, loose: 0 });
     // a waistband with a button laps over itself at the centre front; an elastic one is a closed ring joined at the centre back
-    const b0 = o.frontZip ? 0 : knit ? -PI : -0.06, b1 = o.frontZip ? TAU : knit ? PI : TAU + 0.16;   // with a zip down the front the band opens there
+    const lap = Math.min(1, 16 / Math.max(1, bandShell(0, yTop)[2]));   // the lap is as long over a big belly as over a flat one: it was an angle, and grew with the belly until the band was too long for the trousers
+    const b0 = o.frontZip ? 0 : knit ? -PI : -0.06 * lap, b1 = o.frontZip ? TAU : knit ? PI : TAU + 0.16 * lap;   // with a zip down the front the band opens there
     pieces.push({
       id: 'band', name: o.ribBand ? 'Ribbed waistband' : o.frontZip ? 'Waistband' : knit ? 'Elastic waistband' : 'Waistband', chart: o.ribBand ? { ...torsoChart(bandShell), f0: (th, q) => { const P = bandShell(th, yTop - 0.4); return [P[0], q, P[2]]; } } /* knitted as a straight strip: the rib draws itself in to the waist */ : o.gathered ? { ...torsoChart(bandShell), f0: bandShell, f: (th, q) => { const P = bandShell(th, q), n = outOf(P), g = (0.22 + 0.22 * Math.sin(52 * th + 1.5 * Math.sin(7 * th))) * (0.8 + 0.2 * Math.sin(2.6 * q)); return [P[0] + n[0] * g, P[1], P[2] + n[2] * g]; } } /* drawn up on its elastic */ : torsoChart(bandShell), grain: knit && !o.frontZip ? 0 : PI, nu: o.gathered ? 320 : 40, nv: 3, layer: 1, rot: !o.ribBand /* the ribs run up and down, along the knitting */, ...(o.bandFab ? { fab: o.bandFab } : {}),
       B: u => { const th = lerp(b0, b1, u); return [th, yTop - 0.4 - (knit ? vF(th) : 0)]; }, T: lin([b0, yTop + band], [b1, yTop + band]),
@@ -308,7 +309,7 @@
     }
     // zip fly: the tape sits behind the centre-front edge; the J-stitch is the visible sign of it
     const zl = Math.min(13, yTop - yc - 7), zp = q => { const P = shell(0, q); return [0, P[1], P[2] - 0.25]; };
-    pieces.push({ id: 'zip', name: 'Fly zip', kind: 'zip', ribbon: true, width: 2.6, nv: 10, path: [zp(yTop - zl), zp(yTop - zl / 2), zp(yTop - 0.3)], out: () => [0, 0, 1] });
+    pieces.push({ id: 'zip', name: 'Fly zip', kind: 'zip', ribbon: true, width: 2.6, nv: 10, path: [0, 1, 2, 3, 4, 5, 6].map(i => zp(lerp(yTop - zl, yTop - 0.3, i / 6))) /* close enough together to follow a round belly from behind */, out: () => [0, 0, 1] });
     const bp = bandShell(0.04, yTop + band / 2);
     trims.push(button('btn', 'band', [bp[0], bp[1], bp[2] + 0.4], [0, 0, 1], o.bigButton ? 1.1 : jeans ? 0.85 : 0.75, jeans ? 'tack' : 'sewn'));
     if (o.btn2) { const b2 = bandShell(0.04, yTop - 1.9); trims.push(button('btn2', 'frontL', [b2[0], b2[1], b2[2] + 0.5], [0, 0, 1], 0.8, 'tack')); }   /* o.btn2: a second button below the first, on the fly */

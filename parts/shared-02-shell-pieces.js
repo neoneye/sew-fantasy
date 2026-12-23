@@ -305,6 +305,16 @@
     };
     return push;
   };
+  // A flat patch (a kangaroo pocket) on a block that already goes round a bent leg: the block steps out over a raised thigh within
+  // a couple of centimetres, and the patch would crease sharply into that step. It is stretched across it instead, from edge to
+  // edge (half(q): half its width): each row lies on the outline that a string pulled tight round it from in front would have.
+  const spanStep = (body, pt, half) => { const push = legPush(body), rows = new Map(); if (!push || !push.span) return pt;
+    const row = q => { let H = rows.get(q); if (H) return H; H = []; const w = half(q);
+      for (let i = 0; i <= 60; i++) { const P = pt(w * (i / 30 - 1), q), c = [P[0], P[2]]; if (H.length && c[0] <= H[H.length - 1][0] + 1e-6) continue;
+        while (H.length > 1) { const a = H[H.length - 2], b = H[H.length - 1]; if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) >= 0) H.pop(); else break; } H.push(c); }
+      rows.set(q, H); return H; };
+    return (x, q) => { const P = pt(x, q), H = row(q); let k = 0; while (k < H.length - 2 && H[k + 1][0] < P[0]) k++;
+      const a = H[k], b = H[k + 1]; if (!b || P[0] <= a[0] || P[0] >= b[0]) return P; return [P[0], P[1], Math.max(P[2], lerp(a[1], b[1], (P[0] - a[0]) / (b[0] - a[0])))]; }; };
   const armChart = (body, rg, sgn) => ({ orient: sgn, face: -sgn /* along the arm the grid runs up from the wrist, so its own normal points in */, flipY: true, yq: true, f: (p, q) => body.armPoint(sgn, p, q, rg(q)) });
 
   // -------- boundary helpers. A boundary is fn(s ∈ [0,1]) → [p, q].

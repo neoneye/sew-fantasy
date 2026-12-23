@@ -6,7 +6,7 @@
     for (const [k, f] of forms()) {
       out.push([k + ' default', f]);
       const lo = { ...f }, hi = { ...f };
-      for (const m of [...SF.MEASURES, ...SF.BUST, ...SF.LEGS]) { lo[m.key] = m.min; hi[m.key] = m.max; }
+      for (const m of [...SF.MEASURES, ...SF.SHAPE, ...SF.BUST, ...SF.LEGS]) { lo[m.key] = m.min; hi[m.key] = m.max; }
       out.push([k + ' smallest', lo], [k + ' largest', hi]);
     }
     return out;
@@ -18,6 +18,18 @@
       assertNear(b.girth(b.y.waist), M.waist, 0.5, label + ' waist');
       assertNear(b.girth(b.y.hip), M.hip, 0.5, label + ' hip');
       assert(b.y.crotch < b.y.hip && b.y.hip < b.y.waist && b.y.waist < b.y.bust && b.y.bust < b.y.armpit && b.y.armpit < b.y.shoulder && b.y.shoulder < b.y.neck, label + ' level order');
+    }
+  });
+  SewTests.add('body: a girth typed in from a tape measure is the girth of the figure', () => {
+    for (const F of [SF.FORMS.w, SF.FORMS.m, SF.FORMS.wl]) for (const d of SF.TAPE) {
+      const want = SF.tapeOf(SF.makeBody(F))[d.key] * 1.06, got = SF.tapeOf(SF.makeBody({ ...F, [d.key]: want }))[d.key];
+      assertNear(got, want, 0.02 * want, `${F.name} ${d.label}`);
+    }
+  });
+  SewTests.add('body: each cheek rounds under in an arc, not along a level line', () => {
+    for (const F of [SF.FORMS.w, SF.FORMS.m, SF.FORMS.wl]) {
+      const b = SF.makeBody(F), end = d => { let yy = b.seatY; while (yy > b.y.crotch - 14 && b.seat(Math.PI - d, yy) > 0.02) yy -= 0.05; return yy; };
+      const mid = end(b.seatTh), inner = end(b.seatTh * 0.35); assert(inner > mid + 1, `${F.name}: the fold is ${(inner - mid).toFixed(1)} cm higher beside the cleft than under the cheek`);
     }
   });
   SewTests.add('body: bust parameters move the bust without changing the bust girth', () => {
@@ -604,7 +616,8 @@
         let n = 0, bad = 0, worst = 0;
         for (let k = 0; k < p.pos.length; k += 3) { const h = r.pos[k + 1]; if (h > y.crotch - 4 || h < y.ankle - 2) continue;
           const sgn = r.pos[k] >= 0 ? 1 : -1, S = a.legSect(h), dx = sgn * r.pos[k] - S.cx, dz = r.pos[k + 2] - S.cz, e = Math.hypot(dx / S.rx, dz / S.rz) || 1;
-          const L = b.poseLeg(sgn, [sgn * (S.cx + dx / e), h, S.cz + dz / e]), n0 = [sgn * dx / (S.rx * S.rx), 0, dz / (S.rz * S.rz)], nl = Math.hypot(...n0), R = b.legRot(sgn, h);
+          const back = dz < 0 ? a.legSurf(S.cx + dx / e, h, true) : null;   // at the back the leg's real surface: under the seat it is hollowed out from the plain section
+          const L = b.poseLeg(sgn, [sgn * (S.cx + dx / e), h, back === null ? S.cz + dz / e : Math.max(back, S.cz + dz / e)]), n0 = [sgn * dx / (S.rx * S.rx), 0, dz / (S.rz * S.rz)], nl = Math.hypot(...n0), R = b.legRot(sgn, h);
           const nn = [0, 1, 2].map(row => (R[row * 3] * n0[0] + R[row * 3 + 2] * n0[2]) / nl), out = (p.pos[k] - L[0]) * nn[0] + (p.pos[k + 1] - L[1]) * nn[1] + (p.pos[k + 2] - L[2]) * nn[2];
           n++; if (out < -0.3) { bad++; worst = Math.max(worst, -out); } }
         assert(bad <= 0.01 * n, `${id} ${p.id}: ${bad} of ${n} points inside the bent leg, up to ${worst.toFixed(1)} cm`);
@@ -769,7 +782,8 @@
         for (const p of g.pieces) { if (!(p.spec.chart && p.spec.chart.centre)) continue; const W = p.nu + 1;
           for (const [col, e, c, s] of [[0, 'L', 0, 1], [p.nu, 'R', 1, -1]]) { if (p.spec[e](0.5)[0] !== c) continue;
             for (let j = 1; j <= p.nv; j++) { const a = 3 * (j * W + col), o = a - 3 * W, y = p.pos[a + 1] - yc; if (y < 0.9 || y > 12) continue;
-              const d = s * (p.pos[a + 2] - p.pos[o + 2]); assert(d < 1.5, `${id} ${p.id}: the cloth turns in ${d.toFixed(1)} cm from a row ${y.toFixed(1)} cm above the crotch`); }
+              const lean = s * (b.torso(c ? Math.PI : 0, y + yc)[2] - b.torso(c ? Math.PI : 0, Math.max(yc, p.pos[o + 1]))[2]);   // what the body itself leans over between the two rows, under a belly
+              const d = s * (p.pos[a + 2] - p.pos[o + 2]) - Math.max(0, lean); assert(d < 1.5, `${id} ${p.id}: the cloth turns in ${d.toFixed(1)} cm from a row ${y.toFixed(1)} cm above the crotch`); }
             // a place on the piece is where it was: the crotch end of its seams is at the crotch
             for (const [nm, sg] of Object.entries(p.segs)) if (sg[0] === e && /^(inseam|inF|inB)$/.test(nm) && sg[2] < 1) { const y = p.at(c, sg[2])[1], q = p.spec[e](sg[2])[1]; assert(Math.abs(y - q) < 0.15, `${id} ${p.id}: the top of the inside leg is drawn ${Math.abs(y - q).toFixed(2)} cm away from where it is`); } } } } }
   }, true);
