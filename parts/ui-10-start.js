@@ -28,7 +28,7 @@ busy(async step => { try {
   if (Q.get('cloth') || Q.get('print') || Q.get('colour')) S.fabric = { cloth: Q.get('cloth') || S.fabric.cloth, print: Q.get('print') || S.fabric.print, colour: Q.get('colour') ? '#' + Q.get('colour') : S.fabric.colour };
   for (const d of SF.GARMENTS[S.garment].fit) if (Q.has(d.key)) S.fit[d.key] = +Q.get(d.key);
   startLook(SAVED_OUTFIT);
-  for (const d of [...SF.MEASURES, ...SF.BUST, ...SF.LEGS, ...SF.HEAD, ...SF.POSE, ...SF.POSE_R]) if (Q.has(d.key)) { S.M[d.key] = +Q.get(d.key); needBody = true; }
+  for (const d of [...SF.MEASURES, ...SF.SHAPE, ...SF.TAPE, ...SF.BUST, ...SF.LEGS, ...SF.HEAD, ...SF.POSE, ...SF.POSE_R]) if (Q.has(d.key)) { S.M[d.key] = +Q.get(d.key); needBody = true; }
   for (const d of SF.HAIR) if (Q.has('hair' + d.key)) { S.hair[d.key] = +Q.get('hair' + d.key); needBody = true; }
   if (SF.HAIR_MIX[Q.get('hairmix')]) S.hair.mix = Q.get('hairmix');
   if (SF.HAIR_CUTS[Q.get('haircut')]) { S.hair.cut = Q.get('haircut'); needBody = true; }

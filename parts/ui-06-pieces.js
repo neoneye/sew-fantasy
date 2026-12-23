@@ -591,6 +591,8 @@ async function rebuildAsync(step, steps, plan = null) {
       await makeTiles([...fabricsOf(garment), ...sideGarments.filter(s => s.garment && !s.held).flatMap(s => [...SF.fabricsUsed(s.garment, s.rec.fabric, s.rec.over).values()])]); }
     await step(...steps[next]);
   }
+  // The new cloths' shaders are compiled side by side by the browser meanwhile, instead of one after another while the page stands still.
+  turnG.updateMatrixWorld(); castShadows(turnG); await renderer.compileAsync(scene, camera); keepPrograms();
 }
 function* rebuildSteps(waited = false) {   // waited: the caller has had the workers draft it already (rebuildAsync)
   const fresh = needBody;

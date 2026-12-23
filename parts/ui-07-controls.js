@@ -65,7 +65,22 @@ function uiMeasures() {
   slider(pp, { label: 'Head nod', min: -25, max: 25, step: 1, unit: '°' }, () => S.headNod, v => { poseAnim = null; S.headNod = v; needBody = true; });
   const lp = $('legsP'); lp.innerHTML = '';
   rr(lp, () => { for (const d of SF.LEGS) if (!d.keep) S.M[d.key] = rnd(d); }, () => { for (const d of SF.LEGS) S.M[d.key] = F0[d.key] ?? d.def; });
-  for (const d of SF.LEGS) slider(lp, d, () => S.M[d.key] ?? d.def, v => { S.M[d.key] = v; needBody = true; });
+  for (const d of SF.LEGS) slider(lp, d, () => S.M[d.key] ?? d.def, v => { S.M[d.key] = v; if (S.M[d.key + 'G']) { delete S.M[d.key + 'G']; paintTape(); } needBody = true; });   // a girth given in cm is let go when its slider is moved
+  const sp = $('shapeP'); sp.innerHTML = '';
+  rr(sp, () => { for (const d of SF.SHAPE) S.M[d.key] = rnd(d); }, () => { for (const d of SF.SHAPE) S.M[d.key] = F0[d.key] ?? d.def; });
+  for (const d of SF.SHAPE) slider(sp, d, () => S.M[d.key] ?? d.def, v => { S.M[d.key] = v; needBody = true; });
+  // Your own measurements: every girth and length as a number to type. The ones above are the same as their sliders; the rest
+  // are only given by a figure taken from somebody's tape measurements, and by you.
+  const paintTape = () => {
+    const tp = $('tapeP'); tp.innerHTML = ''; const now = SF.tapeOf(SF.makeBody(SF.orderMeasures(S.M, S.mode)));
+    for (const d of [...SF.MEASURES, ...SF.TAPE]) {
+      const own = SF.TAPE.includes(d), l = document.createElement('label'), t = document.createElement('span'), i = document.createElement('input'); t.textContent = d.label; if (d.how) l.title = d.how;
+      Object.assign(i, { type: 'number', min: d.min, max: d.max, step: d.step, inputMode: 'decimal' }); i.value = S.M[d.key] ?? ''; if (own) i.placeholder = (Math.round(now[d.key] * 2) / 2).toString();
+      i.onchange = () => { const v = parseFloat(i.value); if (isFinite(v)) S.M[d.key] = Math.min(d.max, Math.max(d.min, v)); else if (own) delete S.M[d.key]; needBody = true; saveSettings(); uiMeasures(); wake(); };
+      l.append(t, i); tp.appendChild(l); }
+    rr(tp, () => { const w = 0.12; for (const d of SF.TAPE) S.M[d.key] = rnd(d, now[d.key], w); }, () => { for (const d of SF.MEASURES) S.M[d.key] = F0[d.key]; for (const d of SF.TAPE) if (F0[d.key] === undefined) delete S.M[d.key]; else S.M[d.key] = F0[d.key]; });
+  };
+  paintTape();
   const bp = $('bustP'); bp.innerHTML = '';
   rr(bp, () => { for (const d of SF.BUST) S.M[d.key] = rnd(d); }, () => { for (const d of SF.BUST) S.M[d.key] = F0[d.key] ?? d.def; });
   for (const d of SF.BUST) slider(bp, d, () => S.M[d.key] ?? d.def, v => { S.M[d.key] = v; needBody = true; });
@@ -237,7 +252,7 @@ function select(id) {
 // pieces are then laid out differently, and the sewing line always turns to face the seam being sewn.
 const camMem = {}, viewOf = s => s === 5 ? 'table' : s === 6 ? 'sew' : 'figure';
 function setStage(s, now, home = false) {   /* home: Home, which shows the Studio's scene (s = 9) with its own panel */
-  const prev = S.stage;
+  const prev = S.stage; if (s !== 4 || S.cat) labLeave();
   if (!now && garment && !tween) camMem[viewOf(prev)] = { pos: camera.position.toArray(), target: controls.target.toArray(), g: S.garment };
   if (prev === 5 && s !== 5 && !now && garment) camMem.figure = { pos: pcam.position.toArray(), target: pcontrols.target.toArray() };   // the preview is the figure's view: turned on Customize, it stays turned
   S.stage = s; S.home = home; document.body.dataset.stage = home ? 'home' : s;
@@ -390,9 +405,10 @@ function initUI() {
       const L = SF.labPick(S.garment, body, o, Math.random, slot ? decks['garment.' + slot] ||= [] : decks.garment ||= [], slot); if (!L) return;
       setGarment(L.id); S.fit = L.fit; S.fabric = L.fabric; S.over = L.over; S.thread = L.thread; S.labLook = { fabrics: L.fabrics, changes: L.changes }; paintLab(); plan = L.plan;
     }
+    labReact(all ? SF.lookWorn(S.look).map(([, r]) => r) : [{ garment: S.garment, fabric: S.fabric, over: S.over, lab: S.labLook }]);
     paintLook(); await rebuildAsync(step, RND_STEPS, plan);
-    await step(92, 'Drawing'); wake(); tick(0); render();
-  }, $('rndType'));
+    await step(92, 'Drawing'); wake(); tick(0); render(); labSay();
+  }, $('rndType')).then(labAgain);
   // one fabric for the whole garment
   $('rndFab').onclick = () => { if (S.sel) select(null); setFab(anyFab(S.fabric.cloth)); };
   // a different fabric for every piece (zips keep their own look)

@@ -49,6 +49,8 @@
         <div id="measures"></div>
       </div>
       <div class="card"><h2>Head</h2><div id="headP"></div></div>
+      <div class="card"><h2>Muscle and fat</h2><p>Where the flesh is. The chest, waist and hips above stay as they are.</p><div id="shapeP"></div></div>
+      <div class="card"><h2>Your own measurements</h2><p>Type what your tape measure says, in cm. A field left empty follows from the others: the grey number.</p><div id="tapeP" class="tapeGrid"></div></div>
       <div class="card"><h2>Bust</h2><div id="bustP"></div></div>
       <div class="card"><h2>Legs</h2><div id="legsP"></div><p id="legsOut" style="margin-top:8px"></p></div>
       <div class="card"><h2>Skin</h2><div id="skinTop"></div><div class="seg" id="skinStyles" style="margin-top:8px"></div><div id="skinP"></div></div>
@@ -171,7 +173,7 @@
       <details id="picPromptBox" hidden><summary>What the model was told</summary><p id="picPrompt"></p></details>
       <div id="picStrip"></div>
     </div>
-    <div class="pane" id="vpane"><canvas id="view"></canvas><div id="labels"></div><div id="preview" title="The garment on the figure. Drag to orbit, scroll to zoom."></div>
+    <div class="pane" id="vpane"><canvas id="view"></canvas><div id="labels"></div><div id="verdict" aria-live="polite" hidden></div><div id="preview" title="The garment on the figure. Drag to orbit, scroll to zoom."></div>
       <div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div><span id="loadingStep">Loading</span><b id="loadingPct">0%</b></div><i><i id="loadingBar"></i></i></div>
       <div id="hint">Drag to orbit · scroll to zoom · right-drag to pan · F fullscreen</div></div>
     <div class="pane" id="mpane"><canvas id="mview"></canvas><div id="nomachine"></div>

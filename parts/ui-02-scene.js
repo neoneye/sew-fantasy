@@ -25,11 +25,11 @@ const STILL = Q.has('still');
 // or blocked (private windows, some file:// setups); then nothing is saved and nothing breaks.
 // The page used to be called Sewing Factory and lived on the same site, so what was saved under that name is taken over once.
 const LAB_MAX = { changes: 20, fabrics: 9 };   // the far ends of two of the Lab's sliders, which mean no limit
-const LS_KEY = 'sew-fantasy:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.BUST, ...SF.LEGS, ...SF.HEAD, ...SF.POSE, ...SF.POSE_R];
+const LS_KEY = 'sew-fantasy:measure:v1', M_DEFS = () => [...SF.MEASURES, ...SF.SHAPE, ...SF.TAPE, ...SF.BUST, ...SF.LEGS, ...SF.HEAD, ...SF.POSE, ...SF.POSE_R];
 if (!STILL) try { const old = localStorage.getItem('sewing-factory:measure:v1'); if (old !== null && localStorage.getItem(LS_KEY) === null) localStorage.setItem(LS_KEY, old); } catch (e) { /* storage blocked */ }
 function saveSettings() {
   if (STILL) return;
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), nailShape: S.nailShape, nailLen: S.nailLen, braceletOn: S.braceletOn, toeNailShape: S.toeNailShape, toeNailLen: S.toeNailLen, garment: S.garment, outfit: S.look && (lookSync(), S.look), look: S.fit && { garment: S.garment, fit: S.fit, fabric: S.fabric, over: S.over, thread: S.thread, lab: S.labLook || null }, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headTurn, headNod: S.headNod, backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, shoe: S.shoe, hat: S.hat, glasses: S.glasses, ...Object.fromEntries(LOOK_KEYS.flatMap(([k, c]) => [[k, S[k]], [c, S[c]]])), nailShape: S.nailShape, nailLen: S.nailLen, braceletOn: S.braceletOn, toeNailShape: S.toeNailShape, toeNailLen: S.toeNailLen, garment: S.garment, outfit: S.look && (lookSync(), S.look), look: S.fit && { garment: S.garment, fit: S.fit, fabric: S.fabric, over: S.over, thread: S.thread, lab: S.labLook || null }, animPose: S.animPose, handles: S.handles, lab: S.lab, headTurn: S.headWas ? S.headWas[0] : S.headTurn, headNod: S.headWas ? S.headWas[1] : S.headNod, /* as it was posed, not as it looks at an outfit on the Lab */ backdrop: S.backdrop, skin: S.skin, hair: (({ name, ...h }) => h)(S.hair), M: Object.fromEntries(M_DEFS().filter(d => d.key in S.M).map(d => [d.key, S.M[d.key]])) })); } catch (e) { /* no storage */ }
 }
 let SAVED_LOOK = null;   // the garment's fit and cloths as they were left, put back once it is drafted (restoreLook)
 let SAVED_OUTFIT = null;   // the look it was worn in (S.look, ui-07d-look.js), put back with it (startLook)
@@ -88,13 +88,30 @@ controls.enableDamping = true; controls.dampingFactor = 0.09; controls.minDistan
 // Customize shows the figure beside the table: the same scene through a camera of its own, steered from its own part of the canvas.
 const pcam = new THREE.PerspectiveCamera(32, 1, 5, 4000), pcontrols = new OrbitControls(pcam, $('preview'));
 pcontrols.enableDamping = true; pcontrols.dampingFactor = 0.09; pcontrols.minDistance = 40; pcontrols.maxDistance = 1400;
-const hemi = new THREE.HemisphereLight('#f4f1ea', '#4a4640', 1.25); scene.add(hemi);
-const sun = new THREE.DirectionalLight('#fff4e2', 2.1); sun.position.set(180, 420, 320); scene.add(sun);
-const fill = new THREE.DirectionalLight('#cfe0ff', 0.7); fill.position.set(-260, 200, -220); scene.add(fill);
+// The light: a warm key lamp high on one side, which casts the shadows and brings out the shape of the body and the folds of the
+// cloth; a weak one from the other side, so the shaded side is not dead; a cool one behind, which draws a bright edge down the figure;
+// and a little from all round.
+const hemi = new THREE.HemisphereLight('#f2f1ee', '#5a5046', 0.78); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1de', 2.35); sun.position.set(270, 390, 250); scene.add(sun);
+const front = new THREE.DirectionalLight('#e6ecff', 0.42); front.position.set(-240, 130, 300); scene.add(front);
+const fill = new THREE.DirectionalLight('#cfe0ff', 1.15); fill.position.set(-250, 230, -260); scene.add(fill);
+// Whether a point is in shadow is asked a little way out from the surface, along its normal. The normals of a mirrored piece of cloth (the
+// right leg of trousers, say) point into the body, and it was asked from inside, where all is dark. So it is always asked on the lamp's side.
+THREE.ShaderChunk.shadowmap_vertex = THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ]', 'shadowWorldNormal * ( dot( shadowWorldNormal, vec3( directionalShadowMatrix[ i ][ 0 ][ 2 ], directionalShadowMatrix[ i ][ 1 ][ 2 ], directionalShadowMatrix[ i ][ 2 ][ 2 ] ) ) > 0.0 ? - 1.0 : 1.0 ) * directionalLightShadows[ i ]');
+// The shadows are worked out only when the page draws, which is only while something changes.
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+sun.castShadow = true; sun.target.position.set(0, 95, 0); scene.add(sun.target);
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 1.1; sun.shadow.intensity = 0.8;
+Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 165, bottom: -165, near: 120, far: 900 }); sun.shadow.camera.updateProjectionMatrix();
+// Every solid thing on the figure casts and takes shadows; see-through ones (a sheer cloth, the X-ray's body, glass) cast none.
+const castShadows = root => root.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!m && !m.transparent && !m.isMeshBasicMaterial && !o.isInstancedMesh; o.castShadow = solid && !o.userData.noShadow; o.receiveShadow = !!m && !m.isMeshBasicMaterial; });
 const floor = new THREE.Mesh(new THREE.CircleGeometry(1500, 64), new THREE.MeshStandardMaterial({ color: '#3a3e47', roughness: 0.95 }));
 floor.rotation.x = -PI / 2; scene.add(floor);
-const blob = new THREE.Mesh(new THREE.CircleGeometry(34, 40), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.28 }));
+// Under the feet: the dark where little light gets in, soft at its edge, and the shadow the figure throws over whichever floor it stands on.
+const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [t, a] of [[0, 0.5], [0.35, 0.36], [0.7, 0.1], [1, 0]]) g.addColorStop(t, `rgba(0,0,0,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.Mesh(new THREE.CircleGeometry(46, 40), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); })();
 blob.rotation.x = -PI / 2; blob.position.y = 0.2; scene.add(blob);
+{ const sh = new THREE.Mesh(new THREE.CircleGeometry(420, 48), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false })); sh.receiveShadow = true; sh.position.z = -0.08; blob.add(sh); }
 // The studio backdrop, chosen on the Studio page: a painted muslin sweep, wall curving into floor, drawn by a shader so
 // every slider acts at once. The cloth is a ring all round the figure and only its far side is drawn, so there is
 // a backdrop behind the figure from every direction. The mottling is fixed in the room; the pool of light on the

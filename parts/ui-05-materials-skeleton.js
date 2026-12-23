@@ -359,6 +359,9 @@ function buildFigure() {
           }
         }
       }
+      // The strip where the two legs lie together is in the centre plane, inside the body: drawn, both legs' strips lay in the same
+      // place and showed through at its edge as a row of dark dashes.
+      { const lp = lg.attributes.position, I = lg.index.array, keep = []; for (let k = 0; k < I.length; k += 3) if (![0, 1, 2].every(c => Math.abs(lp.getX(I[k + c])) < 0.03 && lp.getY(I[k + c]) > y.crotch - 14)) keep.push(I[k], I[k + 1], I[k + 2]); if (keep.length < I.length) lg.setIndex(keep); }
       figure.add(new THREE.Mesh(lg, skin));
       const shoe = SHOES[S.shoe] && SHOES[S.shoe].kind ? SHOES[S.shoe] : null;
       const ft = footParts(b, sgn, shoe ? shoe.heel : 0, shoe, legs && legs.loose ? legs.hem + 0.6 : Infinity, legs || null); lift = sgn > 0 ? ft.lift : Math.max(lift, ft.lift) /* with the legs posed differently, the figure stands on the lower foot */; footX = Math.max(footX, ft.footX); footAt[sgn] = figFeet[sgn] = ft.at; if (b.footFrame(sgn)) { let low = Infinity; for (let yy = y.ankle + 3; yy < y.crotch; yy += 1.5) for (let i = 0; i < 24; i++) low = Math.min(low, b.leg(sgn, i / 24, yy)[1]); lift = Math.max(lift, -low); }   /* a leg bent back far enough rests on its knee or shin, not through the floor */ const sock = legs && legs.sock ? (sockMat = sockMat || Object.assign(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { userData: { shared: true } }), sockMat.map = fabTex(LW.fab('legL')), sockOpen(), sockMat) : null;   /* a stocking's foot: the figure's own foot in the stocking's cloth */ const sockA = !sock && (SOCKS[S.socks] || {}).cloth && SOCKS[S.socks].foot !== false ? sockMatAcc() : null;   /* or a sock's (Accessories → Socks) */

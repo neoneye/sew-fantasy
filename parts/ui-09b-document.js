@@ -61,7 +61,7 @@ function viewURL(type = 'image/png', max = 2400, clear = false) {
   const plates = figure.children.filter(o => o.userData.floor), hide = clear ? [backdrop, floor, blob, tableG, ...plates].filter(o => o.visible) : [], bg = scene.background, fog = scene.fog;
   for (const o of hide) o.visible = false; if (clear) { scene.background = null; scene.fog = null; }
   renderer.setPixelRatio(1); renderer.setSize(Math.round(size.x * k), Math.round(size.y * k), false);
-  controls.update(); applyXray(); turnG.updateMatrixWorld(); renderer.render(scene, camera);
+  controls.update(); applyXray(); turnG.updateMatrixWorld(); castShadows(turnG); renderer.render(scene, camera);
   const url = clear ? croppedURL(canvas, 0.04) : canvas.toDataURL(type, 0.9);
   for (const o of hide) o.visible = true; scene.background = bg; scene.fog = fog;
   renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false);

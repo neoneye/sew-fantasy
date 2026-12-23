@@ -76,16 +76,18 @@ function ringR(R, a, v) {
 // The arms as a chain of frames, and where a point lies about them: its arm (1 the left, -1 the right, 0 neither), how far
 // along it (t), and its offset across the arm in the frame's own u and w, and along it.
 function armChain(b) {
-  const ch = {}; for (const sgn of [1, -1]) { const F = []; for (let t = -2; t <= b.armLen; t += 0.5) F.push([t, b.armFrame(sgn, t)]); ch[sgn] = F; }
+  const ch = {}; for (const sgn of [1, -1]) { const F = []; for (let t = -2; t <= b.armLen; t += 0.5) F.push([t, b.armFrame(sgn, t)]); ch[sgn] = F; F.flat = Float64Array.from(F.flatMap(([, f]) => [...f.c, ...f.d])); F.reach = F.map(([t]) => b.armR(clamp(t, 0, b.armLen))); }
   return ch;
 }
 // wide: for a point already known to be of a sleeve on that arm (sgn), which may stand well out from it (a puffed sleeve)
 // and reach up over the shoulder.
 function aboutArm(b, ch, P, only = 0, wide = false) {
   let best = null;
-  for (const sgn of only ? [only] : [1, -1]) for (const [t, F] of ch[sgn]) { const d = [P[0] - F.c[0], P[1] - F.c[1], P[2] - F.c[2]], along = d[0] * F.d[0] + d[1] * F.d[1] + d[2] * F.d[2];
-    if (Math.abs(along) > 0.5) continue; const x = d[0] * F.u[0] + d[1] * F.u[1] + d[2] * F.u[2], z = d[0] * F.w[0] + d[1] * F.w[1] + d[2] * F.w[2], r = Math.hypot(x, z);
-    if (t >= (wide ? -2 : 0) && r < b.armR(clamp(t, 0, b.armLen)) + (wide ? 14 : 4) && (!best || r < best.r)) best = { sgn, t, x, z, r, along, F }; }
+  for (let s = only || 1, last = only || -1; ; s = last) { const L = ch[s], A = L.flat;
+    for (let i = wide ? 0 : 4, q = 6 * i; i < L.length; i++, q += 6) { const d0 = P[0] - A[q], d1 = P[1] - A[q + 1], d2 = P[2] - A[q + 2], along = d0 * A[q + 3] + d1 * A[q + 4] + d2 * A[q + 5];
+      if (along > 0.5 || along < -0.5) continue; const [t, F] = L[i], x = d0 * F.u[0] + d1 * F.u[1] + d2 * F.u[2], z = d0 * F.w[0] + d1 * F.w[1] + d2 * F.w[2], r = Math.hypot(x, z);
+      if (r < L.reach[i] + (wide ? 14 : 4) && (!best || r < best.r)) best = { sgn: s, t, x, z, r, along, F }; }
+    if (s === last) break; }
   return best;
 }
 // which pieces of a garment go with an arm: a sleeve, a sleeve cap or cuff, the dropped part of a batwing (by name, as a
@@ -121,17 +123,55 @@ function layerEnv(b, ch, gs) {
   smoothRings(torso);
   return { y0, dy, torso, arms: { 1: hullRings(armRows[1]), [-1]: hullRings(armRows[-1]) } };
 }
-// move the garment g out of what env says is under it
-function layerOut(b, ch, g, arms, env) {
-  const push = (P, sgn) => {
-    if (sgn) { const a = aboutArm(b, ch, P, sgn, true); if (a && a.r > 1e-3) { const rin = ringR(env.arms[sgn], Math.atan2(a.x, a.z), (a.t + 2) / 0.5); if (rin > 0 && a.r < rin + LAYER_GAP) { const k = (rin + LAYER_GAP) / a.r, F = a.F;
-      for (let i = 0; i < 3; i++) P[i] = F.c[i] + F.d[i] * a.along + (F.u[i] * a.x + F.w[i] * a.z) * k; } } return; }
-    const r = Math.hypot(P[0], P[2]); if (r < 1e-3) return; const rin = ringR(env.torso, Math.atan2(P[0], P[2]), (P[1] - env.y0) / env.dy);
-    if (rin > 0 && r < rin + LAYER_GAP) { const k = (rin + LAYER_GAP) / r; P[0] *= k; P[2] *= k; }
-  };
-  const Q = [0, 0, 0];
-  for (const p of g.pieces) { const P = p.pos, sgn = arms.get(p.id); for (let k = 0; k < P.length; k += 3) { Q[0] = P[k]; Q[1] = P[k + 1]; Q[2] = P[k + 2]; push(Q, sgn); P[k] = Q[0]; P[k + 1] = Q[1]; P[k + 2] = Q[2]; } }
-  for (const t of g.trims) { const P = t.pos.slice(), a = aboutArm(b, ch, P); push(P, a ? a.sgn : 0); t.pos = P; }
+// The garments under it as points with the way the cloth faces there, in cells of 2 cm: for the shoulders, where neither the
+// body's axis nor the arm's says which way is out.
+const LAYER_CELL = 1.7, cellKey = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
+function facing(b, p, sgn, ch) {   /* each point's normal, turned to face away from the figure */
+  const P = p.pos, W = p.nu + 1, N = P.length / 3, out = new Float32Array(P.length), at = (k, i) => P[3 * k + i], yA = b.y.armpit;
+  for (let k = 0; k < N; k++) {
+    const c = k % W, l = c > 0 ? k - 1 : k, r = c < W - 1 && k + 1 < N ? k + 1 : k, d = k >= W ? k - W : k, u = k + W < N ? k + W : k;
+    const ax = at(r, 0) - at(l, 0), ay = at(r, 1) - at(l, 1), az = at(r, 2) - at(l, 2), bx = at(u, 0) - at(d, 0), by = at(u, 1) - at(d, 1), bz = at(u, 2) - at(d, 2);
+    let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, ox = at(k, 0), oy = Math.max(0, at(k, 1) - yA) * 1.5, oz = at(k, 2);
+    if (sgn) { const a = aboutArm(b, ch, [at(k, 0), at(k, 1), at(k, 2)], sgn, true); if (a) { const F = a.F; ox = F.u[0] * a.x + F.w[0] * a.z; oy = F.u[1] * a.x + F.w[1] * a.z; oz = F.u[2] * a.x + F.w[2] * a.z; } }
+    let n = Math.hypot(x, y, z); if (n < 1e-6) { x = ox; y = oy; z = oz; n = Math.hypot(x, y, z) || 1; }
+    if (x * ox + y * oy + z * oz < 0) n = -n;
+    out[3 * k] = x / n; out[3 * k + 1] = y / n; out[3 * k + 2] = z / n; }
+  return out;
+}
+// Move the garment g out of what is under it, as one cloth. Its points are gathered into small patches, whichever pieces they
+// are of; each patch has how far it must come out, and which way. The push is then spread like a skin drawn over those needs:
+// evened out between neighbouring patches again and again, never less than what each needs, and dying away where nothing is
+// under it. So the garment keeps its own shape, only wider; a sleeve stays in its armhole, and a pocket on its front.
+function layerOut(b, ch, g, arms, env, under) {
+  const cells = new Map(), C = [], cs = LAYER_CELL, yA = b.y.armpit, faces = g.pieces.map(p => facing(b, p, arms.get(p.id), ch));
+  for (const [m, p] of g.pieces.entries()) { const P = p.pos, sgn = arms.get(p.id), F = faces[m];
+    for (let k = 0; k < P.length; k += 3) { const key = cellKey(Math.floor(P[k] / cs), Math.floor(P[k + 1] / cs), Math.floor(P[k + 2] / cs)); let L = cells.get(key), c = null; if (!L) cells.set(key, L = []);
+      for (const e of L) if ((e.n[0] * F[k] + e.n[1] * F[k + 1] + e.n[2] * F[k + 2]) > 0.3 * Math.hypot(...e.n)) { c = e; break; }
+      if (!c) { c = { p: [0, 0, 0], n: [0, 0, 0], m: 0, sgn: 0, in: 0, d: [0, 0, 0], need: 0, dir: null, nb: null }; L.push(c); C.push(c); }
+      for (let i = 0; i < 3; i++) { c.p[i] += P[k + i]; c.n[i] += F[k + i]; } c.m++; c.sgn += sgn; } }
+  for (const c of C) { const l = Math.hypot(...c.n) || 1; for (let i = 0; i < 3; i++) { c.p[i] /= c.m; c.n[i] /= l; } c.sgn = Math.abs(c.sgn) > c.m / 2 ? Math.sign(c.sgn) : 0; }
+  const near = (P, n, r, fn) => { const x = Math.floor(P[0] / cs), y = Math.floor(P[1] / cs), z = Math.floor(P[2] / cs); for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) { const L = cells.get(cellKey(x + i, y + j, z + k)); if (L) for (const c of L) if (!n || c.n[0] * n[0] + c.n[1] * n[1] + c.n[2] * n[2] > 0.1) fn(c); } };
+  for (const c of C) { c.nb = []; near(c.p, c.n, 1, e => { if (e !== c) c.nb.push(e, 1 / (0.5 + (e.p[0] - c.p[0]) ** 2 + (e.p[1] - c.p[1]) ** 2 + (e.p[2] - c.p[2]) ** 2)); }); }
+  // the points under it, by cell
+  const U = new Map(); for (const e of under) for (const p of e.g.pieces) { const P = p.pos, F = facing(b, p, e.arms.get(p.id), ch), fur = p.spec.kind === 'zip' ? 0 : ((SF.CLOTHS[SF.pieceFab(p, e.rec.fabric, e.rec.over).cloth] || {}).fur || {}).len || 0;
+    for (let k = 0; k < P.length; k += 3) { if (P[k + 1] < yA - 12) continue; const key = cellKey(Math.floor(P[k] / 2), Math.floor(P[k + 1] / 2), Math.floor(P[k + 2] / 2)); let L = U.get(key); if (!L) U.set(key, L = []); L.push(P[k], P[k + 1], P[k + 2], F[k], F[k + 1], F[k + 2], fur); } }
+  for (const c of C) { const [px, py, pz] = c.p; let need = 0, dir = null;
+    if (c.sgn) { const a = aboutArm(b, ch, c.p, c.sgn, true); if (a && a.r > 1e-3 && a.t > 3) { const rin = ringR(env.arms[c.sgn], Math.atan2(a.x, a.z), (a.t + 2) / 0.5); if (rin > 0) { need = rin + LAYER_GAP - a.r; const F = a.F; dir = [0, 1, 2].map(i => (F.u[i] * a.x + F.w[i] * a.z) / a.r); } } }
+    else if (py < yA) { const r = Math.hypot(px, pz), rin = r > 1e-3 ? ringR(env.torso, Math.atan2(px, pz), (py - env.y0) / env.dy) : 0; if (rin > 0) { need = rin + LAYER_GAP - r; dir = [px / r, 0, pz / r]; } }
+    if (py > yA - 10) { let best = 2.2, own = 0, od = null; const x = Math.floor(px / 2), y = Math.floor(py / 2), z = Math.floor(pz / 2);
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) { const L = U.get(cellKey(x + i, y + j, z + k)); if (!L) continue;
+        for (let q = 0; q < L.length; q += 7) { const nx = L[q + 3], ny = L[q + 4], nz = L[q + 5]; if (nx * c.n[0] + ny * c.n[1] + nz * c.n[2] < 0.35) continue; const dx = px - L[q], dy = py - L[q + 1], dz = pz - L[q + 2], h = dx * nx + dy * ny + dz * nz; if (h < -5 || h > 3) continue;
+          const t = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - h * h)) + 0.15 * Math.abs(h); const w = L[q + 6] + 2 * LAYER_GAP - h; if (t < 1.4 ? best >= 1.4 || w > own : t < best) { best = Math.min(t, best); own = w; od = [nx, ny, nz]; } } }   /* of all that lie right under it the one that stands out most: a placket or a pocket on top of a front */
+      if (od && own > need) { need = own; dir = od; } }
+    if (dir && need > 0) { c.need = need; c.dir = dir; for (let i = 0; i < 3; i++) c.d[i] = dir[i] * need; } }
+  if (!C.some(c => c.need > 0)) return;
+  const hold = 0.02; for (let it = 0; it < 90; it++) for (let q = 0; q < C.length; q++) { const c = C[it & 1 ? C.length - 1 - q : q], nb = c.nb; let w = 0, x = 0, y = 0, z = 0;
+    for (let i = 0; i < nb.length; i += 2) { const e = nb[i].d, k = nb[i + 1]; w += k; x += e[0] * k; y += e[1] * k; z += e[2] * k; }
+    if (w) { const f = 1 / (w * (1 + hold)); c.d[0] = x * f; c.d[1] = y * f; c.d[2] = z * f; }
+    if (c.dir) { const D = c.dir, s = c.need - (c.d[0] * D[0] + c.d[1] * D[1] + c.d[2] * D[2]); if (s > 0) for (let i = 0; i < 3; i++) c.d[i] += D[i] * s; } }
+  const move = (P, k, n) => { let w = 0, x = 0, y = 0, z = 0; const Q = [P[k], P[k + 1], P[k + 2]]; near(Q, n, 1, c => { const r = ((c.p[0] - Q[0]) ** 2 + (c.p[1] - Q[1]) ** 2 + (c.p[2] - Q[2]) ** 2) / (cs * cs * 2.6); if (r >= 1) return; const f = (1 - r) * (1 - r); w += f; x += c.d[0] * f; y += c.d[1] * f; z += c.d[2] * f; }); if (w > 1e-6) { P[k] += x / w; P[k + 1] += y / w; P[k + 2] += z / w; } };
+  for (const [m, p] of g.pieces.entries()) { const F = faces[m], P = p.pos, n = [0, 0, 0]; for (let k = 0; k < P.length; k += 3) { n[0] = F[k]; n[1] = F[k + 1]; n[2] = F[k + 2]; move(P, k, n); } }
+  for (const t of g.trims) { const P = t.pos.slice(); move(P, 0, null); t.pos = P; }
 }
 // Each garment's pieces and trims as drafted, before boots, a hood up or layering change how it is worn: kept with it, and
 // put back before each time it is laid out (lookLayer).
@@ -158,18 +198,20 @@ function lookReady() {
 // head (tuckIn, headUp), then laid clear of the ones under it. The chosen garment lies so only where the look is shown;
 // on Customize, Sew and Export, and in the document's pictures, it is its own. Returns whether the chosen garment's worn
 // pieces have changed since they were last laid out.
+let laid = [];   // what the look was last laid out from: nothing is done again for the very same garments on the same figure
 function lookLayer() {
   if (!garment) return false;
   keepWorn(garment); const chosenWas = garment.layerKey;
-  if (!S.look || !lookShown()) { resetWorn(garment); tuckIn(); headUp(); garment.layerKey = 'own'; garment.layered = false; return chosenWas !== undefined && chosenWas !== 'own'; }   // the chosen garment on its own; the others left as they were laid out
+  if (!S.look || !lookShown()) { resetWorn(garment); tuckIn(); headUp(); garment.layerKey = 'own'; garment.layered = false; laid = []; return chosenWas !== undefined && chosenWas !== 'own'; }   // the chosen garment on its own; the others left as they were laid out
   lookSync();
   const worn = SF.lookWorn(S.look).map(([slot, rec]) => slot === S.look.chosen ? { slot, g: garment, rec, key: wornKey(S.garment, S.fit) } : (s => s && s.garment && { slot, g: s.garment, rec: s.rec, key: s.key, side: s })(sideGarments.find(x => x.slot === slot))).filter(Boolean);
   const shown = lookShown(), ch = worn.length > 1 ? armChain(body) : null, under = [];
   let keys = figSig + ';', chosenNow = '';
+  const from = [body, shown, figSig, S.look.chosen, bootTuck[1], bootTuck[-1], ...worn.flatMap(e => [e.g, e.key])]; if (from.length === laid.length && from.every((v, i) => v === laid[i])) return false; laid = from;
   for (const e of worn) {
     resetWorn(e.g); if (e.side) asGarment(e.side, e.rec, () => { tuckIn(); headUp(); }); else { tuckIn(); headUp(); }
     e.arms = ch ? sleevePieces(body, ch, e.g) : null;
-    if (under.length && (e.side || shown)) layerOut(body, ch, e.g, e.arms, layerEnv(body, ch, under));
+    if (under.length && (e.side || shown)) layerOut(body, ch, e.g, e.arms, layerEnv(body, ch, under), under);
     keys += e.key + ';';
     if (e.side) e.side.drawKey = keys; else chosenNow = shown ? keys : 'own';
     under.push(e);

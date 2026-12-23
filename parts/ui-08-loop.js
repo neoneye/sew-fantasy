@@ -47,14 +47,14 @@ function applyXray() {
 }
 // seen from below, the floor and everything standing in for it get out of the way
 function setGround(cam, studio) {
-  const under = cam.position.y < 1; backdrop.visible = studio && S.backdrop.style !== 'none'; floor.visible = !under && !backdrop.visible; blob.visible = !under && (studio || S.stage === 6) && !backdrop.visible;   // the backdrop stands wherever the figure is shown in the studio (not at the cutting table or the sewing line); its own floor replaces the plain one
+  const under = cam.position.y < 1; backdrop.visible = studio && S.backdrop.style !== 'none'; floor.visible = !under && !backdrop.visible; blob.visible = !under && (studio || S.stage === 6);   // the backdrop stands wherever the figure is shown in the studio (not at the cutting table or the sewing line); its own floor replaces the plain one
   for (const o of figure.children) if (o.userData.floor) o.visible = !under && !backdrop.visible;   // on a backdrop the figure stands on the cloth itself, with no disc under it
   if (backdrop.visible && bdBake.dirty) bdBake.run();   // repaint the cloth only when a setting changed
 }
 function render() {
   applyXray();
   handlesG.visible = handlesShown(); if (handlesG.visible) updateHandles();   // on screen only: shown by render() alone, so no exported picture has them
-  turnG.updateMatrixWorld();
+  turnG.updateMatrixWorld(); castShadows(turnG);
   const table = S.stage === 5, H = canvas.clientHeight, part = el => { const w = el.offsetWidth, h = el.offsetHeight, x = el.offsetLeft, y = H - el.offsetTop - h; renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); };
   if (table) { renderer.setScissorTest(true); part(labels); }
   setGround(camera, S.stage === 9 || S.stage === 7 || S.stage < 5); renderer.render(scene, camera); keepPrograms(); handlesG.visible = false;
@@ -97,10 +97,10 @@ function exportURL(W = 1400, H = 1800, type = 'image/png', rot0 = -0.45, aim = n
   // the pictures in the document are taken in the chosen studio: its backdrop, and no disc under the figure on one
   const bd = S.backdrop.style !== 'none', plates = figure.children.filter(o => o.userData.floor), was = [backdrop.visible, floor.visible, blob.visible, plates.map(o => o.visible)];
   const clear = aim && aim.clear, bg = scene.background, fog = scene.fog;   // clear: the figure alone, on nothing (to find where it is drawn)
-  backdrop.visible = bd && !clear; floor.visible = !bd && !clear; blob.visible = !bd && !clear; for (const o of plates) o.visible = !bd && !clear; if (bd && !clear && bdBake.dirty) bdBake.run();
+  backdrop.visible = bd && !clear; floor.visible = !bd && !clear; blob.visible = !clear; for (const o of plates) o.visible = !bd && !clear; if (bd && !clear && bdBake.dirty) bdBake.run();
   if (clear) { scene.background = null; scene.fog = null; }
   if (aim && aim.y != null) { camera.position.set(0, aim.y, aim.d); camera.lookAt(0, aim.y, 0); } else { camera.position.set(0, h * 0.56, h * 2.25); camera.lookAt(0, h * 0.5, 0); }
-  applyXray(); turnG.updateMatrixWorld(); renderer.render(scene, camera);   // a body rebuilt for the picture has its skeleton showing until applyXray, which render() would do
+  applyXray(); turnG.updateMatrixWorld(); castShadows(turnG); renderer.render(scene, camera);   // a body rebuilt for the picture has its skeleton showing until applyXray, which render() would do
   const url = aim && aim.draw ? (aim.draw(canvas), '') : type === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL(type, 0.88);   // aim.draw: to draw it on another canvas at once
   scene.background = bg; scene.fog = fog; backdrop.visible = was[0]; floor.visible = was[1]; blob.visible = was[2]; plates.forEach((o, i) => { o.visible = was[3][i]; });
   tableG.visible = S.stage === 5; turnG.rotation.y = rot; renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); camera.aspect = asp; camera.updateProjectionMatrix(); camera.position.copy(pos); controls.target.copy(tg); controls.update();
